@@ -9,7 +9,7 @@
 <meta property="og:title" content="Yathin Robot Studio – Free block coding for robots" /><meta property="og:description" content="Yathin Robot Studio is free: code a homemade robot with blocks or Python, try it in the simulator, then send it over USB or Wi-Fi. Ask Yathin AI from your robot." /><meta property="og:image" content="https://yathinlooops.pages.dev/promo/yathin-ai-free-app.jpg" />
 <meta name="theme-color" content="#f3edf7">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-192.png" sizes="192x192"><link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap">
 <style>
@@ -179,6 +179,7 @@ dialog input[type=checkbox]{accent-color:var(--md-primary);width:18px;height:18p
   <div class="bar tools">
     <select id="mode" aria-label="How to reach the robot">
       <option value="sim">🖥️ Simulator</option>
+      <option value="ble">🔵 Bluetooth (easy)</option>
       <option value="serial">🔌 USB cable</option>
       <option value="wifi">📶 Wi-Fi</option>
     </select>
@@ -217,7 +218,8 @@ dialog input[type=checkbox]{accent-color:var(--md-primary);width:18px;height:18p
         <h3>2. Try it in the simulator</h3>
         Pick <b>🖥️ Simulator</b> and press <b>▶ Run</b>. The robot drives around the room, lights up its LED, beeps and talks. <b>■ Stop</b> (or Esc) stops it.
         <h3>3. Send it to a real robot</h3>
-        <b>🔌 USB cable</b> (Chrome or Edge on a computer): plug in an Arduino or ESP32 running <a href="https://yathinlooops.pages.dev/yathinai/robot/robot_firmware.ino" download>robot_firmware.ino</a>, press Connect and pick its port.<br>
+        <b>🔵 Bluetooth</b> (the easy way; Chrome or Edge on Windows, Android, ChromeOS, Mac): turn the robot on, press Connect and pick it. It reconnects by itself next time.<br>
+        <b>🔌 USB cable</b> (Chrome or Edge on a computer, with a <i>data</i> cable, not a charge-only one): plug in an Arduino or ESP32 running <a href="https://yathinlooops.pages.dev/yathinai/robot/robot_firmware.ino" download>robot_firmware.ino</a>, press Connect and pick its port.<br>
         <b>📶 Wi-Fi</b>: type the robot's address. An ESP32 running robot_firmware.ino with <code>USE_WIFI</code> shows it in the Serial Monitor. A Raspberry Pi running <code>python yathin_robot.py --serve</code> uses port 8765, like <code>192.168.1.20:8765</code>.
         Browsers block secure pages from talking to <code>http://</code> robots, so open the Studio from the Pi itself at <code>http://&lt;pi-ip&gt;:8765/</code>, or in Chrome allow “Insecure content” for this site in Site settings.
         <h3>4. Run it on a Raspberry Pi</h3>
@@ -231,6 +233,33 @@ dialog input[type=checkbox]{accent-color:var(--md-primary);width:18px;height:18p
     </div>
   </aside>
 </div>
+<dialog id="connHelp">
+  <h3>🔍 Can't see your robot?</h3>
+  <div class="help" style="padding:0">
+    <div data-why="nodevice busy nousb">
+      <p data-why="nodevice" style="margin-top:0"><b>“No compatible devices found”</b> means the computer doesn't see a robot on any USB port yet. Check these:</p>
+      <p data-why="busy" style="margin-top:0"><b>The robot's port is busy.</b> Only one app can use it at a time.</p>
+      <p data-why="nousb" style="margin-top:0"><b>This browser can't use USB.</b> USB works in Chrome or Edge on a Windows, Mac, Linux or ChromeOS computer. Bluetooth is the easy way on other devices.</p>
+      <ol style="padding-left:20px;margin:6px 0">
+        <li><b>Use a data USB cable.</b> Many cables only charge (like the ones that come with pens, lights or toys) and the robot never shows up. Try the cable that came with the robot or a phone data cable.</li>
+        <li><b>Turn the robot on</b> and plug it straight into the computer (not a hub).</li>
+        <li><b>Try another USB port.</b></li>
+        <li><b>Install the USB driver</b> if Windows still doesn't see it: most robot boards use a <a href="https://www.wch-ic.com/downloads/CH341SER_EXE.html" target="_blank" rel="noopener">CH340</a> or <a href="https://www.silabs.com/developers/usb-to-uart-bridge-vcp-drivers" target="_blank" rel="noopener">CP210x</a> chip. A micro:bit needs no driver.</li>
+        <li><b>Close other apps and tabs</b> that use the robot (Arduino IDE Serial Monitor, MakeCode, another Robot Studio tab), then press Connect again.</li>
+      </ol>
+    </div>
+    <div data-why="noble">
+      <p style="margin-top:0"><b>Bluetooth tips</b></p>
+      <ol style="padding-left:20px;margin:6px 0">
+        <li>Turn on Bluetooth on this computer (Windows: Settings › Bluetooth &amp; devices).</li>
+        <li>Turn the robot on and keep it close. Don't pair it in Windows settings first: pick it in the list the browser shows.</li>
+        <li>Bluetooth works in Chrome or Edge on Windows, Android, ChromeOS and Mac. Not in Firefox or on iPhone.</li>
+        <li>The robot needs Bluetooth text (UART) in its program: the Yathin Robot firmware, or a micro:bit program with the Bluetooth UART service.</li>
+      </ol>
+    </div>
+  </div>
+  <div class="row"><button class="db" id="connHelpBle" data-why="nodevice busy nousb">Try Bluetooth</button><button class="db pri" id="connHelpClose">OK</button></div>
+</dialog>
 <dialog id="openDlg">
   <h3>📂 Open a program</h3>
   <div class="plist" id="plist"></div>
@@ -256,7 +285,7 @@ dialog input[type=checkbox]{accent-color:var(--md-primary);width:18px;height:18p
 <script src="blockly/python_compressed.js"></script>
 <script src="blockly/en.js"></script>
 <script src="../../yai-signin.js?v=1"></script>
-<script src="studio.js?v=2"></script>
+<script src="studio.js?v=3"></script>
 <script>/* Material touches: ripples, phone bottom navigation, Run FAB */
 (function(){
   document.addEventListener("pointerdown",function(e){var b=e.target.closest&&e.target.closest(".rp");if(!b||b.disabled)return;var r=b.getBoundingClientRect(),d=Math.max(r.width,r.height)*2,s=document.createElement("span");s.className="ripple";s.style.cssText="width:"+d+"px;height:"+d+"px;left:"+(e.clientX-r.left-d/2)+"px;top:"+(e.clientY-r.top-d/2)+"px";b.appendChild(s);setTimeout(function(){s.remove()},550)});

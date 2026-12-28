@@ -269,36 +269,106 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
     });
   }
 
-  /* ================= robots: serial + Wi-Fi ================= */
-  let mode = "sim", hw = null;   // hw = { send(line, timeoutMs) -> reply, close(), kind: "serial"|"esp"|"pi", label }
-  async function serialConnect() {
-    if (!("serial" in navigator)) { toast("USB needs Chrome or Edge on a computer."); return null }
-    const port = await navigator.serial.requestPort();
-    await port.open({ baudRate: 115200 });
-    const enc = new TextEncoder(), writer = port.writable.getWriter(), waiting = [];
-    let buf = "", reader = null, closed = false;
-    (async () => {
-      try {
-        reader = port.readable.getReader(); const dec = new TextDecoder();
-        while (!closed) {
-          const { value, done } = await reader.read(); if (done) break;
-          buf += dec.decode(value, { stream: true }); let i;
-          while ((i = buf.indexOf("\n")) >= 0) {
-            const line = buf.slice(0, i).replace(/\r$/, "").trim(); buf = buf.slice(i + 1); if (!line) continue;
-            if (/^(OK|D |ERR)/.test(line) && waiting.length) waiting.shift()(line); else log("robot: " + line);
-          }
+  /* ================= robots: Bluetooth, USB cable (Web Serial), Wi-Fi ================= */
+  let mode = "sim", hw = null, connecting = 0;   // hw = { send(line, timeoutMs) -> reply, close(), kind: "serial"|"ble"|"esp"|"pi", label }
+  const NUS = "6e400001-b5a3-f393-e0a9-e50e24dcca9e", NUS_RX = "6e400002-b5a3-f393-e0a9-e50e24dcca9e", NUS_TX = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
+  const MB_UART = "e95d93af-251d-470a-a062-fa1922dfa9a8", MB_TX = "e95d9775-251d-470a-a062-fa1922dfa9a8", MB_RX = "e95d23c4-251d-470a-a062-fa1922dfa9a8";
+  const MB_SERVICES = ["e95dd91d-251d-470a-a062-fa1922dfa9a8", "e95d0753-251d-470a-a062-fa1922dfa9a8", "e95d9882-251d-470a-a062-fa1922dfa9a8", "e95d127b-251d-470a-a062-fa1922dfa9a8", "e95d6100-251d-470a-a062-fa1922dfa9a8", "0000180a-0000-1000-8000-00805f9b34fb"];
+  const withTimeout = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(what || "it took too long")), ms))]);
+  // one text line in, one reply line out: shared by USB and Bluetooth
+  function lineLink(write) {
+    const waiting = []; let buf = "", dead = false;
+    return {
+      feed(text) {
+        buf += text; let i;
+        while ((i = buf.search(/[\r\n]/)) >= 0) {
+          const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (!line) continue;
+          if (/^(OK|D |ERR|R |CAPS)/.test(line) && waiting.length) waiting.shift().res(line); else log("robot: " + line);
         }
-      } catch (e) { if (!closed) { log("USB disconnected: " + e.message, "e"); setConn(false, "USB disconnected") } }
-    })();
-    const send = (line, timeout) => new Promise((res, rej) => {
-      let t; const fn = r => { clearTimeout(t); res(r) }; waiting.push(fn);
-      t = setTimeout(() => { const i = waiting.indexOf(fn); if (i >= 0) waiting.splice(i, 1); rej(new Error("the robot didn't answer")) }, timeout || 4000);
-      writer.write(enc.encode(line + "\n")).catch(e => { clearTimeout(t); rej(e) });
-    });
-    await sleepRaw(1800);   // most Arduinos restart when the port opens
-    let hello = ""; try { hello = await send("PING", 3000) } catch (e) { }
-    return { kind: "serial", label: hello ? "USB robot connected" : "USB connected (no reply to PING yet)", send, close: async () => { closed = true; try { await reader.cancel() } catch (e) { } try { writer.releaseLock() } catch (e) { } try { await port.close() } catch (e) { } } };
+      },
+      send(line, timeout) {
+        if (dead) return Promise.reject(new Error("the robot is disconnected"));
+        return new Promise((res, rej) => {
+          const w = { res: r => { clearTimeout(w.t); res(r) }, rej: e => { clearTimeout(w.t); rej(e) } }; waiting.push(w);
+          w.t = setTimeout(() => { const i = waiting.indexOf(w); if (i >= 0) waiting.splice(i, 1); rej(new Error("the robot didn't answer")) }, timeout || 4000);
+          Promise.resolve().then(() => write(line + "\n")).catch(e => { const i = waiting.indexOf(w); if (i >= 0) waiting.splice(i, 1); w.rej(e) });
+        });
+      },
+      kill(msg) { dead = true; while (waiting.length) waiting.shift().rej(new Error(msg || "the robot is disconnected")) }
+    };
   }
+  function lost(why) {   // the robot went away (unplugged, turned off, out of range)
+    if (!hw) return; const h = hw; hw = null; try { h.link && h.link.kill() } catch (e) { } try { h.close(true) } catch (e) { }
+    if (running) stopProgram();
+    log("⚠️ " + why, "e"); modeUI(); setConn(false, why.length < 40 ? why : "Disconnected");
+  }
+  /* ---- USB cable (Web Serial) ---- */
+  const portInfo = p => { try { const i = p.getInfo(); return { v: i.usbVendorId || 0, p: i.usbProductId || 0 } } catch (e) { return { v: 0, p: 0 } } };
+  const BOARDS = { 0x0d28: "micro:bit", 0x1a86: "CH340 USB chip", 0x10c4: "CP210x USB chip", 0x0403: "FTDI USB chip", 0x2341: "Arduino", 0x2a03: "Arduino", 0x303a: "ESP32", 0x2e8a: "Raspberry Pi Pico", 0x239a: "Adafruit board", 0x1366: "SEGGER J-Link" };
+  async function serialConnect(auto) {
+    if (!("serial" in navigator)) { if (!auto) { toast("USB needs Chrome or Edge on a computer. Try 🔵 Bluetooth instead."); showHelp("nousb") } return null }
+    let port = null;
+    const saved = (() => { try { return JSON.parse(L.getItem("yrs-port") || "null") } catch (e) { return null } })();
+    const granted = await navigator.serial.getPorts().catch(() => []);
+    if (granted.length) port = (saved && granted.find(p => { const i = portInfo(p); return i.v === saved.v && i.p === saved.p })) || (granted.length === 1 ? granted[0] : null);
+    if (!port) {
+      if (auto) return null;
+      try { port = await navigator.serial.requestPort() }   // no filters: every serial port shows up
+      catch (e) { if (e.name === "NotFoundError") { showHelp("nodevice"); return "cancel" } if (e.name === "SecurityError") { log("The browser blocked USB here. Allow “Serial ports” for this site in the address bar's site settings.", "e"); return null } throw e }
+    }
+    const info = portInfo(port); L.setItem("yrs-port", JSON.stringify(info));
+    try { await withTimeout(port.open({ baudRate: 115200 }), 8000, "the port didn't open") }
+    catch (e) {
+      if (e.name === "InvalidStateError" && port.readable && port.writable) { /* already open in this page: use it */ }
+      else if (e.name === "InvalidStateError" || e.name === "NetworkError") { log("That USB port is busy. Close other tabs with Robot Studio, the Arduino Serial Monitor or any app using the robot, then press Connect again.", "e"); showHelp("busy"); return null }
+      else throw e;
+    }
+    const enc = new TextEncoder(); let writer = null, reader = null, closed = false;
+    try { writer = port.writable.getWriter() } catch (e) { log("That USB port is busy in another part of this page. Reload the page and connect again.", "e"); return null }
+    const link = lineLink(t => writer.write(enc.encode(t)));
+    (async () => {
+      try { reader = port.readable.getReader(); const dec = new TextDecoder(); while (!closed) { const { value, done } = await reader.read(); if (done) break; link.feed(dec.decode(value, { stream: true })) } }
+      catch (e) { if (!closed) lost("USB disconnected") }
+    })();
+    const close = async () => { closed = true; link.kill(); try { await reader.cancel() } catch (e) { } try { reader.releaseLock() } catch (e) { } try { writer.releaseLock() } catch (e) { } try { await port.close() } catch (e) { } };
+    await sleepRaw(1600);   // most Arduinos restart when the port opens
+    let hello = ""; try { hello = await link.send("PING", 2500) } catch (e) { }
+    const board = BOARDS[info.v] || "USB robot";
+    return { kind: "serial", port, link, label: hello ? board + " connected" : board + " (no reply yet)", send: (l, t) => link.send(l, t), close };
+  }
+  if ("serial" in navigator) {
+    navigator.serial.addEventListener("disconnect", e => { if (hw && hw.kind === "serial" && hw.port === e.target) lost("USB cable unplugged") });
+    navigator.serial.addEventListener("connect", () => { if (mode === "serial" && !hw && !connecting) autoConnect() });
+  }
+  /* ---- Bluetooth (Web Bluetooth: Nordic UART or micro:bit UART) ---- */
+  async function bleConnect(auto) {
+    if (!navigator.bluetooth) { if (!auto) { toast("Bluetooth needs Chrome or Edge on Windows, Android, ChromeOS or Mac."); showHelp("noble") } return null }
+    let dev = null;
+    if (auto) {
+      if (!navigator.bluetooth.getDevices) return null;
+      const id = L.getItem("yrs-ble"), list = await navigator.bluetooth.getDevices().catch(() => []);
+      dev = list.find(d => d.id === id) || null; if (!dev) return null;
+    } else {
+      try { if (navigator.bluetooth.getAvailability && !(await navigator.bluetooth.getAvailability())) { log("Bluetooth is off or this computer has none. Turn Bluetooth on in Windows Settings › Bluetooth & devices, then press Connect.", "e"); showHelp("noble"); return null } } catch (e) { }
+      try { dev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: [NUS, MB_UART].concat(MB_SERVICES) }) }
+      catch (e) { if (e.name === "NotFoundError") { showHelp("noble"); return "cancel" } if (e.name === "SecurityError") { log("The browser blocked Bluetooth here. Allow it in the site settings.", "e"); return null } throw e }
+    }
+    L.setItem("yrs-ble", dev.id);
+    const server = await withTimeout(dev.gatt.connect(), 15000, "the robot didn't answer over Bluetooth");
+    let rx = null, tx = null, kindName = "";
+    try { const s = await server.getPrimaryService(NUS); rx = await s.getCharacteristic(NUS_RX); tx = await s.getCharacteristic(NUS_TX); kindName = "Bluetooth robot" } catch (e) { }
+    if (!rx) try { const s = await server.getPrimaryService(MB_UART); rx = await s.getCharacteristic(MB_RX); tx = await s.getCharacteristic(MB_TX); kindName = "micro:bit (Bluetooth)" } catch (e) { }
+    if (!rx) { try { dev.gatt.disconnect() } catch (e) { } log("Connected to “" + (dev.name || "the device") + "” but it has no Bluetooth text (UART) service, so it can't take commands. Put the Yathin Robot firmware (or a micro:bit program with the Bluetooth UART service) on it.", "e"); showHelp("noble"); return null }
+    const dec = new TextDecoder(), enc = new TextEncoder();
+    const link = lineLink(async t => { const b = enc.encode(t); for (let i = 0; i < b.length; i += 20) { const c = b.slice(i, i + 20); if (rx.writeValueWithoutResponse && rx.properties.writeWithoutResponse) await rx.writeValueWithoutResponse(c); else await rx.writeValue(c) } });
+    tx.addEventListener("characteristicvaluechanged", e => link.feed(dec.decode(e.target.value)));
+    await tx.startNotifications();
+    const onGone = () => { if (hw && hw.dev === dev) lost("Bluetooth robot disconnected (turned off or too far away)") };
+    dev.addEventListener("gattserverdisconnected", onGone);
+    let hello = ""; try { hello = await link.send("PING", 2500) } catch (e) { }
+    return { kind: "ble", dev, link, label: (dev.name || kindName) + (hello ? " connected" : " (Bluetooth, no reply yet)"), send: (l, t) => link.send(l, t), close: async () => { dev.removeEventListener("gattserverdisconnected", onGone); link.kill(); try { dev.gatt.disconnect() } catch (e) { } } };
+  }
+  /* ---- Wi-Fi ---- */
   async function wifiConnect(host) {
     host = host.trim().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
     if (!host) { toast("Type the robot's address first."); return null }
@@ -315,37 +385,57 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
     const kind = "alarms" in st ? "pi" : "esp";
     return { kind, label: (kind === "pi" ? "Raspberry Pi robot" : "Wi-Fi robot") + " at " + host, send: async (line, timeout) => (await get("/cmd?c=" + encodeURIComponent(line), timeout || 5000)).trim().split("\n").pop(), close: async () => { } };
   }
-  function setConn(on, text) { $("#dot").className = on ? "on" : ""; $("#conn").textContent = text; $("#conn").title = text }
-  async function disconnect() { if (hw) { const h = hw; hw = null; await h.close() } }
+  /* ---- the connection switch ---- */
+  function setConn(on, text, busy) { $("#dot").className = busy ? "busy" : on ? "on" : ""; $("#conn").textContent = text; $("#conn").title = text }
+  async function disconnect() { connecting++; if (hw) { const h = hw; hw = null; try { await h.close() } catch (e) { } } }
   function modeUI() {
     mode = $("#mode").value; L.setItem("yrs-mode", mode);
     $("#host").style.display = mode === "wifi" ? "" : "none";
     $("#connect").style.display = mode === "sim" ? "none" : "";
-    $("#connect").textContent = "Connect";
-    if (mode === "sim") setConn(true, "Simulator"); else setConn(false, mode === "serial" ? "Not connected" : "Not connected");
+    $("#connect").textContent = hw ? "Disconnect" : "Connect"; $("#connect").disabled = false;
+    if (mode === "sim") setConn(true, "Simulator"); else if (hw) setConn(true, hw.label); else setConn(false, "Not connected");
   }
-  $("#mode").onchange = async () => { if (running) stopProgram(); await disconnect(); modeUI() };
+  async function doConnect(auto) {
+    if (hw) return;
+    const my = ++connecting, m = mode;
+    setConn(false, auto ? "Reconnecting…" : "Connecting…", true); $("#connect").disabled = !auto;
+    let h = null;
+    try {
+      h = m === "serial" ? await serialConnect(auto) : m === "ble" ? await bleConnect(auto) : await wifiConnect($("#host").value);
+    } catch (e) { h = null; if (!auto) log("Couldn't connect: " + (e.message || e.name), "e"); if (!auto && m !== "wifi") showHelp(m === "ble" ? "noble" : "nodevice") }
+    if (my !== connecting || m !== mode) { if (h && typeof h === "object") try { await h.close() } catch (e) { } return }   // switched mode or pressed again meanwhile
+    if (h && typeof h === "object") { hw = h; modeUI(); log("✅ " + h.label + ". The simulator copies what the robot does.", "s") }
+    else { modeUI(); if (h === "cancel") log("No robot picked.") }
+  }
+  async function autoConnect() { if ((mode === "serial" || mode === "ble") && !hw) await doConnect(true) }
+  $("#mode").onchange = async () => { if (running) stopProgram(); await disconnect(); modeUI(); autoConnect() };
   $("#connect").onclick = async () => {
     if (hw) { await disconnect(); modeUI(); log("Disconnected."); return }
-    $("#dot").className = "busy"; $("#conn").textContent = "Connecting…";
-    try {
-      hw = mode === "serial" ? await serialConnect() : await wifiConnect($("#host").value);
-      if (hw) { setConn(true, hw.label); $("#connect").textContent = "Disconnect"; log("✅ " + hw.label + ". The simulator copies what the robot does.", "s") }
-      else setConn(false, "Not connected");
-    } catch (e) { hw = null; setConn(false, "Not connected"); if (e.name !== "NotFoundError") log("Couldn't connect: " + e.message, "e") }
+    connecting++; await doConnect(false);
   };
-  if (!("serial" in navigator)) { const o = $("#mode").querySelector('[value="serial"]'); o.textContent = "🔌 USB cable (Chrome/Edge)" }
+  /* help card when no robot shows up */
+  function showHelp(why) {
+    const d = $("#connHelp"); if (!d) return;
+    d.querySelectorAll("[data-why]").forEach(x => x.style.display = x.dataset.why.split(" ").includes(why) ? "" : "none");
+    if (!d.open) d.showModal();
+  }
+  if ($("#connHelpClose")) $("#connHelpClose").onclick = () => $("#connHelp").close();
+  if ($("#connHelpBle")) $("#connHelpBle").onclick = () => { $("#connHelp").close(); $("#mode").value = "ble"; $("#mode").onchange() };
+  if (!("serial" in navigator)) { const o = $("#mode").querySelector('[value="serial"]'); o.textContent = "🔌 USB cable (Chrome/Edge on a computer)" }
+  if (!navigator.bluetooth) { const o = $("#mode").querySelector('[value="ble"]'); if (o) o.textContent = "🔵 Bluetooth (Chrome/Edge)" }
   $("#host").value = L.getItem("yrs-host") || "";
   $("#mode").value = L.getItem("yrs-mode") || "sim";
   if (location.protocol === "http:" && location.port === "8765") { $("#mode").value = "wifi"; $("#host").value = location.host }   // opened from yathin_robot.py --serve
-  if ($("#mode").value === "serial" && !("serial" in navigator)) $("#mode").value = "sim";
-  modeUI();
+  if (!$("#mode").value) $("#mode").value = "sim";
+  modeUI(); autoConnect();
   $("#host").onkeydown = e => { if (e.key === "Enter") $("#connect").click() };
 
+  let stopWake = null;   // resolves when Stop is pressed, so nothing waits on a robot that won't answer
   async function hwSend(line, timeout) {
     if (!hw) return null;
-    try { const r = await hw.send(line, timeout); if (r && r.startsWith("ERR")) log("robot: " + r, "e"); return r }
-    catch (e) { log("Robot didn't answer “" + line + "”: " + e.message, "e"); return null }
+    const h = hw;
+    try { const r = await Promise.race([h.send(line, timeout), new Promise(res => { stopWake = stopWake || []; stopWake.push(() => res(null)) })]); if (r && r.startsWith("ERR")) log("robot: " + r, "e"); return r }
+    catch (e) { if (hw === h) log("Robot didn't answer “" + line + "”: " + e.message, "e"); return null }
   }
 
   /* ================= Yathin AI ================= */
@@ -426,25 +516,30 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
     J.INFINITE_LOOP_TRAP = "await robot.tick();\n";
     try { return J.workspaceToCode(ws) } finally { J.STATEMENT_PREFIX = null; J.INFINITE_LOOP_TRAP = null }
   }
+  let runDone = null;
   async function runProgram() {
     if (running) return;
+    if (runDone) { $("#run").disabled = true; await runDone; }   // the last run is still winding down after Stop
     const code = jsCode();
-    if (!code.trim()) { toast("Add some blocks first!"); return }
-    if (mode !== "sim" && !hw) { toast("Not connected, so this runs in the simulator only.") }
+    if (!code.trim()) { $("#run").disabled = false; toast("Add some blocks first!"); return }
+    if (mode !== "sim" && !hw) { toast("Not connected to a robot, so this runs in the simulator. Press Connect first to run it on the robot.", 4000) }
     const AsyncFunction = Object.getPrototypeOf(async function () { }).constructor;
-    let fn; try { fn = new AsyncFunction("robot", code) } catch (e) { log("This program has a problem: " + e.message, "e"); return }
-    running = true; stopped = false; const my = ++runId; robot.answer = ""; robot._ticks = 0;
+    let fn; try { fn = new AsyncFunction("robot", code) } catch (e) { $("#run").disabled = false; log("This program has a problem: " + e.message, "e"); return }
+    running = true; stopped = false; stopWake = null; const my = ++runId; robot.answer = ""; robot._ticks = 0;
     $("#run").disabled = true; tone(660, .08);
     log("▶ Running " + curName + (hw ? " on " + hw.label : " in the simulator"), "s");
+    let fin; runDone = new Promise(r => fin = r);
     try { await fn(robot); if (my === runId) log("✅ Done!", "s") }
     catch (e) { if (e === STOP) log("■ Stopped.", "e"); else { log("Program error: " + e.message, "e"); console.error(e) } }
-    finally { if (my === runId) { running = false; $("#run").disabled = false; ws.highlightBlock(null); if (hw && !stopped) await hwSend("S") } }
+    finally { if (my === runId) { running = false; $("#run").disabled = false; try { ws.highlightBlock(null) } catch (e) { } if (hw && !stopped) await hwSend("S") } runDone = null; fin() }
   }
   function stopProgram() {
     stopped = true; try { speechSynthesis.cancel() } catch (e) { }
+    const w = stopWake; stopWake = null; if (w) w.forEach(f => f());
     if (hw) hw.send("S", 3000).catch(() => { });
     if (!running) log("■ Stop sent.");
-    running = false; $("#run").disabled = false; ws.highlightBlock(null);
+    running = false; $("#run").disabled = !!runDone; try { ws.highlightBlock(null) } catch (e) { }
+    if (runDone) runDone.then(() => { $("#run").disabled = false });
   }
   $("#run").onclick = runProgram; $("#stop").onclick = stopProgram;
   addEventListener("keydown", e => {
