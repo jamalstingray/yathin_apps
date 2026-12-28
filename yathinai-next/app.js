@@ -18,7 +18,7 @@ const plan = () => "free"; // Yathin AI+ is coming soon: there is no way to unlo
 const WAIT = { free: 12 * 3600e3, plus: 2 * 864e5 };
 const GUEST_MAX = 15;
 /* Looops (counted on the server). Hitting a cap locks Yathin AI for a fixed wait from that moment, then that counter starts at zero
-   (owner's spec 2026-12-23). Free: 3,000 a week (wait 3d 5h 3m) + 5,555 a month (wait 9d 4h 30m). AI+: 19,990 (1 day) + 39,990 (4 days). */
+   (owner, 2026-12-28). Free: 1,900 a week (unlock 6:36 PM Central 2 days later) + 5,555 a month (12 days). AI+: 10,000 (5:40 PM Central, 1 day) + 35,000 (9 days). */
 const cdFmt = ms => { let s = Math.max(0, Math.ceil(ms / 1e3)); const d = Math.floor(s / 86400); s -= d * 86400; const h = Math.floor(s / 3600); s -= h * 3600; const m = Math.floor(s / 60); s -= m * 60; return (d ? d + "d " : "") + (d || h ? h + "h " : "") + (d || h || m ? m + "m " : "") + s + "s" };
 const nf = n => Number(n || 0).toLocaleString("en-US");
 const lpNow = () => Date.now() + (+L.getItem("yai2-lp-skew") || 0);   // server clock
@@ -142,19 +142,19 @@ const PLANS = () => `<section class="plans" id="plans"><h2>Choose Your Plan</h2>
   <li>Smart online AI mode on by default with offline browser fallback</li>
   <li>Access to Chat, Code, 3D, Physics, Learn, and Games once signed in</li>
   <li>Built-in Kids Mode for Learning with parent PIN protection</li>
-  <li>3,000 Looops a week · <span class="reset">hit it and Yathin AI pauses for 3d 5h 3m, then your week starts at zero</span></li>
-  <li>5,555 Looops a month · <span class="reset">hit it and Yathin AI pauses for 9d 4h 30m, then your week and month start at zero</span></li></ul></div>
- <div class="plan plus"><img src="yathinai_plus_logo.svg" alt=""><div style="position:absolute;top:22px;right:22px;display:flex;flex-direction:column;align-items:flex-end;gap:8px"><span style="background:#fef3c7;color:#92400e;font-weight:800;font-size:14px;border-radius:999px;padding:4px 12px;border:1px solid #e9c46a">Save 56% off per month</span><span style="background:#fef3c7;color:#92400e;font-weight:800;font-size:14px;border-radius:999px;padding:4px 12px;border:1px solid #e9c46a">Save 80% off per year</span></div><h3>Yathin AI+</h3><span class="tag">Coming Soon</span>
+  <li>1,900 Looops a week · <span class="reset">hit it and Yathin AI unlocks at 6:36 PM Central 2 days later, then your week starts at zero</span></li>
+  <li>5,555 Looops a month · <span class="reset">hit it and Yathin AI unlocks at 6:36 PM Central 12 days later, then your week and month start at zero</span></li></ul></div>
+ <div class="plan plus"><img src="yathinai_plus_logo.svg" alt=""><h3>Yathin AI+</h3><span class="tag">Coming Soon</span>
   <p style="margin:10px 0 4px">Everything in Free, with a <b style="color:#d99a00;font-weight:800">better</b>, more <b style="color:#d99a00;font-weight:800">advanced</b> AI.</p>
   <div class="prices" style="display:flex;gap:22px;flex-wrap:wrap;margin:8px 0 2px">
-   <div><b style="color:#d99a00;font-weight:800;font-size:26px">$15.99</b> <span>per month</span><br><s style="color:#9ca3af">$35.99</s></div>
-   <div><b style="color:#d99a00;font-weight:800;font-size:26px">$55.99</b> <span>per year</span><br><s style="color:#9ca3af">$375.99</s></div></div><ul>
+   <div><b style="color:#d99a00;font-weight:800;font-size:26px">$5.99</b> <span>per month</span></div>
+   <div><b style="color:#d99a00;font-weight:800;font-size:26px">$55.99</b> <span>per year</span></div></div><ul>
   <li>Instant guest access plus one-click login to unlock 3D, Physics, Code, and Chat with <b style="color:#d99a00;font-weight:800">better</b> custom Home panels</li>
   <li><b style="color:#d99a00;font-weight:800">Advanced</b> online AI mode on by default with offline browser fallback</li>
   <li>Access to <b style="color:#d99a00;font-weight:800">better</b> Chat, Code, 3D, Physics, Learn, and Games once signed in</li>
   <li><b style="color:#d99a00;font-weight:800">Advanced</b> Kids Mode for Learning with parent PIN protection</li>
   <li>5x Larger, more <b style="color:#d99a00;font-weight:800">advanced</b> AI Brain</li>
-  <li>Huge Limits: <b style="color:#d99a00;font-weight:800">19,990</b> Looops a week and <b style="color:#d99a00;font-weight:800">39,990</b> a month with no daily caps · <span class="reset">hit a cap and you wait only 1 day (week) or 4 days (month)</span></li>
+  <li>Huge Limits: <b style="color:#d99a00;font-weight:800">10,000</b> Looops a week and <b style="color:#d99a00;font-weight:800">35,000</b> a month with no daily caps · <span class="reset">hit a cap and you unlock at 5:40 PM Central 1 day later (week) or 9 days later (month)</span></li>
   <li>Prompt-to-Scene 3D &amp; Physics Builder</li>
   <li>One-Click "Explain &amp; Spawn" Lessons</li>
   <li>Cloud Sync &amp; Project Exports (.zip / .stl)</li></ul>
@@ -218,7 +218,7 @@ function lockCard(until) {
   $$(".lockc").forEach(x => x.remove()); clearInterval(lockT);
   const g = guest(); const c = el("div", { class: "lockc", role: "status" });
   const lk = lockOf() || {}, lw = lk.looops ? lk.which : "", mo = lw === "month";
-  c.innerHTML = `<img src="yathinai_logo.svg" alt="" style="width:52px;height:52px"><h3 style="margin:6px 0">${lk.carried ? "Your free plan's Looops cap is still cooling down" : lw ? `You've used this ${mo ? "month's 5,555" : "week's 3,000"} Looops` : (g ? "You've used your 15 free guest messages" : "You've sent a lot of messages for now")}</h3><div class="cd"></div><p style="color:#6b6880;margin:0 0 12px">${g ? "Log in for more: signed-in Free accounts get much bigger limits and every mode." : "Take a break. Everything you made is saved on this device."}</p><div class="acts" style="justify-content:center"></div>`;
+  c.innerHTML = `<img src="yathinai_logo.svg" alt="" style="width:52px;height:52px"><h3 style="margin:6px 0">${lk.carried ? "Your free plan's Looops cap is still cooling down" : lw ? `You've used this ${mo ? "month's 5,555" : "week's 1,900"} Looops` : (g ? "You've used your 15 free guest messages" : "You've sent a lot of messages for now")}</h3><div class="cd"></div><p style="color:#6b6880;margin:0 0 12px">${g ? "Log in for more: signed-in Free accounts get much bigger limits and every mode." : "Take a break. Everything you made is saved on this device."}</p><div class="acts" style="justify-content:center"></div>`;
   const a = $(".acts", c);
   if (g) a.append(el("button", { class: "btn", onclick: () => openLogin() }, "Log in for more"));
   if (navigator.gpu) a.append(el("button", { class: "btn ghost", onclick: () => { SS.setItem("yai2-offnow", "1"); c.remove(); toast("Offline browser model on for this visit. It downloads once (about 1 GB).") } }, "Use offline browser model"));
@@ -535,9 +535,9 @@ async function lpMeter(box) {
   if (j.now) L.setItem("yai2-lp-skew", String(j.now - Date.now()));
   const cd = j.cooldown, w = j.week, m = j.month, cap = j.caps || {};
   const base = `${nf(w.cooldown ? 0 : Math.max(0, w.cap - w.used))} of ${nf(w.cap)} Looops left this week · ${nf(m.cooldown ? 0 : Math.max(0, m.cap - m.used))} of ${nf(m.cap)} this month`;
-  const rule = ` Hit a cap and Yathin AI pauses for ${cdFmt(cap.wcd || 0).replace(/( 0[smh])+$/, "")} (week) or ${cdFmt(cap.mcd || 0).replace(/( 0[smh])+$/, "")} (month), then that counter starts at zero.`;
+  const at = Array.isArray(cap.at) ? new Date(Date.UTC(2000, 0, 1, cap.at[0], cap.at[1])).toLocaleTimeString("en-US", { timeZone: "UTC", hour: "numeric", minute: "2-digit" }) : "", rule = cap.wd ? ` Hit a cap and Yathin AI unlocks at ${at} Central, ${cap.wd} day${cap.wd > 1 ? "s" : ""} later (week) or ${cap.md} days later (month), then that counter starts at zero.` : "";
   if (cd && cd.resetAt) { const until = cd.resetAt; setLock({ resetAt: until, looops: true, which: cd.which, carried: cd.carried });
-    const draw = () => { const left = until - lpNow(); if (left <= 0) { clearInterval(lpMT); lockedUntil(); box.textContent = "Your Looops are back." + rule; return } box.textContent = `🔒 ${cd.which === "month" ? "Monthly" : "Weekly"} cap hit. Resets in ${cdFmt(left)}. ` + base + "." + rule };
+    const draw = () => { const left = until - lpNow(); if (left <= 0) { clearInterval(lpMT); lockedUntil(); box.textContent = "Your Looops are back." + rule; return } box.textContent = `🔒 ${cd.which === "month" ? "Monthly" : "Weekly"} cap hit. Resets ${new Date(until).toLocaleString("en-US", { timeZone: "America/Chicago", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} Central (in ${cdFmt(left)}). ` + base + "." + rule };
     draw(); lpMT = setInterval(() => { if (!box.isConnected) { clearInterval(lpMT); return } draw() }, 1000) }
   else box.textContent = base + "." + rule;
 }

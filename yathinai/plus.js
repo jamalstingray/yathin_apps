@@ -125,10 +125,10 @@
     }
   }
   let PLAN = "month";
-  const PR = { month: "$15.99/month", year: "$55.99/year" };
+  const PR = { month: "$5.99/month", year: "$55.99/year" };
   function picker(box, rerender) {   // Monthly / Yearly switch
     const w = document.createElement("div"); w.style.cssText = "display:flex;gap:6px;margin-top:10px;background:rgba(0,0,0,.06);border-radius:999px;padding:4px";
-    [["month", "Monthly · $15.99"], ["year", "Yearly · $55.99"]].forEach(([k, t]) => { const x = document.createElement("button"); x.type = "button"; x.textContent = t; const on = PLAN === k;
+    [["month", "Monthly · $5.99"], ["year", "Yearly · $55.99"]].forEach(([k, t]) => { const x = document.createElement("button"); x.type = "button"; x.textContent = t; const on = PLAN === k;
       x.style.cssText = "flex:1;border:0;border-radius:999px;padding:7px 6px;cursor:pointer;font:600 12.5px Geist,system-ui,sans-serif;" + (on ? "background:#fff;color:#111;box-shadow:0 1px 4px rgba(0,0,0,.12)" : "background:transparent;color:#555");
       x.onclick = e => { e.stopPropagation(); if (PLAN !== k) { PLAN = k; rerender() } }; w.appendChild(x) });
     box.appendChild(w);
@@ -183,8 +183,8 @@
     const w = document.createElement("div"); w.className = "yai-unl"; w.style.cssText = "margin-top:12px;padding:12px 14px;border-radius:16px;border:1px solid rgba(168,85,247,.35);background:linear-gradient(135deg,rgba(168,85,247,.08),rgba(236,72,153,.08));font-size:13px";
     const isPlus = !!(ST && ST.plus) || !!(window.YAAccount && window.YAAccount.plus());
     if (ST && ST.unlimited) { w.innerHTML = '<div style="font-weight:700">♾️ No limits ✓</div><div style="font-size:11.5px;opacity:.7;margin-top:2px">No Yathin AI limits in every Yathin Looops app.</div>'; host.insertBefore(w, card.nextSibling); return }
-    const pr = isPlus ? "$5.99" : "$15.99";
-    w.innerHTML = '<div style="font-weight:700">♾️ No limits</div><div style="font-size:11.5px;opacity:.7;margin:2px 0 0">Pay once, use Yathin AI with no limits in every Yathin Looops app.' + (isPlus ? " Your AI+ price." : " $5.99 if you have AI+.") + '</div>';
+    const pr = "$15.99";
+    w.innerHTML = '<div style="font-weight:700">♾️ No limits</div><div style="font-size:11.5px;opacity:.7;margin:2px 0 0">Pay once, use Yathin AI with no limits in every Yathin Looops app.</div>';
     const x = document.createElement("button"); x.type = "button"; x.textContent = "Remove limits · " + pr + " once"; x.style.cssText = "display:block;width:100%;box-sizing:border-box;margin-top:8px;padding:8px;border-radius:999px;cursor:pointer;font:600 12.5px Geist,sans-serif;border:0;background:linear-gradient(90deg,#a855f7,#ec4899);color:#fff";
     x.onclick = async () => {
       if (!sess()) { if (window.YAI2) window.YAI2.openLogin("Sign in with Google to remove limits."); return }
