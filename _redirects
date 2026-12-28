@@ -1,0 +1,2 @@
+# Site from Scratch: published websites live at /sitefromscratch/s/<id> (the viewer page fetches the site and shows it)
+/sitefromscratch/s/*  /sitefromscratch/site/  200

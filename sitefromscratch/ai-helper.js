@@ -4,7 +4,8 @@
    1) Yathin AI (default): the same chat Yathin AI and the other Looops apps use (window.YAI.ask -> yathin-ai worker; guest/sign-in limits decided there).
    2) Gemini: the user's own free key, kept on this device only (shared Looops key "ya-gemini-key"); any key format (AIza… or AQ.…),
       sent in the x-goog-api-key header, checked with a real call to Google, Google's own error shown.
-   Actions: 💡 Explain my code, 🔧 Fix my error (reads the console's last error), 🧭 Hint (a nudge, not the answer), and chat.
+   Actions: ✍️ Write code (in the language of the file you're looking at, with Insert into editor / Replace file + Undo), 💡 Explain my code,
+   🔧 Fix my error (reads the console's last error), 🧭 Hint (a nudge, not the answer), and chat. "Make/build/write …" messages are write requests.
    Kid safety: /ya-safe.js rule + self-harm help card. The AI never blocks coding: the panel is not modal and limits only stop the AI. */
 (function () {
   "use strict";
@@ -31,12 +32,15 @@
     yathin: { name: "Yathin AI", desc: "Free. Works right away, no key needed.", ph: "Ask Yathin AI about your code…" },
     gemini: { name: "Gemini", desc: "Google's AI with your own free API key.", ph: "Ask Gemini about your code…" }
   };
-  var prov = PROV[L.getItem(KP)] ? L.getItem(KP) : "yathin";
+  var prov = PROV[L.getItem(KP)] ? L.getItem(KP) : "yathin", WL = {};
 
   /* ================= what the AI can see: the open file, the language, the last error ================= */
   function ctx() { try { return (window.sfsApp && window.sfsApp.aiContext()) || {} } catch (e) { return {} } }
   function codeBlock(c) { return "```" + (c.cm || "") + "\n" + String(c.code || "").slice(0, 12000) + "\n```" }
   function about(c) { return "Language: " + (c.langName || "code") + ". File: " + (c.file || "?") + (c.files && c.files.length > 1 ? " (project files: " + c.files.slice(0, 30).join(", ") + ")" : "") + "." }
+  function othersBlock(c) { return (c.others || []).filter(function (o) { return String(o.text || "").trim() }).map(function (o) { return "File " + o.path + ":\n```\n" + o.text + "\n```" }).join("\n") }
+  // "make a game", "build me a page", "write a function that…", "can you code…": the kid wants code written
+  var WRITE_RE = /^(please\s+|can you\s+|could you\s+|now\s+|ok\s+|let'?s\s+)?(make|build|write|create|code|program|generate|add|draw|show me how to code|give me (the )?code)\b|\b(write|make|build|code|create) (me |us )?(a|an|the|some|my)\b/i;
 
   /* ================= talking to the AI ================= */
   var SYS_BASE = "You are the friendly coding coach inside Site from Scratch, a free in-browser code editor where kids write websites and programs themselves (made by Yathin Pedamallu, a 10-year-old). " +
@@ -47,6 +51,11 @@
     var s = SYS_BASE + safeRule();
     if (task === "fix") s += "\n\nFor a fix, reply with JSON only, in one ```json code block: {\"say\":\"1-2 short sentences: what was wrong and how you fixed it\",\"code\":\"the WHOLE fixed file\"}. Change as little as possible and keep the kid's style. If nothing is wrong, say so and return the same code.";
     if (task === "hint") s += "\n\nGive ONE hint only: a question or a nudge toward the next step, 1-3 sentences. Never write the answer or more than one line of code.";
+    if (task === "write") s += "\n\nThe kid asked you to WRITE code, so write it (this overrides 'don't give a whole solution'). Write it ONLY in " + (WL.lang || "the language of the open file") + ", for the file " + (WL.file || "they have open") + ", because that is the language they are looking at; never switch to another language. " +
+      "Make complete, working, simple code a kid can read, with a few short comments. It must work with the project's other files. " +
+      "Reply with JSON only, in one ```json code block: {\"say\":\"1-2 short sentences: what you made and how to try it\",\"code\":\"the code\",\"mode\":\"replace\" or \"insert\"}. " +
+      "Use \"replace\" with the WHOLE new file when the file is empty, is just the starter example, or you rewrote it. Use \"insert\" with only the new lines when you add to the kid's existing code.";
+    if (task === "convert") s += "\n\nRewrite the kid's code in another language. Keep what it does and keep it simple. Reply with JSON only, in one ```json code block: {\"say\":\"1-2 short sentences about the new version\",\"code\":\"the WHOLE new file\"}.";
     return s;
   }
   async function askModel(messages) {
@@ -107,6 +116,7 @@
       el("small", { html: '<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Get a free key</a> at Google AI Studio (ask a grown-up to help).' }));
     keyOn = el("div", { class: "aih-keyon" }, [document.createTextNode("Using your Gemini key on this device · "), el("button", { type: "button", text: "Remove key", onclick: function () { if (window.yaKey) window.yaKey.set(""); L.removeItem(KG); refresh() } })]);
     var acts = el("div", { class: "aih-acts" }, [
+      el("button", { class: "aih-chip", type: "button", html: "✍️ Write code", onclick: function () { var t = inEl.value.trim(); if (t) { inEl.value = ""; run("write", t) } else { inEl.value = "Make "; inEl.focus(); inEl.setSelectionRange(5, 5); inEl.placeholder = "Say what to make, like: a number guessing game"; toast("Tell me what to make, then press ➤") } } }),
       el("button", { class: "aih-chip", type: "button", html: "💡 Explain my code", onclick: function () { run("explain") } }),
       el("button", { class: "aih-chip", type: "button", html: "🔧 Fix my error", onclick: function () { run("fix") } }),
       el("button", { class: "aih-chip", type: "button", html: "🧭 Hint", onclick: function () { run("hint") } })]);
@@ -136,9 +146,10 @@
     logEl.innerHTML = "";
     var m = el("div", { class: "aih-m a" });
     m.append(el("div", { class: "aih-who" }, [logo(prov), el("b", { text: PROV[prov].name })]));
-    m.append(document.createTextNode("Hi! You write the code, I help. I can explain your code, help fix an error, or give you a hint. Try one:"));
+    var c0 = ctx();
+    m.append(document.createTextNode("Hi! You write the code, I help. I can explain your code, fix an error, give a hint, or write code for you in " + (c0.plainLang || "your language") + " (the language you're looking at). Try one:"));
     var ex = el("div", { class: "aih-ex" });
-    ["How do I make a button do something?", "What does a for loop do?", "How do I center things with CSS?", "Why is my code not working?"].forEach(function (t) { ex.append(el("button", { type: "button", text: t, onclick: function () { inEl.value = t; send() } })) });
+    [c0.projectKind === "run" ? "Make a number guessing game" : "Make a button that changes color", "How do I make a button do something?", "What does a for loop do?", "How do I center things with CSS?", "Why is my code not working?"].forEach(function (t) { ex.append(el("button", { type: "button", text: t, onclick: function () { inEl.value = t; send() } })) });
     m.append(ex); logEl.append(m);
   }
   function add(cls, text) { var m = el("div", { class: "aih-m " + cls }); if (text != null) m.textContent = text; logEl.append(m); logEl.scrollTop = logEl.scrollHeight; return m }
@@ -157,8 +168,18 @@
   async function run(task, text) {
     if (busy) return;
     if (prov === "gemini" && !hasKey()) { errorCard(new Error("nokey")); return }
+    if (!panel) build();
     var c = ctx(), empty = !String(c.code || "").trim(), user;
-    if (task === "explain") {
+    if (task === "write" && (!c.file || c.cm === undefined)) { add("a", "Open a file first, then I can write code in it."); return }
+    WL = { lang: c.plainLang, file: c.file };
+    if (task === "write") {
+      add("u", "✍️ " + text);
+      user = "Write this in " + c.plainLang + " for my file " + c.file + ": " + text + "\n\n" + about(c) + "\n" + (empty ? "The file is empty." : "The file now:\n" + codeBlock(c)) + (othersBlock(c) ? "\nOther project files, for context:\n" + othersBlock(c) : "") + (c.error ? "\nLast error: " + c.error.slice(0, 600) : "");
+    } else if (task === "convert") {
+      var o = text || {}; c = Object.assign({}, c, { file: o.toPath, code: o.code, conv: o });
+      add("u", "🔄 Rewrite my " + o.fromPath + " in " + o.to);
+      user = "Rewrite this " + o.from + " code (from " + o.fromPath + ") as " + o.to + " for the file " + o.toPath + ". Keep what it does.\n```\n" + String(o.code || "").slice(0, 12000) + "\n```";
+    } else if (task === "explain") {
       if (empty) { add("a", "This file is empty. Type some code first, then I can explain it!"); return }
       add("u", "💡 Explain my code"); user = "Explain what this code does, step by step, in 2-6 short sentences a kid understands. " + about(c) + "\n" + codeBlock(c);
     } else if (task === "fix") {
@@ -172,7 +193,7 @@
       add("u", text);
       user = text + "\n\n(" + about(c) + (empty ? " The file is empty." : " My code, for context:\n" + codeBlock(c)) + (c.error ? "\nLast error: " + c.error.slice(0, 600) : "") + ")";
     }
-    if (window.yaSafe && window.yaSafe.check(text || "")) { /* help card shown; still answer kindly */ }
+    if (window.yaSafe && typeof text === "string" && window.yaSafe.check(text || "")) { /* help card shown; still answer kindly */ }
     var think = add("t", PROV[prov].name + " is thinking"); setBusy(true);
     var msgs = [{ role: "system", content: sysPrompt(task) }];
     if (task === "chat") msgs = msgs.concat(history.slice(-6));
@@ -180,17 +201,21 @@
     try {
       var out = await askModel(msgs); think.remove();
       if (task === "fix") handleFix(out, c);
+      else if (task === "write") handleWrite(out, c, text);
+      else if (task === "convert") handleConvert(out, c);
       else { answer(out); if (task === "chat") history.push({ role: "user", content: text }, { role: "assistant", content: out }) }
     } catch (e) { think.remove(); errorCard(e) }
     finally { setBusy(false) }
   }
   // an answer: plain text, with small code examples shown as code (and a Copy button)
+  var ctxFile = null;
   function answer(out) {
+    ctxFile = ctx().file;
     var t = String(out || "").replace(/^#+\s*/gm, "").replace(/\*\*(.*?)\*\*/g, "$1").trim() || "Hmm, I didn't get an answer. Try again?";
     var m = add("a"), parts = t.split(/```[\w+-]*\n?([\s\S]*?)```/);
     parts.forEach(function (p, i) {
       if (i % 2 === 0) { if (p.trim()) m.append(el("div", { class: "aih-p", text: p.trim() })) }
-      else { var code = p.replace(/\n$/, ""); m.append(el("pre", { class: "aih-code", text: code }), el("div", { class: "row" }, [el("button", { class: "aih-btn out", type: "button", text: "Copy", onclick: function () { navigator.clipboard.writeText(code).then(function () { toast("Copied") }, function () { }) } })])) }
+      else { var code = p.replace(/\n$/, ""); m.append(el("pre", { class: "aih-code", text: code })); if (code.split("\n").length >= 3) m.append(codeActions(code, ctxFile, null)); else m.append(el("div", { class: "row" }, [el("button", { class: "aih-btn out", type: "button", text: "Copy", onclick: function () { navigator.clipboard.writeText(code).then(function () { toast("Copied") }, function () { }) } })])) }
     });
     logEl.scrollTop = logEl.scrollHeight;
   }
@@ -213,10 +238,44 @@
     m.append(el("div", { class: "row" }, [applyB, peek, undo]), box);
     logEl.scrollTop = logEl.scrollHeight;
   }
+  // Insert into editor / Replace file / Copy, then ↩ Undo: the code lands in the file the kid was looking at
+  function codeActions(code, path, mode) {
+    var row = el("div", { class: "row aih-codeacts" }), undo = el("button", { class: "aih-btn out", type: "button", text: "↩ Undo", style: "display:none" }), done = el("span", { class: "aih-done" });
+    var ins = el("button", { class: "aih-btn" + (mode === "insert" ? "" : " ton"), type: "button", text: "Insert into editor" }), rep = el("button", { class: "aih-btn" + (mode === "insert" ? " ton" : ""), type: "button", text: "Replace file" });
+    var cp = el("button", { class: "aih-btn out", type: "button", text: "Copy", onclick: function () { navigator.clipboard.writeText(code).then(function () { toast("Copied") }, function () { }) } });
+    function after(ok, what) { if (!ok) { toast("Open a code file first"); return } ins.disabled = rep.disabled = true; undo.style.display = ""; undo.disabled = false; done.textContent = "✅ " + what + (path ? " in " + path.split("/").pop() : "") + ". Press ▶ Run to try it!" }
+    ins.onclick = function () { after(window.sfsApp && window.sfsApp.insertCode(path, code), "Added") };
+    rep.onclick = function () { after(window.sfsApp && window.sfsApp.applyCode(path, code), "Replaced the code") };
+    undo.onclick = function () { if (window.sfsApp) window.sfsApp.undo(path); undo.disabled = true; ins.disabled = rep.disabled = false; done.textContent = "↩ Undone" };
+    if (mode === "insert") row.append(ins, rep); else row.append(rep, ins);
+    row.append(cp, undo, done); return row;
+  }
+  function parseCode(out) {
+    var obj = extractJSON(out);
+    if (obj && typeof obj.code === "string" && obj.code.trim()) return obj;
+    var m = String(out || "").match(/```[\w+#-]*\n?([\s\S]*?)```/);
+    if (m && m[1].trim() && !/^\s*\{\s*"say"/.test(m[1])) return { say: String(out).replace(/```[\s\S]*?```/g, "").trim().split("\n")[0], code: m[1].replace(/\n$/, "") };
+    return null;
+  }
+  function handleWrite(out, c) {
+    var obj = parseCode(out);
+    if (!obj) { answer(out); return }
+    var mode = obj.mode === "insert" ? "insert" : obj.mode === "replace" ? "replace" : (String(c.code || "").trim() ? "insert" : "replace");
+    var m = add("a", obj.say || "Here's the code.");
+    m.append(el("div", { class: "aih-lang", text: (c.plainLang || "Code") + " · " + (c.file || "") }), el("pre", { class: "aih-code", text: obj.code }), codeActions(obj.code, c.file, mode));
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+  function handleConvert(out, c) {
+    var obj = parseCode(out);
+    if (!obj) { answer(out); return }
+    var m = add("a", obj.say || "Here it is in the new language.");
+    m.append(el("div", { class: "aih-lang", text: c.conv.to + " · " + c.file }), el("pre", { class: "aih-code", text: obj.code }), codeActions(obj.code, c.file, "replace"));
+    logEl.scrollTop = logEl.scrollHeight;
+  }
   function send() {
     var t = inEl.value.trim(); if (!t || busy) return;
     inEl.value = ""; inEl.style.height = "auto";
-    if (/^(hint|give me a hint)\b/i.test(t)) run("hint", t.replace(/^(give me a )?hint:?\s*/i, "")); else run("chat", t);
+    if (/^(hint|give me a hint)\b/i.test(t)) run("hint", t.replace(/^(give me a )?hint:?\s*/i, "")); else if (WRITE_RE.test(t)) run("write", t); else run("chat", t);
   }
   function open() { if (!panel) build(); panel.classList.add("on"); document.body.classList.add("ai-open"); var b = $("#aiBtn"); if (b) b.setAttribute("aria-expanded", "true"); setTimeout(function () { inEl.focus() }, 230) }
   function close() { if (!panel) return; panel.classList.remove("on"); document.body.classList.remove("ai-open"); var b = $("#aiBtn"); if (b) { b.setAttribute("aria-expanded", "false"); b.focus() } }

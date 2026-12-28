@@ -213,7 +213,7 @@ async function openProject(p) {
   if (P && P.id !== p.id) await saveNow();
   P = p; states.clear(); curPath = null; lastError = "";
   P.open = (P.open || []).filter(x => P.files[x]); if (!P.open.length && Object.keys(P.files)[0]) P.open = [Object.keys(P.files)[0]];
-  $("#projName").value = P.name; $("#projLogo").src = logo(BY_ID[P.lang]?.logo);
+  $("#projName").value = P.name; $("#projLogo").src = logo(BY_ID[P.lang]?.logo); drawLangPill();
   const web = isWeb(); $("#ws").classList.toggle("prog", !web);
   $("#bnav [data-v=preview]").hidden = !web;
   if (!web && $("#ws").dataset.view === "preview") setView("console");
@@ -387,6 +387,65 @@ function newDialog() {
   $("#npName", d).onkeydown = e => { if (e.key === "Enter") $("#npGo", d).click() };
 }
 
+/* ================= language pill + picker: change language in one tap ================= */
+function drawLangPill() {
+  const L = BY_ID[P.lang] || BY_ID.web;
+  for (const b of $$(".langpill")) { b.innerHTML = ""; b.append(el("img", { src: logo(L.logo), alt: "" }), el("span", { class: "ln", text: L.name }), el("span", { class: "car", "aria-hidden": "true", text: "▾" })); b.title = "Language: " + L.name + " (tap to change)"; b.setAttribute("aria-label", "Language: " + L.name + ". Change language") }
+}
+// the file that holds a language's own code (what the AI rewrites when you convert)
+function codeFileOf(lang) {
+  const L = BY_ID[lang]; if (L.kind === "run") return L.main;
+  const ks = Object.keys(starterFiles(lang, "blank"));
+  return ks.find(k => /\.(jsx|tsx|svelte|ts|md|scss|sass|less|coffee)$/.test(k)) || (lang === "vue" ? "main.js" : null) || (lang === "web" ? "index.html" : L.main);
+}
+function langDialog() {
+  const cur = P.lang;
+  const card = l => `<button class="lcard${l.id === cur ? " on" : ""}" type="button" data-l="${l.id}" data-q="${esc((l.name + " " + l.sub + " " + l.id + " " + l.main).toLowerCase())}" aria-pressed="${l.id === cur}" title="${esc(l.sub)}"><img src="${logo(l.logo)}" alt=""><span><b>${esc(l.name)}</b><small>${esc(l.sub)}</small></span></button>`;
+  const { d, close } = dialog(`<h2>Choose a language</h2><p>Now: <b>${esc(BY_ID[cur].name)}</b>. Pick any of the ${LANGS.length} languages.</p>
+    <input type="text" id="lgQ" placeholder="🔎 Search: Python, C++, React…" autocomplete="off" spellcheck="false" autofocus>
+    <div id="lgWeb"><h3>🌐 Websites (live preview)</h3><div class="lgrid lpick">${LANGS.filter(l => l.kind === "web").map(card).join("")}</div></div>
+    <div id="lgRun"><h3>🖥️ Programs (console)</h3><div class="lgrid lpick">${LANGS.filter(l => l.kind === "run").map(card).join("")}</div></div>
+    <p id="lgNone" hidden>No language called that. Try another name.</p>
+    <div class="row"><button class="btn text" data-x type="button">Close</button></div>`, { wide: true });
+  const q = $("#lgQ", d);
+  q.oninput = () => {
+    const t = q.value.trim().toLowerCase().replace(/\+\+/g, "pp").replace(/#/g, "sharp"), norm = s => s.replace(/\+\+/g, "pp");
+    let any = false;
+    for (const g of ["#lgWeb", "#lgRun"]) { let n = 0; $$("[data-l]", $(g, d)).forEach(b => { const ok = !t || norm(b.dataset.q).includes(t); b.hidden = !ok; if (ok) n++ }); $(g, d).hidden = !n; if (n) any = true }
+    $("#lgNone", d).hidden = any;
+  };
+  q.onkeydown = e => { if (e.key === "Enter") { const b = d.querySelector("[data-l]:not([hidden])"); if (b) b.click() } };
+  d.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { const l = b.dataset.l; close(); if (l === cur) toast("You're already writing " + BY_ID[l].name); else switchDialog(l) });
+}
+function switchDialog(lang) {
+  const L = BY_ID[lang], from = BY_ID[P.lang];
+  const srcPath = from.kind === "run" ? mainFile() : (P.files[codeFileOf(P.lang)] ? codeFileOf(P.lang) : P.files["index.html"] ? "index.html" : curPath);
+  const srcCode = srcPath && P.files[srcPath] && P.files[srcPath].text || "";
+  const starter = from.kind === "run" ? (from.code || "").trim() : Object.values(starterFiles(P.lang, P.template || "blank")).map(x => x.trim());
+  const hasOwnCode = srcCode.trim() && (Array.isArray(starter) ? !starter.includes(srcCode.trim()) : srcCode.trim() !== starter);
+  const { d, close } = dialog(`<h2>Switch to <img src="${logo(L.logo)}" alt="" style="width:26px;height:26px;vertical-align:-5px;border-radius:6px;background:var(--logo-bg);padding:2px"> ${esc(L.name)}?</h2>
+    <p>“${esc(P.name)}” is written in <b>${esc(from.name)}</b>. What would you like to do?</p>
+    <div class="swopts">
+      <button class="lcard swopt" type="button" id="swNew"><span class="swi">✨</span><span><b>Start a new ${esc(L.name)} project</b><small>A fresh ${esc(L.name)} starter. “${esc(P.name)}” stays safe in My Sites.</small></span></button>
+      <button class="lcard swopt" type="button" id="swConv"><span class="swi">🔄</span><span><b>Convert this project to ${esc(L.name)}</b><small>Keeps your files and adds ${esc(codeFileOf(lang))}. Your code now is saved as a version first, so nothing is lost.</small></span></button>
+    </div>
+    ${hasOwnCode ? `<label class="swai"><input type="checkbox" id="swAI" checked> ✨ Ask AI to rewrite my ${esc(srcPath)} code in ${esc(L.name)}</label>` : ""}
+    <div class="row"><button class="btn text" data-x type="button">Cancel</button></div>`);
+  $("#swNew", d).onclick = async () => { close(); const p = newProject(lang, "blank"); await store.put(p); await openProject(p); toast("✨ New " + L.name + " project") };
+  $("#swConv", d).onclick = async () => { const ai = !!($("#swAI", d) && $("#swAI", d).checked); close(); await convertProject(lang, ai ? { path: srcPath, code: srcCode, lang: from.name } : null) };
+}
+async function convertProject(lang, ai) {
+  const L = BY_ID[lang], fromName = BY_ID[P.lang].name;
+  await saveNow(); await store.addVersion(P.id, "Before switching from " + fromName + " to " + L.name, P.files);
+  const st = starterFiles(lang, "blank"), target = codeFileOf(lang);
+  for (const k in st) { P.files[k] = { text: st[k] }; states.delete(k) }   // the new language's starter files (same-named files are in the version above)
+  P.lang = lang; P.template = "blank"; P.main = L.main in P.files ? L.main : target;
+  P.open = [target].concat((P.open || []).filter(x => x !== target && P.files[x])).slice(0, 4); P.active = target;
+  await store.put(P); await openProject(P); openFile(target);
+  toast("🔄 Now writing " + L.name + ". Your old code is saved in 🕘 Versions.");
+  if (ai && window.sfsAI) { window.sfsAI.open(); window.sfsAI.run("convert", { from: ai.lang, fromPath: ai.path, code: ai.code, to: L.name, toPath: target }) }
+}
+
 /* ================= versions (like commits) ================= */
 async function saveVersionDialog() {
   const { d, close } = dialog(`<h2>💾 Save a version</h2><p>A version is a snapshot of all your files, like a commit on GitHub. You can look at it or go back to it later.</p><input type="text" id="vMsg" autofocus maxlength="200" placeholder="What did you change? Like: added a contact page"><div class="row"><button class="btn text" data-x type="button">Cancel</button><button class="btn" id="vGo" type="button">Save version</button></div>`);
@@ -471,42 +530,64 @@ async function downloadOneFile() {
   catch (e) { toast("Couldn't make the file: " + (e.message || e)) }
 }
 
-/* ================= Publish (Yathin AI guest publishing, the same /s/ links Yathin AI makes) ================= */
-const PUBERR = { sign_in: "Sign in with Google to publish websites.", too_many: "You've reached the most published websites for now. Unpublish one to make room.", too_big: "This website is too big to publish (pictures make it big: try smaller ones).", guest_limit: "Lots of websites were published from your network today. Try again tomorrow, or sign in to publish more.", bad_name: "Please use a different creator name: letters and numbers only, no links or rude words.", not_allowed: "This website can't be published without signing in: it has words or requests (like passwords, card numbers or crypto keys) that aren't allowed for guest websites.", slow: "Slow down a little: try again in a minute.", empty: "There's nothing to publish yet." };
-const pubSigned = () => !!(window.YAI && YAI.user());
-function pubGk() { let k = localStorage.getItem("yai-pubgk"); if (!/^[A-Za-z0-9_-]{20,64}$/.test(k || "")) { const a = crypto.getRandomValues(new Uint8Array(24)); k = btoa(String.fromCharCode(...a)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); localStorage.setItem("yai-pubgk", k) } return k }
+/* ================= Publish: every site gets a Site from Scratch link, /sitefromscratch/s/<id> =================
+   The bundled HTML is kept in the Yathin AI site store (the same store Maker 2.0 uses, under this device's own Site from Scratch id);
+   site/index.html (reached by the /sitefromscratch/s/* rewrite in the root _redirects) fetches it and shows it with a small
+   "Made with Site from Scratch" badge. Links made before this (Yathin AI /s/ links) keep working. */
+const PUBERR = { too_big: "This website is too big to publish (2.5 MB at most: pictures make it big, so try smaller ones).", limit: "You have 25 published websites already. Unpublish one to make room.", limit_day: "That's a lot of new websites today. Try again tomorrow (Update still works).", slow: "Slow down a little: try again in a minute.", empty: "There's nothing to publish yet." };
+const SITE_ORIGIN = /\.pages\.dev$/.test(location.hostname) ? location.origin : "https://yathinlooops.pages.dev";
+const siteLink = id => SITE_ORIGIN + "/sitefromscratch/s/" + id;
+const isOldLink = u => /workers\.dev\/s\//.test(u || "");
+function pubDev() { let d = localStorage.getItem("sfs-dev"); if (!/^[a-z0-9]{32}$/.test(d || "")) { d = Array.from(crypto.getRandomValues(new Uint8Array(32)), x => "abcdefghijklmnopqrstuvwxyz0123456789"[x % 36]).join(""); localStorage.setItem("sfs-dev", d) } return d }
+const BRAIN = () => (window.YAI && YAI.BRAIN) || "https://yathin-ai.yathinlooops.workers.dev";
 async function pubCall(x) {
-  const brain = (window.YAI && YAI.BRAIN) || "https://yathin-ai.yathinlooops.workers.dev";
-  try { const r = await fetch(brain, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(Object.assign({ mode: "site" }, pubSigned() ? { auth: YAI.sess() } : { gk: pubGk() }, x)) }); return [r.status, await r.json().catch(() => ({}))] }
+  try { const r = await fetch(BRAIN(), { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(Object.assign({ v: 2, mode: "site", dev: pubDev() }, x)) }); return [r.status, await r.json().catch(() => ({}))] }
   catch (e) { return [0, {}] }
+}
+// a link from before (Yathin AI guest publishing) can still be taken down from here
+async function oldUnpublish(id) {
+  const signed = !!(window.YAI && YAI.user()), gk = localStorage.getItem("yai-pubgk");
+  try { const r = await fetch(BRAIN(), { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(Object.assign({ mode: "site", act: "unpublish", id }, signed ? { auth: YAI.sess() } : { gk })) }); return r.ok } catch (e) { return false }
 }
 async function publishDialog(msg) {
   await saveNow();
   if (!isWeb()) { const { d } = dialog(`<h2>🌐 Publish</h2><p>Publishing makes a website link, so it's for website projects. For programs, use 📦 Download .zip or 🐙 Save to GitHub to share your code.</p><div class="row"><button class="btn" data-x type="button">OK</button></div>`); return }
-  if (window.YAI && YAI.kid && YAI.kid()) { dialog(`<h2>🌐 Publish</h2><p>Publishing websites is turned off for kid accounts (the same as in Yathin AI). Ask a grown-up, or share your site with 📄 Download website or 🐙 Save to GitHub.</p><div class="row"><button class="btn" data-x type="button">OK</button></div>`); return }
-  const pub = P.pub, signed = pubSigned();
-  const by = pub && pub.by != null ? pub.by : (signed ? (localStorage.getItem("yai-name") || "").trim().split(/\s+/)[0] : "");
+  if (window.YAI && YAI.kid && YAI.kid()) { dialog(`<h2>🌐 Publish</h2><p>Publishing websites is turned off for kid accounts. Ask a grown-up, or share your site with 📄 Download website or 🐙 Save to GitHub.</p><div class="row"><button class="btn" data-x type="button">OK</button></div>`); return }
+  const pub = P.pub && P.pub.url ? P.pub : null, old = pub && isOldLink(pub.url);
   const { d, close } = dialog(`<h2>🌐 ${pub ? "Your website is live" : "Publish your website"}</h2>
-    ${pub ? `<input type="text" id="pubUrl" readonly value="${esc(pub.url)}"><div class="row" style="justify-content:flex-start"><button class="btn" id="pubCopy" type="button">Copy link</button><a class="btn tonal" href="${esc(pub.url)}" target="_blank" rel="noopener">Open</a><button class="btn tonal" id="pubUp" type="button">Update</button><button class="btn text" id="pubDel" type="button" style="color:var(--md-error)">Unpublish</button></div><p style="font-size:13px">Changed your code? Press <b>Update</b> to put the new version on the same link.</p>`
-      : `<p>Your site gets its own link that anyone can open, hosted free by Yathin AI. All your pages, styles, scripts and pictures are packed into it. A small “Made with Yathin AI · Report this site” line is added at the bottom. By publishing you agree to the <a href="/yathinai/terms.html#published" target="_blank" rel="noopener">Terms</a>.</p>`}
-    <h3>Creator name <span style="font-weight:400">(optional)</span></h3><input type="text" id="pubName" maxlength="30" autocomplete="off" placeholder="Leave blank to stay anonymous" value="${esc(by)}">
-    ${!pub ? `<p style="font-size:13px">${signed ? "Signed in: the link is kept on your Yathin AI account." : "Publishing as a guest. Sign in with Google (in Yathin AI) to keep your links on your account."}</p>` : ""}
+    ${pub ? `<input type="text" id="pubUrl" readonly value="${esc(pub.url)}"><div class="row" style="justify-content:flex-start"><button class="btn" id="pubCopy" type="button">Copy link</button><a class="btn tonal" href="${esc(pub.url)}" target="_blank" rel="noopener">Open</a><button class="btn tonal" id="pubUp" type="button">Update</button><button class="btn text" id="pubDel" type="button" style="color:var(--md-error)">Unpublish</button></div>
+      <p style="font-size:13px">${old ? "This is an older link. Press <b>Update</b> to get a new <b>Site from Scratch</b> link with your newest code (the old link keeps working)." : "Changed your code? Press <b>Update</b> to put the new version on the same link."}</p>`
+      : `<p>Your site gets its own <b>Site from Scratch</b> link that anyone can open, like <code>${esc(SITE_ORIGIN.replace(/^https:\/\//, ""))}/sitefromscratch/s/…</code>. All your pages, styles, scripts and pictures are packed into it, and a small “Made with Site from Scratch” badge sits in the corner.</p><p style="font-size:13px">Publish only things that are OK for everyone to see: no real names, addresses, phone numbers or passwords. By publishing you agree to the <a href="/yathinai/terms.html#published" target="_blank" rel="noopener">Terms</a>.</p>`}
     <div class="msg" id="pubMsg">${esc(msg || "")}</div>
     <div class="row"><button class="btn text" data-x type="button">Close</button>${pub ? "" : '<button class="btn" id="pubGo" type="button">Publish</button>'}</div>`);
   const say = (t, bad) => { const m = $("#pubMsg", d); m.textContent = t; m.className = "msg" + (bad ? " bad" : "") };
+  const busy = b => d.querySelectorAll("button").forEach(x => x.disabled = b);
   const go = async id => {
-    say(id ? "Updating…" : "Packing your files and publishing…"); d.querySelectorAll("button").forEach(b => b.disabled = true);
-    let html; try { html = await buildBundle(fileMap(), { page: P.page }) } catch (e) { say("Couldn't pack the site: " + (e.message || e), true); d.querySelectorAll("button").forEach(b => b.disabled = false); return }
-    if (html.length > 2.4e6) { say(PUBERR.too_big, true); d.querySelectorAll("button").forEach(b => b.disabled = false); return }
-    const [st, j] = await pubCall({ act: "publish", html, id: id || undefined, title: P.name, by: $("#pubName", d).value.trim().slice(0, 30) });
-    if (st === 200 && j.url) { P.pub = { id: j.id, url: j.url, by: j.by || "" }; await saveNow(); close(); publishDialog((j.updated ? "Updated! " : "Published! ") + (j.removed && j.removed.length ? "For safety some things were left out: " + j.removed.join(", ") + "." : "")); return }
-    if (j.error === "not_yours") { delete P.pub; await saveNow() }
-    say(PUBERR[j.error] || (st === 0 ? "Couldn't reach Yathin AI. Are you online?" : "Couldn't publish right now. Please try again in a minute."), true); d.querySelectorAll("button").forEach(b => b.disabled = false);
+    say(id ? "Updating…" : "Packing your files and publishing…"); busy(true);
+    let html; try { html = await buildBundle(fileMap(), { page: P.page }) } catch (e) { say("Couldn't pack the site: " + (e.message || e), true); busy(false); return }
+    if (!html.trim()) { say(PUBERR.empty, true); busy(false); return }
+    if (html.length > 2.4e6) { say(PUBERR.too_big, true); busy(false); return }
+    const [st, j] = await pubCall({ op: "publish", id: id || "", html, name: P.name, vis: "public", kind: "code" });
+    if (st === 200 && j.ok && j.id) {
+      const was = P.pub; P.pub = { id: j.id, url: siteLink(j.id), at: Date.now() };
+      if (was && isOldLink(was.url)) P.pub.old = was;   // remembered so Unpublish can take the old link down too
+      else if (was && was.old) P.pub.old = was.old;
+      await saveNow(); close(); publishDialog(id ? "Updated! Same link, newest code." : (was && isOldLink(was.url) ? "Published on your new Site from Scratch link!" : "Published! Copy the link and share it.")); return;
+    }
+    if (id && (j.error === "not_found" || j.error === "not_yours")) { delete P.pub; await saveNow(); say("That link was taken down. Press Publish to make a new one.", true); close(); publishDialog("That link isn't there anymore. Press Publish to make a new one."); return }
+    say(PUBERR[j.error] || (st === 0 ? "Couldn't reach the publishing server. Are you online?" : "Couldn't publish right now. Please try again in a minute."), true); busy(false);
   };
   const on = (id, f) => { const e = $("#" + id, d); if (e) e.onclick = f };
-  on("pubGo", () => go()); on("pubUp", () => go(pub.id));
+  on("pubGo", () => go()); on("pubUp", () => go(old ? "" : pub.id));
   on("pubCopy", () => navigator.clipboard.writeText(pub.url).then(() => say("Link copied ✓"), () => { $("#pubUrl", d).select(); say("Press Ctrl+C to copy.") }));
-  on("pubDel", async () => { if (!(await confirmBox("Unpublish?", "The link will stop working for everyone. Your code stays here.", "Unpublish"))) return; say("Unpublishing…"); const [st, j] = await pubCall({ act: "unpublish", id: pub.id }); if (st === 200 || j.error === "not_yours") { delete P.pub; await saveNow(); close(); publishDialog("Unpublished. The link doesn't work anymore.") } else say("Couldn't unpublish right now. Please try again.", true) });
+  on("pubDel", async () => {
+    if (!(await confirmBox("Unpublish?", "The link will stop working for everyone. Your code stays here.", "Unpublish"))) return;
+    say("Unpublishing…"); busy(true);
+    let ok = true;
+    if (old) ok = await oldUnpublish(pub.id);
+    else { const [st, j] = await pubCall({ op: "delete", id: pub.id }); ok = (st === 200 && j.ok) || j.error === "not_found"; if (ok && pub.old) await oldUnpublish(pub.old.id) }
+    if (ok) { delete P.pub; await saveNow(); close(); publishDialog("Unpublished. The link doesn't work anymore.") } else { say("Couldn't unpublish right now. Please try again.", true); busy(false) }
+  });
 }
 
 /* ================= Save to GitHub ================= */
@@ -540,17 +621,31 @@ window.sfsApp = {
   aiContext() {
     const ext = EXT[extOf(curPath)] || {}, L = BY_ID[P.lang];
     const langName = ext.run ? BY_ID[ext.run].name : ({ html: "HTML", css: "CSS", js: "JavaScript", jsx: "React JSX", tsx: "React TSX", ts: "TypeScript", scss: "SCSS", sass: "Sass", less: "Less", markdown: "Markdown", vue: "Vue", svelte: "Svelte", coffeescript: "CoffeeScript", json: "JSON" }[ext.cm] || L.name);
-    return { lang: P.lang, langName: langName + (L.kind === "web" ? " (part of a website project)" : ""), file: curPath, cm: ext.cm || "", code: curPath && P.files[curPath] && P.files[curPath].text || "", files: Object.keys(P.files), error: lastError.trim(), output: outText };
+    // the other text files of the project (short), so code the AI writes fits with them
+    let budget = 9000; const others = [];
+    for (const [p, f] of Object.entries(P.files)) { if (p === curPath || f.data || budget <= 0) continue; const t = String(f.text || "").slice(0, Math.min(3000, budget)); budget -= t.length; others.push({ path: p, text: t }) }
+    return { lang: P.lang, projectLang: L.name, projectKind: L.kind, langName: langName + (L.kind === "web" ? " (part of a " + L.name + " website project)" : ""), plainLang: langName, file: curPath, cm: ext.cm || "", code: curPath && P.files[curPath] && P.files[curPath].text || "", files: Object.keys(P.files), others, error: lastError.trim(), output: outText };
   },
   applyCode(path, code) {
-    if (!P.files[path] || P.files[path].data) return false;
+    if (!path || !P.files[path] || P.files[path].data) return false;
     if (curPath !== path) openFile(path);
     view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: code } });
     return true;
   },
-  undo() { if (view) CM.commands.undo(view) },
+  // put code where the cursor is (or replace what's selected), on its own lines
+  insertCode(path, code) {
+    if (!path || !P.files[path] || P.files[path].data) return false;
+    if (curPath !== path) openFile(path);
+    const s = view.state, sel = s.selection.main, doc = s.doc;
+    let text = String(code).replace(/\n+$/, "");
+    const before = sel.from > 0 && doc.sliceString(sel.from - 1, sel.from) !== "\n", after = sel.to < doc.length && doc.sliceString(sel.to, sel.to + 1) !== "\n";
+    text = (before ? "\n" : "") + text + (after || sel.to >= doc.length ? "\n" : "");
+    view.dispatch({ changes: { from: sel.from, to: sel.to, insert: text }, selection: { anchor: sel.from + text.length }, scrollIntoView: true });
+    return true;
+  },
+  undo(path) { if (path && path !== curPath && P.files[path]) openFile(path); if (view) CM.commands.undo(view) },
   diffHTML(a, b) { return diffLines(a, b).filter((l, i, arr) => l.t !== " " || arr.slice(Math.max(0, i - 1), i + 2).some(x => x.t !== " ")).map(l => `<span class="${l.t === "+" ? "d-add" : l.t === "-" ? "d-del" : ""}">${l.t === " " ? "  " : l.t + " "}${esc(l.s)}</span>`).join("\n") },
-  project: () => P, run, openProject, newProject, refreshPreview, store
+  project: () => P, run, openProject, newProject, refreshPreview, store, langDialog: () => langDialog()
 };
 
 /* ================= layout: phone tabs, splitters, menus ================= */
@@ -604,6 +699,7 @@ document.addEventListener("pointerdown", e => {
   host.append(sp); setTimeout(() => sp.remove(), 600);
 }, { passive: true });
 $("#verBtn").onclick = saveVersionDialog;
+$$(".langpill").forEach(b => b.onclick = () => langDialog());
 $("#sitesBtn").onclick = async () => { await saveNow(); showSites() };
 $("#themeBtn").onclick = () => setTheme(!isDark());
 $("#projName").onchange = () => { P.name = $("#projName").value.trim().slice(0, 60) || "Untitled"; $("#projName").value = P.name; document.title = P.name + " · Site from Scratch"; scheduleSave() };

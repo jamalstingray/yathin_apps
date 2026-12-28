@@ -14,8 +14,8 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-192.png" sizes="192x192"><link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="app.css?v=1">
-<link rel="stylesheet" href="ai-helper.css?v=1">
+<link rel="stylesheet" href="app.css?v=2">
+<link rel="stylesheet" href="ai-helper.css?v=2">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Site from Scratch","description":"Free in-browser code editor for websites and programs in many languages, with live preview, console, versions and publishing.","url":"https://yathinlooops.pages.dev/sitefromscratch/","applicationCategory":"DeveloperApplication","operatingSystem":"Web browser","image":"https://yathinlooops.pages.dev/sitefromscratch/icon-512.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"Yathin Pedamallu"},"publisher":{"@type":"Organization","name":"Yathin Looops","url":"https://yathinlooops.pages.dev/"}}</script>
 <script>try{var t=localStorage.getItem("sfs-theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.dataset.theme="dark"}catch(e){}</script>
 <script src="/looops-feedback.js" data-app="Site from Scratch" async></script>
@@ -29,6 +29,7 @@
     <input id="projName" aria-label="Project name" maxlength="60" spellcheck="false" value="">
     <span id="saved" class="saved" role="status" aria-live="polite"></span>
   </div>
+  <button class="langpill rp hide-s" id="langPill" type="button" aria-haspopup="dialog" title="Change language"><span class="ln">Language</span><span class="car" aria-hidden="true">▾</span></button>
   <span class="sp"></span>
   <button class="fab go rp" id="runBtn" type="button" title="Run (Ctrl+Enter)"><span class="i" aria-hidden="true">▶</span><span>Run</span></button>
   <button class="fab st rp" id="stopBtn" type="button" hidden><span class="i" aria-hidden="true">■</span><span>Stop</span></button>
@@ -73,6 +74,7 @@
     <div class="credit">Site from Scratch · made by <a href="/" target="_blank" rel="noopener">Yathin Pedamallu</a>, a 10-year-old developer</div>
   </aside>
   <section id="editorPane" aria-label="Code">
+    <div class="langbar"><button class="langpill rp" id="langPill2" type="button" aria-haspopup="dialog" title="Change language"><span class="ln">Language</span><span class="car" aria-hidden="true">▾</span></button><span class="lbh">Tap to change the language</span></div>
     <div class="tabs" id="tabs" role="tablist"></div>
     <div id="editor"></div>
   </section>
@@ -117,7 +119,7 @@
 
 <script src="/ya-key.js"></script>
 <script src="/yathinai/yai-signin.js?v=1"></script>
-<script src="ai-helper.js?v=1"></script>
-<script type="module" src="app.js?v=1"></script>
+<script src="ai-helper.js?v=2"></script>
+<script type="module" src="app.js?v=2"></script>
 </body>
 </html>

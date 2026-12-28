@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Website · Site from Scratch</title>
+<meta name="description" content="A website written from scratch by a young coder with Site from Scratch, the free in-browser code editor.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Site from Scratch">
+<meta property="og:title" content="A website made with Site from Scratch">
+<meta property="og:description" content="Written from scratch, line by line, with Site from Scratch: the free code editor in your browser.">
+<meta property="og:image" content="https://yathinlooops.pages.dev/sitefromscratch/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="A website made with Site from Scratch">
+<meta name="twitter:image" content="https://yathinlooops.pages.dev/sitefromscratch/icon-512.png">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" id="fav" href="/sitefromscratch/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/sitefromscratch/icon-192.png">
+<!-- published sites can't post forms anywhere or change their base URL (anti-phishing); the sandboxed srcdoc frame inherits this -->
+<meta http-equiv="Content-Security-Policy" content="form-action 'none'; base-uri 'none'">
+<style>
+html,body{margin:0;height:100%;background:#fff;font-family:Roboto,system-ui,-apple-system,"Segoe UI",sans-serif}
+#f{border:0;width:100%;height:100%;display:block}
+.msg{max-width:440px;margin:14vh auto;padding:0 22px;text-align:center;color:#1d1b20}
+.msg img{width:72px;height:72px;border-radius:18px}.msg h2{margin:14px 0 6px;font-weight:500}.msg p{color:#49454f;line-height:1.5}
+.msg a,.msg button{display:inline-block;margin-top:10px;background:#6750a4;color:#fff;border:0;border-radius:999px;padding:11px 20px;font:500 15px/1 inherit;text-decoration:none;cursor:pointer}
+#sfs-badge{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:2147483647;display:inline-flex;align-items:center;gap:6px;height:28px;box-sizing:border-box;padding:0 10px 0 5px;border-radius:999px;
+  background:rgba(255,255,255,.92);color:#1d1b20;border:1px solid rgba(0,0,0,.10);box-shadow:0 2px 10px rgba(0,0,0,.14);font:500 12px/1 Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;text-decoration:none;white-space:nowrap;
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);opacity:.94;transition:opacity .15s,transform .15s}
+#sfs-badge[hidden]{display:none}
+#sfs-badge:hover,#sfs-badge:focus-visible{opacity:1;transform:translateY(-1px)}
+#sfs-badge img{width:18px;height:18px;border-radius:5px;display:block}
+#sfs-badge b{font-weight:700}
+@media (prefers-color-scheme:dark){#sfs-badge{background:rgba(32,30,38,.9);color:#f3edf7;border-color:rgba(255,255,255,.14)}.msg{color:#e6e0e9}.msg p{color:#cac4d0}html,body{background:#141218}}
+@media (max-width:380px){#sfs-badge .w{display:none}}
+</style>
+</head>
+<body>
+<div class="msg" id="m"><img src="/sitefromscratch/icon.svg" alt="Site from Scratch"><h2>Loading website…</h2></div>
+<a id="sfs-badge" href="/sitefromscratch/" target="_blank" rel="noopener" title="This website was written from scratch with Site from Scratch, the free code editor" hidden><img src="/sitefromscratch/icon.svg" alt=""><span><span class="w">Made with </span><b>Site from Scratch</b></span></a>
+<script>
+/* Site from Scratch: the page that shows a published website at /sitefromscratch/s/<id>.
+   The site's HTML comes from the Yathin AI site store (read only) and runs in a sandboxed frame. Made by Yathin Pedamallu · Part of Yathin Looops. */
+(function () {
+  var BRAIN = "https://yathin-ai.yathinlooops.workers.dev";
+  var m = /\/s\/([A-Za-z0-9]+)/.exec(location.pathname), q = new URLSearchParams(location.search);
+  var id = ((m && m[1]) || q.get("id") || location.hash.slice(1) || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 40);
+  var M = document.getElementById("m"), BADGE = document.getElementById("sfs-badge");
+  function show(h, p, btn) { M.innerHTML = '<img src="/sitefromscratch/icon.svg" alt="Site from Scratch"><h2>' + h + '</h2><p>' + p + '</p>' + (btn || "") + '<p style="margin-top:28px;font-size:13px">Made with <a href="/sitefromscratch/" style="all:unset;cursor:pointer;font-weight:700">Site from Scratch</a></p>'; document.title = h + " · Site from Scratch" }
+  if (!id) return show("No website here", "This link is missing its website id.", '<a href="/sitefromscratch/">Open Site from Scratch</a>');
+  // localStorage/sessionStorage throw in a sandboxed frame: give the site a memory-only copy so its scripts keep working
+  var SHIM = '<script>(function(){function M(){var d={};return{getItem:function(k){return k in d?d[k]:null},setItem:function(k,v){d[k]=String(v)},removeItem:function(k){delete d[k]},clear:function(){d={}},key:function(i){return Object.keys(d)[i]||null},get length(){return Object.keys(d).length}}}["localStorage","sessionStorage"].forEach(function(n){try{window[n].length}catch(e){try{Object.defineProperty(window,n,{value:M(),configurable:true})}catch(z){}}});' +
+    // links to other websites open in a new tab (a framed page can't leave the frame, and many sites refuse to be framed)
+    'document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[href]");if(!a||a.target||e.defaultPrevented)return;var h=a.getAttribute("href")||"";if(/^(https?:)?\\/\\//i.test(h)){e.preventDefault();window.open(a.href,"_blank","noopener")}});})()<\/script>';
+  var SPACER = '<div aria-hidden="true" data-sfs-space style="height:48px;clear:both"></div>';
+  function clean(h) {
+    // never show another app's banner or icon on a Site from Scratch link
+    return h.replace(/<!--YAI-HEAD-->[\s\S]*?<!--\/YAI-HEAD-->/g, "").replace(/<!--YAI-STRIP-->[\s\S]*?<!--\/YAI-STRIP-->/g, "").replace(/<div id="mk-made"[\s\S]*?<\/a><\/div>/g, "");
+  }
+  function siteIcon(doc) {
+    var l = doc.querySelector('link[rel~="icon" i],link[rel="shortcut icon" i]'), h = l && l.getAttribute("href") || "";
+    return /^(data:image\/|https:\/\/)/i.test(h) && !/yathinai_icon|maker_icon/i.test(h) ? h : "";
+  }
+  fetch(BRAIN, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ v: 2, mode: "site", op: "view", id: id }) }).then(function (r) { return r.json() }).then(function (j) {
+    if (j.error === "not_found") return show("Website not found", "Its owner may have unpublished it.", '<a href="/sitefromscratch/">Make your own website</a>');
+    if (j.error === "private") return show("This website is private", "Only its owner can see it.", '<a href="/sitefromscratch/">Make your own website</a>');
+    if (!j.ok) return show("Couldn't load it", "Please try again in a moment.", '<button onclick="location.reload()">Try again</button>');
+    var h = clean(String(j.html || "")), doc = new DOMParser().parseFromString(h, "text/html");
+    var t = (doc.querySelector("title") && doc.querySelector("title").textContent || "").trim() || String(j.name || "").trim() || "My website";
+    document.title = t.slice(0, 120);
+    var ic = siteIcon(doc); if (ic) { var fv = document.getElementById("fav"); fv.removeAttribute("type"); fv.href = ic }
+    var hm = /<head[^>]*>/i.exec(h); h = hm ? h.slice(0, hm.index + hm[0].length) + SHIM + h.slice(hm.index + hm[0].length) : SHIM + h;
+    var i = h.toLowerCase().lastIndexOf("</body>"); h = i >= 0 ? h.slice(0, i) + SPACER + h.slice(i) : h + SPACER;
+    var f = document.createElement("iframe"); f.id = "f"; f.title = t;
+    f.setAttribute("sandbox", "allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads allow-pointer-lock");
+    f.setAttribute("allow", "fullscreen; autoplay; clipboard-write");
+    f.srcdoc = h; M.remove(); document.body.insertBefore(f, BADGE); BADGE.hidden = false;
+    f.addEventListener("load", function () { try { f.focus() } catch (e) { } });
+  }).catch(function () { show("Couldn't load it", "Check your internet and try again.", '<button onclick="location.reload()">Try again</button>') });
+})();
+</script>
+</body>
+</html>

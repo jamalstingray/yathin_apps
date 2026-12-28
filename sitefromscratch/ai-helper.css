@@ -67,3 +67,7 @@
 .aih-code{white-space:pre;overflow:auto;max-height:280px;margin:8px 0 0;padding:10px 12px;border-radius:12px;background:var(--md-surface,#fef7ff);border:1px solid var(--md-outline-variant,#cac4d0);font:12.5px/1.5 var(--mono,ui-monospace,monospace)}
 .aih-code .d-add{background:rgba(46,160,67,.18);display:block}.aih-code .d-del{background:rgba(248,81,73,.18);display:block;text-decoration:line-through;opacity:.8}
 .aih-m.a{white-space:normal}
+
+.aih-lang{margin-top:8px;font:500 11.5px/16px var(--font);color:var(--md-on-surface-variant,#49454f);text-transform:none}
+.aih-codeacts{flex-wrap:wrap;gap:6px;align-items:center}
+.aih-done{font-size:13px;color:var(--md-on-surface-variant,#49454f);flex-basis:100%}
