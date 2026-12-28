@@ -4,7 +4,8 @@
 (function () {
   "use strict";
   var TAU = Math.PI * 2;
-  var MOTION = 4;   /* scene seconds per real second, same as wallanim.MOTION (was 1.6: looked still) */
+  var MOTION = 6;   /* scene seconds per real second (was 1.6: a ribbon cycle took ~39 s and looked still). The real OS uses
+                       wallanim.MOTION = 4 because it draws 8 fps in a VM; the browser draws 30 fps, so it can move faster. */
   var DESIGNS = {
     yathin: { name: "Yathin", style: "brand",
       light: ["#f5f7fd", "#e8ecf8", ["#00b4e6", "#f5a300", "#f4552f", "#2a2275"]],
@@ -145,14 +146,16 @@
   function Live(canvas, opts) {
     this.canvas = canvas; this.ctx = canvas.getContext("2d");
     this.id = (opts && opts.id) || "yathin"; this.dark = !!(opts && opts.dark);
-    this.speed = 1; this.animate = true; this.t0 = performance.now(); this.last = 0; this.running = false;
+    this.speed = 1; this.animate = true; this.t0 = performance.now(); this.last = 0; this.running = false; this.q = 1; this.slow = 0;
     this.scene = new Scene(this.id, this.dark); this.size();
     var self = this; window.addEventListener("resize", function () { self.size(); self.draw(self.time()); });
   }
   Live.prototype.size = function () {
-    var r = this.canvas.getBoundingClientRect(), W = 300;
-    var aspect = (r.height || 9) / (r.width || 16);
-    this.canvas.width = W; this.canvas.height = Math.max(120, Math.round(W * aspect));
+    /* device resolution (pixel ratio capped at 2, width at 2560); this.q drops if frames are slow on a weak PC */
+    var r = this.canvas.getBoundingClientRect(), cw = r.width || 1280, ch = r.height || 720;
+    var k = Math.min(window.devicePixelRatio || 1, 2) * this.q;
+    k = Math.min(k, 2560 / cw);
+    this.canvas.width = Math.max(160, Math.round(cw * k)); this.canvas.height = Math.max(90, Math.round(ch * k));
   };
   Live.prototype.time = function () { return 4 + (performance.now() - this.t0) / 1000 * this.speed * MOTION; };
   Live.prototype.set = function (id, dark) {
@@ -164,7 +167,11 @@
     if (this.running) return; this.running = true; var self = this;
     (function loop(now) {
       if (!self.running) return;
-      if (self.animate && !document.hidden && now - self.last > 50) { self.last = now; self.draw(self.time()); }
+      if (self.animate && !document.hidden && now - self.last > 32) {
+        self.last = now; var t0 = performance.now(); self.draw(self.time());
+        /* 10 slow frames in a row (> 24 ms each): draw at a lower resolution (down to a quarter) */
+        if (performance.now() - t0 > 24) { if (++self.slow >= 10 && self.q > 0.25) { self.q /= 2; self.slow = 0; self.size(); } } else self.slow = 0;
+      }
       requestAnimationFrame(loop);
     })(performance.now());
     this.draw(this.time());
