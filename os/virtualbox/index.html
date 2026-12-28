@@ -54,6 +54,14 @@
   .btn.is-off { background: var(--tint); color: var(--muted); cursor: default; transform: none; font-size: 16px; text-align: center; padding: 12px 24px; line-height: 1.3; }
   .btn.ghost { min-height: 44px; padding: 0 20px; background: transparent; color: var(--text); border: 1px solid var(--line); font-size: 15px; font-weight: 500; }
   .meta { color: var(--muted); font: 400 14px/1.4 var(--sans); text-align: center; }
+  .yh-row { display: grid; gap: 2px 12px; grid-template-columns: 1fr auto; align-items: baseline; padding: 10px 0; border-top: 1px solid rgb(127 127 127 / 0.22); text-align: left; }
+  .yh-row:first-of-type { border-top: 0; }
+  .yh-name { font-weight: 600; font-size: 14px; }
+  .yh-file { font-size: 13px; justify-self: end; }
+  .yh-how code { word-break: normal; overflow-wrap: anywhere; white-space: nowrap; }
+  .yh-hash { grid-column: 1 / -1; font: 400 12.5px/1.45 "Geist Mono", ui-monospace, monospace; word-break: break-all; user-select: all; }
+  .yh-box { max-width: 640px; margin: 18px auto 0; text-align: left; }
+  .yh-box .meta { text-align: left; }
   .meta code, code { font: 400 13px/1.4 var(--mono); background: var(--tint); padding: 2px 6px; border-radius: 6px; word-break: break-all; }
   .mini { margin: 4px 0 2px; padding: 0; list-style: none; counter-reset: m; display: grid; gap: 8px; text-align: left; max-width: 460px; }
   .mini li { counter-increment: m; display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: start; font-size: 15px; color: var(--muted); }
@@ -130,8 +138,15 @@
         <p class="meta" id="setup-meta"><code>YathinOSSetup.exe</code> · 185 KB · Windows 10 and 11 · needs the internet and about 30 GB free</p>
         <p class="others">Other options</p>
         <a class="btn ghost" id="ova-btn" href="https://github.com/yathinapps/yathin_apps/releases/download/yathinos-v0.1/yathinos-0.2.9-virtualbox.zip" download="yathinos-0.2.9-virtualbox.zip" aria-live="polite">Download for VirtualBox (.zip)</a>
-        <p class="meta" id="ova-meta"><code>yathinos-0.2.9-virtualbox.zip</code> · Yathin OS 0.2.9 · 1.64 GB · <a href="https://github.com/yathinapps/yathin_apps/releases/tag/yathinos-v0.1">checksum &amp; release notes</a></p>
+        <p class="meta" id="ova-meta"><code>yathinos-0.2.9-virtualbox.zip</code> · Yathin OS 0.2.9 · 1.64 GB · <a href="#verify">checksum</a> · <a href="https://github.com/yathinapps/yathin_apps/releases/tag/yathinos-v0.1">release notes</a></p>
         <a class="btn ghost" href="https://www.virtualbox.org/wiki/Downloads" target="_blank" rel="noopener">Get VirtualBox free ↗</a>
+        <div class="yh-box" id="verify">
+          <p class="others">Check your download (SHA-256)</p>
+<div class="yh-row" data-sha="setup"><span class="yh-name">YathinOSSetup.exe</span><a class="yh-file" href="https://github.com/yathinapps/yathin_apps/releases/download/yathinos-v0.1/YathinOSSetup.exe.sha256">.sha256 file</a><code class="yh-hash">dc6bdd4b64523ab3ebe04fc5918e768f291111b02c161e469ead8d90fed26727</code></div>
+<div class="yh-row" data-sha="zip"><span class="yh-name">yathinos-0.2.9-virtualbox.zip</span><a class="yh-file" href="https://github.com/yathinapps/yathin_apps/releases/download/yathinos-v0.1/yathinos-0.2.9-virtualbox.zip.sha256">.sha256 file</a><code class="yh-hash">18c704752c3dfe24f21b13984b6d3f486df47605c30da5a14f4a3e2e058ead99</code></div>
+<div class="yh-row" data-sha="iso"><span class="yh-name">yathinos-0.2.9-amd64.iso</span><a class="yh-file" href="https://github.com/yathinapps/yathin_apps/releases/download/yathinos-v0.1/yathinos-0.2.9-amd64.iso.sha256">.sha256 file</a><code class="yh-hash">0336d521543374afac2df2182876bca46f31a111c76e11c6ef74fe0d9bde4a35</code></div>
+          <p class="meta yh-how"><b>How to check:</b> on Windows, open Command Prompt in your Downloads folder and type <code>certutil -hashfile YathinOSSetup.exe SHA256</code> (use the file name you downloaded). On a Mac or Linux: <code>shasum -a 256 &lt;file&gt;</code>. If the long code matches the one here, your file is exactly the one Yathin published.</p>
+        </div>
       </div>
       <ul class="facts" aria-label="What the virtual machine sets up">
         <li>4 GB memory</li><li>2 CPUs</li><li>VMSVGA graphics, 128 MB</li><li>Internet (NAT)</li><li>Sound on</li><li>Extra 25 GB disk to install on</li>
@@ -270,30 +285,43 @@
   </main>
 
   <footer class="foot">
-    <p>Yathin OS · Part of <a href="https://yathinlooops.pages.dev/">Yathin Looops</a> · Created by Yathin Pedamallu</p>
+    <p>Yathin OS · Part of <a href="https://yathinlooops.pages.dev/">Yathin Looops</a> · Created by Yathin Pedamallu · <a href="/privacy/">Privacy</a></p>
     <p>VirtualBox is a trademark of Oracle. This guide isn't made by Oracle.</p>
   </footer>
 </div>
 <script>
 (() => {
-  const REPO = "yathinapps/yathin_apps", KEY = "yos-vbox-rel-v4";
+  const REPO = "yathinapps/yathin_apps", KEY = "yos-vbox-rel-v5";
   const btn = document.getElementById("ova-btn"), meta = document.getElementById("ova-meta"), iso = document.getElementById("iso-link");
   const DL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const mb = n => (n >= 1073741824 ? (n / 1073741824).toFixed(2) + " GB" : n >= 1048576 ? Math.round(n / 1048576) + " MB" : Math.round(n / 1024) + " KB");
   const pick = rels => {
-    const out = { ova: null, zip: null, iso: null, setup: null };
+    const out = { ova: null, zip: null, iso: null, setup: null, assets: null };
     rels.filter(r => /^yathinos-v/.test(r.tag_name) && !r.draft)
         .sort((a, b) => new Date(b.published_at || b.created_at) - new Date(a.published_at || a.created_at))
-        .forEach(r => (r.assets || []).forEach(a => {
+        .forEach(r => { if (!out.assets && (r.assets || []).some(a => /\.iso$/i.test(a.name))) out.assets = r.assets.map(a => ({ name: a.name, digest: a.digest, browser_download_url: a.browser_download_url })); (r.assets || []).forEach(a => {
           const x = { name: a.name, url: a.browser_download_url, size: a.size, page: r.html_url };
           if (!out.zip && /-virtualbox\.zip$/i.test(a.name)) out.zip = x;
           if (!out.ova && /\.ova$/i.test(a.name)) out.ova = x;
           if (!out.iso && /\.iso$/i.test(a.name)) out.iso = x;
           if (!out.setup && a.name === "YathinOSSetup.exe") out.setup = x;
-        }));
+        }); });
     return out;
   };
+  const yosHashes = function (list) {
+    /* SHA-256 of each Yathin OS file, from GitHub's own digest of the release asset */
+    var map = { setup: /^YathinOSSetup\.exe$/, iso: /-amd64\.iso$/, zip: /-virtualbox\.zip$/i };
+    Array.prototype.forEach.call(document.querySelectorAll("[data-sha]"), function (row) {
+      var a = (list || []).filter(function (x) { return map[row.dataset.sha].test(x.name); })[0];
+      if (!a || !/^sha256:[0-9a-f]{64}$/.test(a.digest || "")) return;
+      row.querySelector(".yh-name").textContent = a.name;
+      row.querySelector(".yh-hash").textContent = a.digest.slice(7);
+      var s = (list || []).filter(function (x) { return x.name === a.name + ".sha256"; })[0];
+      if (s) row.querySelector(".yh-file").href = s.browser_download_url;
+    });
+  };
   const show = d => {
+    yosHashes(d.assets);
     const sb = document.getElementById("setup-btn"), sm = document.getElementById("setup-meta");
     if (d.setup) { sb.href = d.setup.url; sm.innerHTML = "<code>YathinOSSetup.exe</code> · " + mb(d.setup.size) + " · Windows 10 and 11 · needs the internet and about 30 GB free"; }
     if (d.iso) { iso.href = d.iso.url; iso.textContent = d.iso.name + " (" + mb(d.iso.size) + ")"; }
@@ -301,7 +329,7 @@
     if (f) {
       btn.className = "btn ghost"; btn.href = f.url; btn.setAttribute("download", f.name);
       btn.innerHTML = "Download for VirtualBox (" + (d.zip ? ".zip" : ".ova") + ")";
-      meta.innerHTML = "<code>" + f.name + "</code> · " + mb(f.size) + ' · <a href="' + f.page + '">checksum &amp; release notes</a>';
+      meta.innerHTML = "<code>" + f.name + "</code> · " + mb(f.size) + ' · <a href="#verify">checksum</a> · <a href="' + f.page + '">release notes</a>';
     }
   };
   let cached = null;

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>if(location.hostname==="yathinapps.github.io"){location.replace("https://yathinlooops.pages.dev"+location.pathname.replace(/^\/yathin_apps/,"")+location.search+location.hash)}</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy · Yathin Looops</title>
+<meta name="description" content="What Yathin Looops apps keep on your device, what the Yathin AI server keeps, and how to delete it. No ads, and we never sell your data." />
+<link rel="icon" href="/looops_logo.png">
+<link rel="canonical" href="https://yathinlooops.pages.dev/privacy/" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Yathin Looops" />
+<meta property="og:title" content="Privacy · Yathin Looops" />
+<meta property="og:description" content="What Yathin Looops apps keep on your device, what the Yathin AI server keeps, and how to delete it. No ads, and we never sell your data." />
+<meta property="og:url" content="https://yathinlooops.pages.dev/privacy/" />
+<meta property="og:image" content="https://yathinlooops.pages.dev/yathinapps_hero.jpg" />
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; font: 17px/1.6 system-ui, "Segoe UI", Arial, sans-serif;
+         background: light-dark(#f5f5f7, #111114); color: light-dark(#1d1d1f, #f5f5f7); }
+  main { max-width: 760px; margin: 0 auto; padding: 48px 22px 64px; }
+  .top { display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; font-weight: 700; }
+  .top img { width: 40px; height: 40px; border-radius: 10px; }
+  h1 { font-size: 34px; line-height: 1.2; margin: 32px 0 4px; }
+  h2 { font-size: 21px; margin: 36px 0 6px; }
+  h3 { font-size: 17px; margin: 22px 0 2px; }
+  .muted { color: light-dark(#636366, #a1a1a6); }
+  a { color: light-dark(#3367d6, #8ab4f8); }
+  code { font-size: 15px; background: light-dark(#e8e8ed, #2a2a2e); padding: 1px 5px; border-radius: 5px; overflow-wrap: anywhere; }
+  ul { padding-left: 22px; }
+  li { margin: 4px 0; }
+  .box { background: light-dark(#fff, #1c1c1f); border: 1px solid light-dark(#e3e3e8, #2c2c30); border-radius: 18px; padding: 6px 20px; margin: 18px 0; }
+  .rel { border-top: 1px solid light-dark(#e3e3e8, #2c2c30); padding-top: 4px; }
+  .date { font-size: 14px; font-weight: 600; color: light-dark(#636366, #a1a1a6); text-transform: uppercase; letter-spacing: .04em; margin-top: 30px; }
+  footer { margin-top: 48px; font-size: 14px; }
+</style>
+<script src="/looops-feedback.js" async></script>
+</head>
+<body>
+<main>
+  <a class="top" href="/"><img src="/looops_logo.png" alt="">Yathin Looops</a>
+  <h1>Privacy</h1>
+  <p class="muted">Updated December 28, 2026 · covers every app on yathinlooops.pages.dev</p>
+
+  <p>Yathin Looops is a set of free apps made by Yathin Pedamallu, a 10-year-old developer. This page says, in plain words, what the apps keep and where. There are <strong>no ads</strong>, and we <strong>never sell or rent your data</strong> or share it for advertising.</p>
+
+  <div class="box">
+    <h3>The short version</h3>
+    <ul>
+      <li>Most apps keep everything <strong>in your own browser</strong> on this device. Nothing about you is sent to us.</li>
+      <li>When you use an AI feature, what you ask (and any photo you add) is sent to an AI service so it can answer.</li>
+      <li>If you sign in or use a few online features (Yathin AI+, publishing a website, feedback), the Yathin AI server keeps the small amount listed below.</li>
+      <li>You can delete it: clear this site's data in your browser, or email us for anything on the server.</li>
+    </ul>
+  </div>
+
+  <h2 id="device">Kept on your device</h2>
+  <p>The apps save things in your browser's storage (localStorage and similar) for <code>yathinlooops.pages.dev</code>. It stays on this device and browser, and we can't see it. For example:</p>
+  <ul>
+    <li>Settings like light or dark theme, units and levels.</li>
+    <li>Game scores and progress (Game Center, Dino Run, Virtual Finko).</li>
+    <li>Your work: Edizor video projects (with a private copy of the videos you import), Smart Canvas boards, Maker designs, Study Buddy and Trip Ready choices.</li>
+    <li>Yathin AI chats and projects, and your Yathin AI sign-in (your name, email and profile picture from Google).</li>
+    <li>A Gemini API key, if you choose to add your own. It is only sent to Google's Gemini API.</li>
+  </ul>
+  <p>The Windows apps (like Magic Cursor and FaceVoice Cursor) keep their settings in your Windows user folder. Uninstalling the app or deleting that folder removes them.</p>
+
+  <h2 id="ai">What goes to AI services</h2>
+  <p>AI features only send something when you ask: your message, the chat so far, and any photo, screenshot or file you add.</p>
+  <ul>
+    <li><strong>With Yathin AI</strong> (the default, no key needed), it goes through the Yathin AI server to AI providers such as Cloudflare Workers AI, and for some modes other providers (for example Groq, Google Gemini or a web search service). Outside Kids mode, Pollinations may be used as a backup.</li>
+    <li><strong>With your own Gemini key</strong>, it goes straight from your device to Google's Gemini API.</li>
+  </ul>
+  <p>The Yathin AI server <strong>does not save your chat messages</strong>; your chats are kept in your browser. Each AI provider handles what it receives under its own terms.</p>
+
+  <h2 id="server">What the Yathin AI server keeps</h2>
+  <p>Only if you use these features:</p>
+  <ul>
+    <li><strong>Sign in with Google.</strong> The server checks your Google sign-in and keeps your Google account ID and email, so your usage limits, AI+ and published websites belong to you.</li>
+    <li><strong>Usage counts.</strong> How many AI requests you made this week and month, for the free limits. For people who aren't signed in, limits are counted by IP address. We use IP addresses only for limits and to stop abuse.</li>
+    <li><strong>Birthday,</strong> if you enter it, to decide whether Kids mode and age-limited features apply.</li>
+    <li><strong>Yathin AI+.</strong> Your plan, trial dates and friend-invite codes. Payments are handled by Stripe; we never see your card number.</li>
+    <li><strong>Websites you publish</strong> with Yathin AI or Maker, so the link works for others, until you unpublish them.</li>
+    <li><strong>API keys</strong> you create on the Yathin AI API page. We keep only a scrambled (hashed) copy to check them.</li>
+    <li><strong>Feedback and “Report a problem”.</strong> What you write, your star rating, your email only if you type it (never in Kids mode), the page address, your browser type and language, and recent error messages from the page. It is kept in our inbox and emailed to the owner through EmailJS.</li>
+    <li><strong>News emails,</strong> only if you tick “Email me Yathin AI news”. Every email has an unsubscribe link. Kids mode accounts are never added.</li>
+    <li><strong>Apps you submit</strong> to the Cue Store: the app details, your email and website, icon and screenshots.</li>
+    <li><strong>Email codes.</strong> Parent and admin codes are sent through EmailJS to the email you type.</li>
+  </ul>
+
+  <h2 id="counters">Visit counters</h2>
+  <p>Some pages add 1 to an anonymous counter (the free Abacus service at abacus.jasoncameron.dev) to count visits and downloads. The request has no name, email or account in it. Like any website, the counter service sees the request arrive, but we only ever see the totals. Yathin OS has its own counter, which is off unless you say yes: see the <a href="/os/privacy">Yathin OS privacy page</a>.</p>
+
+  <h2 id="hosting">Hosting and downloads</h2>
+  <p>The website is hosted on Cloudflare Pages, the Yathin AI server runs on Cloudflare Workers, and downloads come from GitHub. These companies may keep normal server logs under their own privacy policies.</p>
+
+  <h2 id="kids">Kids</h2>
+  <p>Yathin AI has a Kids mode with extra safety rules. Kids mode accounts are never added to the news list, and the feedback form doesn't ask kids for an email. We don't knowingly collect more about children than this page describes. Parents can ask us to delete anything, below.</p>
+
+  <h2 id="delete">How to delete your data</h2>
+  <ul>
+    <li><strong>On your device:</strong> clear site data for <code>yathinlooops.pages.dev</code> in your browser settings (this removes chats, projects, scores and sign-in from that browser). Windows apps: uninstall them.</li>
+    <li><strong>Published websites:</strong> press Unpublish in the app.</li>
+    <li><strong>News emails:</strong> use the unsubscribe link, or turn it off in your Yathin AI profile.</li>
+    <li><strong>Yathin AI+:</strong> cancel anytime in <em>Manage plan</em> in Yathin AI.</li>
+    <li><strong>Anything else on the server</strong> (your account record, birthday, feedback): email <a href="mailto:praveenmarketing26@gmail.com?subject=Delete%20my%20Yathin%20Looops%20data">praveenmarketing26@gmail.com</a> from the email you signed in with, and we'll delete it.</li>
+  </ul>
+
+  <h2 id="apps">App privacy pages</h2>
+  <p>Some apps have their own page with more detail: <a href="/yathinai/privacy">Yathin AI</a> · <a href="/os/privacy">Yathin OS</a> · <a href="/magiccursor/privacy">Magic Cursor</a> · <a href="/fridgechef/privacy">Fridge Chef</a> · <a href="/plantdoc/privacy">Plant Doc</a> · <a href="/classview/privacy">ClassView</a> · <a href="/finko/privacy">Virtual Finko</a>.</p>
+
+  <h2 id="contact">Questions</h2>
+  <p>Email <a href="mailto:praveenmarketing26@gmail.com">praveenmarketing26@gmail.com</a> or use the Feedback button. If this page changes, the date at the top changes too.</p>
+  <footer class="muted">Yathin Looops · Made by Yathin Pedamallu, a 10-year-old developer · <a href="/privacy/">Privacy</a> · <a href="/changelog/">Changelog</a> · <a href="https://github.com/yathinapps/yathin_apps">Source on GitHub</a> (<a href="https://github.com/yathinapps/yathin_apps/blob/main/LICENSE">MIT license</a>)</footer>
+</main>
+</body>
+</html>

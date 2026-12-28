@@ -139,6 +139,12 @@
   .x-meta { font: 400 13px / 1.6 var(--x-sans); color: var(--x-mu); margin: 0; }
   .x-meta code { font: 400 12px var(--x-mono); word-break: break-all; }
   .x-meta a { color: var(--x-tx); }
+  .yh-row { display: grid; gap: 2px 12px; grid-template-columns: 1fr auto; align-items: baseline; padding: 10px 0; border-top: 1px solid rgb(127 127 127 / 0.22); text-align: left; }
+  .yh-row:first-of-type { border-top: 0; }
+  .yh-name { font-weight: 600; font-size: 14px; }
+  .yh-file { font-size: 13px; justify-self: end; }
+  .yh-how code { word-break: normal; overflow-wrap: anywhere; white-space: nowrap; }
+  .yh-hash { grid-column: 1 / -1; font: 400 12.5px/1.45 "Geist Mono", ui-monospace, monospace; word-break: break-all; user-select: all; }
   .x-note { border-radius: 18px; padding: 14px 16px; font: 400 14px / 1.5 var(--x-sans); background: rgb(168 85 247 / 0.08); border: 1px solid rgb(168 85 247 / 0.28); margin: 0; }
   .x-steps { counter-reset: s; list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
   .x-steps li { counter-increment: s; display: grid; grid-template-columns: 34px 1fr; gap: 12px; font: 400 15px / 1.5 var(--x-sans); }
@@ -269,7 +275,7 @@
             <li><div><b>Click “More info”</b><span>Windows may show a blue box saying “Windows protected your PC”, because the app is new. Click <b>More info</b>.</span></div></li>
             <li><div><b>Click “Run anyway”</b><span>That's it. Setup checks your PC, installs VirtualBox (press <b>Yes</b> when Windows asks), downloads Yathin OS (about 1.5 GB) and starts it. Next time, just double-click <b>Yathin OS</b> on your desktop.</span></div></li>
           </ol>
-          <p class="x-meta">Needs the internet and about 30 GB free · <a id="osSetupSha" href="https://github.com/yathinapps/yathin_apps/releases/download/yathinos-v0.1/YathinOSSetup.exe.sha256">SHA-256 checksum</a> · Made by Yathin Pedamallu, a 10-year-old</p>
+          <p class="x-meta">Needs the internet and about 30 GB free · <a href="#verify">SHA-256 checksum</a> · Made by Yathin Pedamallu, a 10-year-old</p>
           <p class="x-note" id="osSetupNote">No “Run anyway” button, or Windows says it blocked the app? Smart App Control may be on. Use the <a href="#other">VirtualBox .zip</a> instead. If setup says the virtualization switch is off, it shows you how to turn it on.</p>
         </div>
         <div class="x-dlcard">
@@ -301,6 +307,15 @@
             <li><div><b>Boot from the USB</b><span>Plug it into the PC, restart, and open the boot menu (often F12, F11, F9 or Esc while it starts). Choose the USB stick.</span></div></li>
             <li><div><b>Try or install</b><span>Choose "Try Yathin OS" to use it from the stick, or "Install" to put it on the computer's disk.</span></div></li>
           </ol>
+        </div>
+      </div>
+      <h3 class="x-eyebrow" id="verify" style="margin:28px 0 12px;scroll-margin-top:90px">Check your download (SHA-256)</h3>
+      <div class="x-dl" style="grid-template-columns:1fr">
+        <div class="x-dlcard">
+<div class="yh-row" data-sha="setup"><span class="yh-name">YathinOSSetup.exe</span><a class="yh-file" href="https://github.com/yathinapps/yathin_apps/releases/download/yathinos-v0.1/YathinOSSetup.exe.sha256">.sha256 file</a><code class="yh-hash">dc6bdd4b64523ab3ebe04fc5918e768f291111b02c161e469ead8d90fed26727</code></div>
+<div class="yh-row" data-sha="iso"><span class="yh-name">yathinos-0.2.9-amd64.iso</span><a class="yh-file" href="https://github.com/yathinapps/yathin_apps/releases/download/yathinos-v0.1/yathinos-0.2.9-amd64.iso.sha256">.sha256 file</a><code class="yh-hash">0336d521543374afac2df2182876bca46f31a111c76e11c6ef74fe0d9bde4a35</code></div>
+<div class="yh-row" data-sha="zip"><span class="yh-name">yathinos-0.2.9-virtualbox.zip</span><a class="yh-file" href="https://github.com/yathinapps/yathin_apps/releases/download/yathinos-v0.1/yathinos-0.2.9-virtualbox.zip.sha256">.sha256 file</a><code class="yh-hash">18c704752c3dfe24f21b13984b6d3f486df47605c30da5a14f4a3e2e058ead99</code></div>
+          <p class="x-meta yh-how"><b>How to check:</b> on Windows, open Command Prompt in your Downloads folder and type <code>certutil -hashfile YathinOSSetup.exe SHA256</code> (use the file name you downloaded). On a Mac or Linux: <code>shasum -a 256 &lt;file&gt;</code>. If the long code matches the one here, your file is exactly the one Yathin published.</p>
         </div>
       </div>
     </section>
@@ -393,7 +408,7 @@
   </main>
 
   <footer class="foot">
-    <p>Yathin OS · Part of <a href="https://yathinlooops.pages.dev/">Yathin Looops</a> · Created by Yathin Pedamallu · <a href="privacy">Privacy</a></p>
+    <p>Yathin OS · Part of <a href="https://yathinlooops.pages.dev/">Yathin Looops</a> · Created by Yathin Pedamallu · <a href="privacy">Yathin OS privacy</a> · <a href="/privacy/">All apps privacy</a></p>
   </footer>
 </div>
 
@@ -486,6 +501,18 @@
   function gte(a, b) { for (var i = 0; i < 3; i++) { if (a[i] !== b[i]) return a[i] > b[i]; } return true; }
   function vstr(v) { return v[2] ? v.join(".") : v[0] + "." + v[1]; }
   function newest(list, test) { return list.filter(test).sort(function (a, b) { return new Date(b.published_at || b.created_at) - new Date(a.published_at || a.created_at); })[0]; }
+  function yosHashes(list) {
+    /* SHA-256 of each Yathin OS file, from GitHub's own digest of the release asset */
+    var map = { setup: /^YathinOSSetup\.exe$/, iso: /-amd64\.iso$/, zip: /-virtualbox\.zip$/i };
+    Array.prototype.forEach.call(document.querySelectorAll("[data-sha]"), function (row) {
+      var a = (list || []).filter(function (x) { return map[row.dataset.sha].test(x.name); })[0];
+      if (!a || !/^sha256:[0-9a-f]{64}$/.test(a.digest || "")) return;
+      row.querySelector(".yh-name").textContent = a.name;
+      row.querySelector(".yh-hash").textContent = a.digest.slice(7);
+      var s = (list || []).filter(function (x) { return x.name === a.name + ".sha256"; })[0];
+      if (s) row.querySelector(".yh-file").href = s.browser_download_url;
+    });
+  }
   function apply(list) {
     list = (list || []).filter(function (r) { return !r.draft; });
     var os = newest(list, function (r) { return /^yathinos-v/.test(r.tag_name) && r.assets.some(function (a) { return /-amd64\.iso$/.test(a.name); }); });
@@ -494,10 +521,11 @@
       var v = ver(iso.name) || ver(os.name) || ver(os.tag_name);
       $("#osDl").href = iso.browser_download_url; $("#osSize").textContent = mb(iso.size); $("#osFile").textContent = iso.name;
       var setup = os.assets.filter(function (a) { return a.name === "YathinOSSetup.exe"; })[0], ssha = os.assets.filter(function (a) { return a.name === "YathinOSSetup.exe.sha256"; })[0];
-      if (setup) { $("#osSetup").href = $("#heroDl").href = setup.browser_download_url; $("#osSetupSize").textContent = $("#heroSize").textContent = mb(setup.size); if (ssha) $("#osSetupSha").href = ssha.browser_download_url; }
+      if (setup) { $("#osSetup").href = $("#heroDl").href = setup.browser_download_url; $("#osSetupSize").textContent = $("#heroSize").textContent = mb(setup.size); }
       else { /* the setup is rebuilt for a few minutes after each new ISO */ $("#heroDl").href = "#oneclick"; $("#osSetup").href = "#other"; $("#osSetupSize").textContent = "back in a few minutes"; }
       if (sha) $("#osSha").href = sha.browser_download_url; else $("#osSha").hidden = true;
       var ova = os.assets.filter(function (a) { return /-virtualbox\.zip$/i.test(a.name); })[0] || os.assets.filter(function (a) { return /\.ova$/i.test(a.name); })[0];
+      yosHashes(os.assets);
       if (ova) { $("#osOva").href = ova.browser_download_url; $("#osOvaSize").textContent = mb(ova.size); $("#osOvaFile").textContent = ova.name; }
       if (v) { $("#osVer").textContent = vstr(v); $("#osVerChip").textContent = "Version " + vstr(v); if (gte(v, [0, 2, 1])) $$("[data-soon='os']").forEach(function (e) { e.remove(); }); }
     }

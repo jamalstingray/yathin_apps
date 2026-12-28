@@ -18,4 +18,7 @@
 ## More
 
 - [Home](https://yathinlooops.pages.dev/): every app in one place
+- [Privacy](https://yathinlooops.pages.dev/privacy/): what each app keeps on your device and on the Yathin AI server, and how to delete it (no ads, no selling data)
+- [Changelog](https://yathinlooops.pages.dev/changelog/): recent releases (Yathin OS 0.2.5-0.2.9, Edizor, Cue Prism 1.0.6, FaceVoice Cursor, Magic Cursor, Yathin AI)
+- [Source code](https://github.com/yathinapps/yathin_apps): MIT license, made by Yathin Pedamallu, a 10-year-old developer
 - [Sitemap](https://yathinlooops.pages.dev/sitemap.xml)

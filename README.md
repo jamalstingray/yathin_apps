@@ -50,4 +50,11 @@ Free apps, games, Chrome extensions and a free operating system, made by **Yathi
 
 Made by **Yathin Pedamallu**, a 10-year-old developer. These are independent projects and are not made by Google or Microsoft.
 
+## License, privacy and changes
+
+- **License:** [MIT](LICENSE), Copyright (c) 2026 Yathin Pedamallu. Third-party libraries in this repo (for example Blockly and the files listed in `edizor/lib/LICENSES.txt`) keep their own licenses.
+- **Privacy:** what each app keeps and how to delete it: https://yathinlooops.pages.dev/privacy/
+- **Changelog:** recent releases: https://yathinlooops.pages.dev/changelog/
+- **Check a download:** SHA-256 fingerprints for Yathin OS files: https://yathinlooops.pages.dev/os/#verify
+
 Contact: praveenmarketing26@gmail.com
