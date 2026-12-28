@@ -4,6 +4,7 @@
 (function () {
   "use strict";
   var TAU = Math.PI * 2;
+  var MOTION = 4;   /* scene seconds per real second, same as wallanim.MOTION (was 1.6: looked still) */
   var DESIGNS = {
     yathin: { name: "Yathin", style: "brand",
       light: ["#f5f7fd", "#e8ecf8", ["#00b4e6", "#f5a300", "#f4552f", "#2a2275"]],
@@ -118,10 +119,10 @@
       var i = r[0], off = r[1], p = self.p[i], col = self.col(i), ph = p[1] * TAU, mid = [], ths = [];
       for (var k = 0; k <= n; k++) {
         var u = k / n, x = barEnd + (w * 1.05 - barEnd) * u, fan = u * u * (3 - 2 * u);
-        var drift = Math.sin(t * (0.10 + 0.05 * p[0]) + ph + u * 2.2) * h * 0.045 * fan
+        var drift = Math.sin(t * (0.10 + 0.05 * p[0]) + ph + u * 2.2) * h * 0.075 * fan
                   + Math.sin(t * 0.07 + p[2] * TAU + u * 3.1) * h * 0.02 * fan;
         mid.push([x, yc + off * fan * h * 0.30 + drift]);
-        ths.push(bh * 0.5 + h * (0.05 + 0.012 * Math.sin(t * 0.13 + ph + u * 4)) * fan);
+        ths.push(bh * 0.5 + h * (0.05 + 0.02 * Math.sin(t * 0.13 + ph + u * 4)) * fan);
       }
       [[2.4, dark ? 0.09 : 0.07], [1.0, dark ? 0.95 : 0.9]].forEach(function (pass) {
         var grow = pass[0], a = pass[1];
@@ -153,7 +154,7 @@
     var aspect = (r.height || 9) / (r.width || 16);
     this.canvas.width = W; this.canvas.height = Math.max(120, Math.round(W * aspect));
   };
-  Live.prototype.time = function () { return 4 + (performance.now() - this.t0) / 1000 * this.speed * 1.6; };
+  Live.prototype.time = function () { return 4 + (performance.now() - this.t0) / 1000 * this.speed * MOTION; };
   Live.prototype.set = function (id, dark) {
     if (id) this.id = id; if (dark !== undefined) this.dark = dark;
     this.scene = new Scene(this.id, this.dark); this.draw(this.time());

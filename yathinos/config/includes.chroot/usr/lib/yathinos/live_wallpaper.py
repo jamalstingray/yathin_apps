@@ -260,7 +260,7 @@ class Live:
         dt = min(0.25, now - self.last)
         self.last = now
         speed = 0.5 if self.s.get("live_speed", "normal") == "slow" else 1.0
-        self.anim_t += dt * speed
+        self.anim_t += dt * speed * self.wa.MOTION
         try:
             self.render()
             self.frames += 1

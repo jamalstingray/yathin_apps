@@ -1,4 +1,4 @@
-# Yathin OS 0.2.9
+# Yathin OS 0.2.10
 
 **Android-style Linux for laptops.** Created by **Yathin Pedamallu** · Part of **Yathin Looops** (<https://yathinlooops.pages.dev/>).
 
@@ -16,6 +16,12 @@ Yathin OS is a free Linux distribution built on **Debian 12 (bookworm)** for 64-
 | **Yathin Settings** | Pages for Magic Cursor, Face Cursor, and About (with the opt-in anonymous usage count switch). |
 | **Welcome app** | Opens at first login: Get Google Chrome, Yathin AI, Magic Cursor, Face Cursor, Game Center. |
 | **Apps** | Prism (the default browser), Chromium, Google Chrome (one click installs it), Edizor (video editor, app window), Files, Terminal (Command Prompt), Code (Geany), Text Editor, Calculator, Camera (Cheese), Drawing, Yathin Dev, Yathin Blocks and Wine for Windows apps. No LibreOffice, to keep the download small. |
+
+## New in 0.2.10
+- **The animated wallpaper visibly moves.** It was running (frames were drawn), but the scenes drifted under a pixel a
+  second at the internal render size, so on most of the screen it looked like a still picture, worst in VirtualBox at
+  8 fps. `wallanim.MOTION = 4` (scene seconds per real second) at the same frame rate and CPU; the default Yathin
+  ribbons sway more (drift 0.045 -> 0.075 of the height); the Glow twinkle keeps its old speed.
 
 ## New in 0.2.9
 - **Firefox replaced by Google Chrome.** Firefox ESR is no longer in the image. The dock has a **Google Chrome**

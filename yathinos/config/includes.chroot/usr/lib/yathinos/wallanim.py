@@ -60,6 +60,11 @@ BY_ID = {d[0]: d for d in DESIGNS}
 SOFT = {"blobs", "mesh", "bokeh", "aurora"}     # soft gradients: fine at a smaller internal size
 
 
+# 0.2.10: scene seconds per real second. At 1.0 the designs drifted under ~1 px per second at the
+# internal size (the default changed ~2% of its pixels per second): people saw a still picture.
+MOTION = 4.0
+
+
 def internal_width(style):
     """Internal render width for the live wallpaper (scaled up on screen). Keeps CPU low."""
     return 240 if style in SOFT else 280 if style == "ripples" else 360
@@ -182,7 +187,7 @@ class Scene:
             y = ((p[1] - t * (0.004 + 0.006 * p[2])) % 1.2 - 0.1) * h
             x = (p[0] + 0.03 * math.sin(t * 0.2 + p[3] * TAU)) * w
             r = m * (0.015 + 0.05 * p[4] ** 2)
-            a = (0.25 + 0.45 * p[5]) * (0.55 + 0.45 * math.sin(t * (0.5 + p[6]) + p[7] * TAU))
+            a = (0.25 + 0.45 * p[5]) * (0.55 + 0.45 * math.sin(t * (0.12 + 0.25 * p[6]) + p[7] * TAU))   # twinkle: same speed as before MOTION
             self.soft(cr, x, y, r, self.col(i), max(0.0, a))
 
     def _geometric(self, cr, w, h, t):
@@ -342,10 +347,10 @@ class Scene:
                 u = k / n
                 x = bar_end + (w * 1.05 - bar_end) * u
                 fan = u * u * (3 - 2 * u)                       # smoothstep: tight at the bar, wide at the right
-                drift = math.sin(t * (0.10 + 0.05 * p[0]) + ph + u * 2.2) * h * 0.045 * fan
+                drift = math.sin(t * (0.10 + 0.05 * p[0]) + ph + u * 2.2) * h * 0.075 * fan
                 drift += math.sin(t * 0.07 + p[2] * TAU + u * 3.1) * h * 0.02 * fan
                 mid.append((x, yc + off * fan * h * 0.30 + drift))
-                ths.append(bh * 0.5 + h * (0.05 + 0.012 * math.sin(t * 0.13 + ph + u * 4)) * fan)
+                ths.append(bh * 0.5 + h * (0.05 + 0.02 * math.sin(t * 0.13 + ph + u * 4)) * fan)
             for grow, alpha in ((2.4, 0.09 if self.dark else 0.07), (1.0, 0.95 if self.dark else 0.9)):
                 cr.move_to(mid[0][0], mid[0][1] - ths[0] / 2)
                 for (x, y), th in zip(mid[1:], ths[1:]):
