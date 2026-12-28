@@ -160,7 +160,7 @@
     let body = P.workspaceToCode(ws).trim();
     const hasAlarm = ws.getAllBlocks(false).some(b => b.type === "robot_alarm");
     const hasAnswer = ws.getAllBlocks(false).some(b => b.type === "robot_answer");
-    return `# ${curName.replace(/\n/g, " ")}: made with Yathin Robot Studio (https://yathinlooops.pages.dev/yathinai/robot/studio/)
+    return `# ${curName.replace(/\n/g, " ")}: made with Robot Studio (https://yathinlooops.pages.dev/yathinai/robot/studio/)
 # Put this file next to yathin_robot.py (in the robot kit) and run:
 #   python ${fileBase()}.py            no hardware: the robot just prints what it does
 #   python ${fileBase()}.py --gpio     Raspberry Pi pins drive the motors and LED
@@ -302,6 +302,62 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
     if (running) stopProgram();
     log("⚠️ " + why, "e"); modeUI(); setConn(false, why.length < 40 ? why : "Disconnected");
   }
+  /* ---- STEMpedia Quarky (stock PictoBlox firmware) ----
+     Packets: FF 55 <len> 00 <action 1=reply when done | 2=just do it> <device> <data…>, len = bytes after the first 3.
+     Replies from Quarky end with 0D 0A. Devices (from PictoBlox's Quarky stage mode): 145 stop robot, 147 run robot,
+     155 run robot for a time (replies when done), 136 one LED [x 1-7, y 1-5, G, R, B, brightness], 138 clear screen,
+     152 emotion, 153 animation (replies), 156 scroll text [speed, R, G, B, chars…] (replies), 158 show one character. */
+  const QUARKY_SVC = "0000f005-0000-1000-8000-00805f9b34fb", QUARKY_NOTIFY = "5261da01-fa7e-42ab-850b-7c80220097cc", QUARKY_WRITE = "5261da02-fa7e-42ab-850b-7c80220097cc";
+  const QCOL = { red: [255, 0, 0], orange: [255, 90, 0], yellow: [255, 200, 0], green: [0, 255, 0], blue: [0, 0, 255], purple: [160, 0, 255], pink: [255, 40, 140], white: [255, 255, 255] };
+  const QEMO = { happy: 1, angry: 2, basic: 3, sad: 4, crying: 4, disco: 5, giggle: 6, super_angry: 7, love: 8, heart: 8, nerd: 9, no: 10, reject: 10, surprised: 11, wave: 12 };
+  const QANIM = { happy: 1, nerdy: 2, curious: 3, thinking: 3, angry: 4, contempt: 5, blink: 6, fear: 7, scared: 7, surprised: 8, wink: 9, wave: 10, look: 3, sleepy: 6, heartbeat: 1, sad: 5 };
+  function qPacket(action, device, data) { const a = [255, 85, 0, 0, action, device]; (data || []).forEach(d => Array.isArray(d) ? a.push(...d) : a.push(+d & 255)); a[2] = a.length - 3; return new Uint8Array(a) }
+  const f32 = v => Array.from(new Uint8Array(new Float32Array([v]).buffer));
+  function quarkyLink(writeBytes) {
+    let buf = [], waiters = [], dead = false;
+    const link = {
+      quarky: true, speed: 100,
+      feed(bytes) { for (const b of bytes) { buf.push(b); const n = buf.length; if (n >= 2 && buf[n - 2] === 13 && buf[n - 1] === 10) { const pkt = buf; buf = []; const w = waiters.shift(); if (w) w(pkt) } } if (buf.length > 512) buf = [] },
+      async write(action, device, data, waitMs) {
+        if (dead) throw new Error("the robot is disconnected");
+        const p = action === 1 ? new Promise(res => { const t = setTimeout(() => { const i = waiters.indexOf(f); if (i >= 0) waiters.splice(i, 1); res(null) }, waitMs || 4000); const f = pk => { clearTimeout(t); res(pk) }; waiters.push(f) }) : null;
+        await writeBytes(qPacket(action, device, data));
+        return p ? await p : null;
+      },
+      kill() { dead = true; waiters.splice(0).forEach(w => w(null)) },
+      // the text commands the rest of the Studio speaks, turned into Quarky packets
+      async send(line, timeout) {
+        const [c, a = "", ...rest] = String(line).trim().split(/\s+/), b = rest.join(" "), C = c.toUpperCase();
+        const run = async (dir, secs) => { await link.write(1, 155, [dir, Math.max(10, Math.min(100, link.speed)), f32(secs)], secs * 1000 + 3000); return "OK" };
+        if (C === "PING") { await link.write(2, 145, [0]); return "OK Quarky" }
+        if (C === "M") return run(a.toUpperCase() === "B" ? 2 : 1, Math.max(0, +b || 1000) / 1000);
+        if (C === "T") return run(a.toUpperCase() === "L" ? 3 : 4, Math.max(0, +b || 90) / 90 * 0.5);   // about 0.5 s per quarter turn at full speed
+        if (C === "S") { await link.write(2, 145, [0]); return "OK" }
+        if (C === "V") { link.speed = Math.max(10, Math.min(100, +a || 100)); return "OK" }
+        if (C === "LED") { const col = a === "0" || a.toUpperCase() === "OFF" ? [0, 0, 0] : (QCOL[(b || "white").toLowerCase()] || QCOL.white); await link.write(2, 136, [4, 3, col[1], col[0], col[2], 100]); return "OK" }
+        if (C === "CLR") { await link.write(2, 138, [0]); return "OK" }
+        if (C === "PX") { const x = +a, y = +rest[0], col = QCOL[(rest[1] || "red").toLowerCase()] || [0, 0, 0]; await link.write(2, 136, [x, y, col[1], col[0], col[2], 100]); return "OK" }
+        if (C === "MX") {   // MX <rows of 0/1 joined by ","> <color>: clear, then light the "1" pixels
+          const rows = a.split(","), col = QCOL[(b || "red").toLowerCase()] || QCOL.red;
+          await link.write(2, 138, [0]);
+          for (let y = 0; y < rows.length && y < 5; y++) for (let x = 0; x < rows[y].length && x < 7; x++) if (rows[y][x] === "1") await link.write(2, 136, [x + 1, y + 1, col[1], col[0], col[2], 100]);
+          return "OK";
+        }
+        if (C === "EMO") { const n = QEMO[a.toLowerCase()]; if (n) await link.write(2, 152, [n]); return n ? "OK" : "ERR no such emotion" }
+        if (C === "ANIM") { const n = QANIM[a.toLowerCase()] || 6; await link.write(1, 153, [n], 6000); return "OK" }
+        if (C === "SAY" || C === "TXT") {
+          const text = (a + (b ? " " + b : "")).replace(/[^\x20-\x7e]/g, "").slice(0, 60) || " ", col = QCOL.blue;
+          if (text.length === 1) { await link.write(2, 158, [col[0], col[1], col[2], text.charCodeAt(0)]); return "OK" }
+          await link.write(1, 156, [100, col[0], col[1], col[2], [...text].map(ch => ch.charCodeAt(0))], 1500 + text.length * 700); return "OK";
+        }
+        if (C === "D?") return "D 999";
+        if (C === "BEEP" || C === "TONE") return "OK";   // the speaker's stage-mode command isn't known yet
+        if (C === "CAPS?") return "CAPS wheels,matrix,speaker,touch,line";
+        return "ERR not on Quarky";
+      }
+    };
+    return link;
+  }
   /* ---- USB cable (Web Serial) ---- */
   const portInfo = p => { try { const i = p.getInfo(); return { v: i.usbVendorId || 0, p: i.usbProductId || 0 } } catch (e) { return { v: 0, p: 0 } } };
   const BOARDS = { 0x0d28: "micro:bit", 0x1a86: "CH340 USB chip", 0x10c4: "CP210x USB chip", 0x0403: "FTDI USB chip", 0x2341: "Arduino", 0x2a03: "Arduino", 0x303a: "ESP32", 0x2e8a: "Raspberry Pi Pico", 0x239a: "Adafruit board", 0x1366: "SEGGER J-Link" };
@@ -323,17 +379,24 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
       else if (e.name === "InvalidStateError" || e.name === "NetworkError") { log("That USB port is busy. Close other tabs with Robot Studio, the Arduino Serial Monitor or any app using the robot, then press Connect again.", "e"); showHelp("busy"); return null }
       else throw e;
     }
-    const enc = new TextEncoder(); let writer = null, reader = null, closed = false;
+    const enc = new TextEncoder(); let writer = null, reader = null, closed = false, rawTap = null;
     try { writer = port.writable.getWriter() } catch (e) { log("That USB port is busy in another part of this page. Reload the page and connect again.", "e"); return null }
     const link = lineLink(t => writer.write(enc.encode(t)));
     (async () => {
-      try { reader = port.readable.getReader(); const dec = new TextDecoder(); while (!closed) { const { value, done } = await reader.read(); if (done) break; link.feed(dec.decode(value, { stream: true })) } }
+      try { reader = port.readable.getReader(); const dec = new TextDecoder(); while (!closed) { const { value, done } = await reader.read(); if (done) break; if (rawTap) rawTap(value); else link.feed(dec.decode(value, { stream: true })) } }
       catch (e) { if (!closed) lost("USB disconnected") }
     })();
     const close = async () => { closed = true; link.kill(); try { await reader.cancel() } catch (e) { } try { reader.releaseLock() } catch (e) { } try { writer.releaseLock() } catch (e) { } try { await port.close() } catch (e) { } };
     await sleepRaw(1600);   // most Arduinos restart when the port opens
     let hello = ""; try { hello = await link.send("PING", 2500) } catch (e) { }
     const board = BOARDS[info.v] || "USB robot";
+    if (!hello) {   // maybe a Quarky with the stock PictoBlox firmware: ask it for a pin reading (harmless) in its own packets
+      let got = false; const q = quarkyLink(b => writer.write(b));
+      rawTap = bytes => { q.feed(bytes); if (bytes.includes(0x0d)) got = true };
+      try { await q.write(1, 30, [15, 0], 1500) } catch (e) { }
+      if (got) { rawTap = b => q.feed(b); if (window.yrsSetProfile) window.yrsSetProfile("quarky"); log("🤖 Quarky found on USB (stock PictoBlox firmware).", "s"); return { kind: "quarky", port, link: q, label: "Quarky connected (USB)", send: (l, t) => q.send(l, t), close: async () => { q.kill(); await close() } } }
+      rawTap = null;
+    }
     return { kind: "serial", port, link, label: hello ? board + " connected" : board + " (no reply yet)", send: (l, t) => link.send(l, t), close };
   }
   if ("serial" in navigator) {
@@ -350,19 +413,36 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
       dev = list.find(d => d.id === id) || null; if (!dev) return null;
     } else {
       try { if (navigator.bluetooth.getAvailability && !(await navigator.bluetooth.getAvailability())) { log("Bluetooth is off or this computer has none. Turn Bluetooth on in Windows Settings › Bluetooth & devices, then press Connect.", "e"); showHelp("noble"); return null } } catch (e) { }
-      try { dev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: [NUS, MB_UART].concat(MB_SERVICES) }) }
+      try { dev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: [NUS, MB_UART, QUARKY_SVC, 0xffe0].concat(MB_SERVICES) }) }
       catch (e) { if (e.name === "NotFoundError") { showHelp("noble"); return "cancel" } if (e.name === "SecurityError") { log("The browser blocked Bluetooth here. Allow it in the site settings.", "e"); return null } throw e }
     }
     L.setItem("yrs-ble", dev.id);
     const server = await withTimeout(dev.gatt.connect(), 15000, "the robot didn't answer over Bluetooth");
-    let rx = null, tx = null, kindName = "";
-    try { const s = await server.getPrimaryService(NUS); rx = await s.getCharacteristic(NUS_RX); tx = await s.getCharacteristic(NUS_TX); kindName = "Bluetooth robot" } catch (e) { }
+    // list what the robot really offers (only services the page asked for are visible to the browser)
+    try {
+      const svcs = await server.getPrimaryServices();
+      const lines = [];
+      for (const sv of svcs) { let ch = []; try { ch = (await sv.getCharacteristics()).map(c => c.uuid.slice(0, 8) + "(" + ["read", "write", "writeWithoutResponse", "notify", "indicate"].filter(k => c.properties[k]).join("/") + ")") } catch (e) { } lines.push(sv.uuid + (ch.length ? " → " + ch.join(", ") : "")) }
+      log("🔎 " + (dev.name || "Device") + " Bluetooth services: " + (lines.length ? lines.join(" | ") : "none the browser may see"));
+    } catch (e) { log("🔎 Couldn't list Bluetooth services: " + e.message) }
+    let rx = null, tx = null, kindName = "", isQuarky = false;
+    try { const s = await server.getPrimaryService(QUARKY_SVC); rx = await s.getCharacteristic(QUARKY_WRITE); tx = await s.getCharacteristic(QUARKY_NOTIFY); kindName = "Quarky"; isQuarky = true } catch (e) { }
+    if (!rx) try { const s = await server.getPrimaryService(NUS); rx = await s.getCharacteristic(NUS_RX); tx = await s.getCharacteristic(NUS_TX); kindName = "Bluetooth robot" } catch (e) { }
     if (!rx) try { const s = await server.getPrimaryService(MB_UART); rx = await s.getCharacteristic(MB_RX); tx = await s.getCharacteristic(MB_TX); kindName = "micro:bit (Bluetooth)" } catch (e) { }
-    if (!rx) { try { dev.gatt.disconnect() } catch (e) { } log("Connected to “" + (dev.name || "the device") + "” but it has no Bluetooth text (UART) service, so it can't take commands. Put the Yathin Robot firmware (or a micro:bit program with the Bluetooth UART service) on it.", "e"); showHelp("noble"); return null }
+    if (!rx) {   // stay connected so the services stay listed, but say plainly it can't take commands
+      log("Connected to “" + (dev.name || "the device") + "”, but it has no command service Robot Studio knows yet (Yathin Robot UART, micro:bit UART or Quarky). It stays connected; the simulator runs your program.", "e");
+      const onGone0 = () => { if (hw && hw.dev === dev) lost("Bluetooth device disconnected") };
+      dev.addEventListener("gattserverdisconnected", onGone0);
+      return { kind: "ble", dev, link: null, label: (dev.name || "Bluetooth device") + " (no command service)", send: async () => null, close: async () => { dev.removeEventListener("gattserverdisconnected", onGone0); try { dev.gatt.disconnect() } catch (e) { } } };
+    }
     const dec = new TextDecoder(), enc = new TextEncoder();
-    const link = lineLink(async t => { const b = enc.encode(t); for (let i = 0; i < b.length; i += 20) { const c = b.slice(i, i + 20); if (rx.writeValueWithoutResponse && rx.properties.writeWithoutResponse) await rx.writeValueWithoutResponse(c); else await rx.writeValue(c) } });
-    tx.addEventListener("characteristicvaluechanged", e => link.feed(dec.decode(e.target.value)));
-    await tx.startNotifications();
+    const writeRaw = async b => { for (let i = 0; i < b.length; i += 20) { const c = b.slice(i, i + 20); if (rx.properties.writeWithoutResponse && rx.writeValueWithoutResponse) await rx.writeValueWithoutResponse(c); else await rx.writeValue(c) } };
+    const link = isQuarky ? quarkyLink(writeRaw) : lineLink(t => writeRaw(enc.encode(t)));
+    tx.addEventListener("characteristicvaluechanged", e => isQuarky ? link.feed(new Uint8Array(e.target.value.buffer)) : link.feed(dec.decode(e.target.value)));
+    try { await tx.startNotifications() } catch (e) { log("Couldn't turn on replies from the robot: " + e.message, "e") }
+    const onGoneQ = () => { if (hw && hw.dev === dev) lost("Quarky disconnected (turned off or too far away)") };
+    if (isQuarky) dev.addEventListener("gattserverdisconnected", onGoneQ);
+    if (isQuarky) { if (window.yrsSetProfile) window.yrsSetProfile("quarky"); log("🤖 Quarky found: moves, 5×7 screen, scrolling text, faces and animations work with the stock PictoBlox firmware. Speaker sounds and sensors aren't supported over Bluetooth yet.", "s"); return { kind: "quarky", dev, link, label: (dev.name || "Quarky") + " connected (Bluetooth)", send: (l, t) => link.send(l, t), close: async () => { dev.removeEventListener("gattserverdisconnected", onGoneQ); link.kill(); try { dev.gatt.disconnect() } catch (e) { } } } }
     const onGone = () => { if (hw && hw.dev === dev) lost("Bluetooth robot disconnected (turned off or too far away)") };
     dev.addEventListener("gattserverdisconnected", onGone);
     let hello = ""; try { hello = await link.send("PING", 2500) } catch (e) { }
@@ -441,7 +521,7 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
   /* ================= Yathin AI ================= */
   const TAG = /\[(move|turn|stop|led)(?::\s*([a-z]+)(?:\s+([0-9.]+)\s*(?:s|sec|seconds|deg|°)?)?)?\]/gi;
   async function askAI(q) {
-    const sys = { role: "system", content: "You are the brain of Yathin Robot, a small toy robot on wheels with an LED, made with Yathin Robot Studio. Your reply is spoken out loud: answer in 1 to 3 short, friendly sentences (under 50 words), plain text, no markdown or emoji. If the person asks the robot to move or use its light, add action tags at the end: [move:forward 1s] [move:back 1s] [turn:left 90] [turn:right 90] [stop] [led:on] [led:off]. Never use tags otherwise." };
+    const sys = { role: "system", content: "You are the brain of Yathin Robot, a small toy robot on wheels with an LED, made with Robot Studio. Your reply is spoken out loud: answer in 1 to 3 short, friendly sentences (under 50 words), plain text, no markdown or emoji. If the person asks the robot to move or use its light, add action tags at the end: [move:forward 1s] [move:back 1s] [turn:left 90] [turn:right 90] [stop] [led:on] [led:off]. Never use tags otherwise." };
     if (!window.YAI) throw new Error("Yathin AI isn't loaded (are you online?)");
     return await window.YAI.ask([sys, { role: "user", content: q }], { kid: window.YAI.kid() });
   }
@@ -465,12 +545,13 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
       await Promise.all([simTurn(dir, secs), hwPart]); check();
     },
     async stop() { check(); log("✋ stop"); await hwSend("S") },
-    async led(color) { check(); sim.led = COLORS[color] || null; log(color === "off" ? "💡 LED off" : "💡 LED " + color); await hwSend(color === "off" ? "LED 0" : "LED 1") },
+    async led(color) { check(); sim.led = COLORS[color] || null; log(color === "off" ? "💡 LED off" : "💡 LED " + color); await hwSend(color === "off" ? "LED 0" : "LED 1 " + color) },
     async beep() { check(); log("🔔 beep"); tone(880, .18); await Promise.all([hw ? hwSend("BEEP 200") : null, wait(.25)]) },
     async say(text) {
       check(); text = String(text ?? ""); log("🗣️ " + text, "a");
       sim.bubble = text; sim.bubbleUntil = performance.now() + 2500 + text.length * 70;
       if (hw && hw.kind === "pi") { await hwSend("SAY " + text, 60000); check(); return }
+      if (hw && hw.kind === "quarky") { await Promise.all([hwSend("SAY " + text, 60000), speak(text)]); check(); return }
       await speak(text); check();
     },
     async ask(q) {
@@ -575,7 +656,7 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
   $("#fileIn").onchange = async e => {
     const f = e.target.files[0]; e.target.value = ""; if (!f) return;
     try { const d = JSON.parse(await f.text()); if (!d.workspace) throw 0; stopProgram(); curName = d.name || f.name.replace(/\.(yrobot|json)$/i, ""); loadState(d.workspace); refreshPy(); $("#openDlg").close(); toast("Opened “" + curName + "”") }
-    catch (x) { toast("That isn't a Yathin Robot Studio file.") }
+    catch (x) { toast("That isn't a Robot Studio file.") }
   };
   $("#newBtn").onclick = () => { if (ws.getAllBlocks(false).length > 1 && !confirm("Start a new program? Save first if you want to keep this one.")) return; stopProgram(); curName = "My robot"; ws.clear(); simReset(); refreshPy(); toast("New program") };
   $("#pyBtn").onclick = () => { download(fileBase() + ".py", pyCode(), "text/x-python"); toast("Saved " + fileBase() + ".py. Run it next to yathin_robot.py.", 4000) };

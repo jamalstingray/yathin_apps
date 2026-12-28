@@ -1,7 +1,7 @@
 {
-  "name": "Yathin Robot Studio",
+  "name": "Robot Studio",
   "short_name": "Robot Studio",
-  "description": "Code your robot with blocks or Python, try it in the simulator, then send it over USB or Wi-Fi.",
+  "description": "Robot Studio (made by Yathin Pedamallu): code your robot with blocks, Python, JavaScript or Arduino, try it in the simulator, then send it over Bluetooth, USB or Wi-Fi.",
   "id": "/yathinai/robot/studio/",
   "start_url": "/yathinai/robot/studio/?source=pwa",
   "scope": "/yathinai/robot/studio/",
