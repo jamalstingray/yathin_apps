@@ -51,7 +51,9 @@ jobs:
           set -e
           # replace the file in place (the download link never 404s between delete and create)
           if gh release view facevoice-windows > /dev/null 2>&1; then
-            git tag -f facevoice-windows && git push -f origin refs/tags/facevoice-windows   # tag follows this build
+            # move the tag to this build when allowed; GITHUB_TOKEN may not move a tag onto commits that change
+            # other workflow files (no `workflows` permission), so that is a warning, not a failed release
+            git tag -f facevoice-windows && git push -f origin refs/tags/facevoice-windows || echo "::warning::tag facevoice-windows not moved; uploading the new exe anyway"
             gh release upload facevoice-windows dist/FaceVoiceCursor.exe --clobber
             gh release edit facevoice-windows --title "FaceVoice Cursor for Windows" --notes "$NOTES" --latest=false
           else
