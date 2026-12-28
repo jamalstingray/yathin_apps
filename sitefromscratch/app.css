@@ -253,19 +253,36 @@ header{display:flex;align-items:center;gap:8px;min-height:var(--bar);padding:8px
 body.menu-open #runFab{display:none!important}
 @media (max-width:760px){body.menu-open header{z-index:60}}
 
-/* ---- language pill (always visible: header on big screens, a bar above the editor on phones) + picker ---- */
-.langpill{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 12px 0 6px;border-radius:999px;border:1px solid var(--md-outline-variant);background:var(--md-primary-container);color:var(--md-on-primary-container);font:500 14px/20px var(--font);cursor:pointer;white-space:nowrap;flex:none;max-width:220px}
-.langpill:hover{border-color:var(--md-primary)}
-.langpill img{width:26px;height:26px;border-radius:7px;background:var(--logo-bg);padding:2px;flex:none}
-.langpill .ln{overflow:hidden;text-overflow:ellipsis}
-.langpill .car{font-size:11px;opacity:.8}
+/* ---- language button: a big M3 filled tonal button, first thing after the logo on big screens; a full-width bar above the editor on phones ---- */
+.langpill{display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 18px 0 16px;margin:0 14px 0 4px;border-radius:22px;border:2px solid color-mix(in srgb,var(--md-primary) 45%,transparent);background:color-mix(in srgb,var(--md-primary) 16%,var(--md-primary-container));color:var(--md-on-primary-container);font:500 17px/24px var(--font);letter-spacing:.1px;cursor:pointer;white-space:nowrap;flex:none;max-width:340px;box-shadow:var(--e1);transition:box-shadow .15s}
+.langpill:hover{box-shadow:var(--e3);border-color:var(--md-primary)}
+.langpill .lbl{font-weight:400;font-size:15px;opacity:.85}
+.langpill img{width:22px;height:22px;border-radius:6px;background:var(--logo-bg);padding:2px;flex:none;box-sizing:content-box}
+.langpill .ln{overflow:hidden;text-overflow:ellipsis;font-weight:700}
+.langpill .car{font-size:13px;margin-left:-2px}
+header .langpill+.proj{margin-left:4px}
 .langbar{display:none}
+/* first-visit pulse + hint */
+.langpill.pulse{animation:lpPulse 1.6s ease-out 4}
+@keyframes lpPulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--md-primary) 55%,transparent),var(--e1)}70%{box-shadow:0 0 0 14px transparent,var(--e1)}100%{box-shadow:0 0 0 0 transparent,var(--e1)}}
+.lhint{position:fixed;z-index:70;display:flex;align-items:center;gap:12px;padding:10px 10px 10px 16px;border-radius:12px;background:var(--md-inverse-surface);color:var(--md-inverse-on-surface);font:500 15px/20px var(--font);box-shadow:var(--e3);animation:popIn .25s cubic-bezier(.2,0,0,1)}
+.lhint::before{content:"";position:absolute;top:-6px;left:calc(var(--ax,50%) - 7px);border:7px solid transparent;border-top:0;border-bottom-color:var(--md-inverse-surface)}
+.lhint .lhx{border:0;background:transparent;color:var(--md-primary-container);font:500 14px/20px var(--font);padding:6px 10px;border-radius:999px;cursor:pointer}
+[data-theme=dark] .lhint .lhx{color:#6750a4}
+.lhint .lhx:hover{background:rgba(127,127,127,.2)}
+/* language of each file on its editor tab */
+.tab .tl{font-size:11px;line-height:16px;padding:0 7px;border-radius:999px;background:var(--md-secondary-container);color:var(--md-on-secondary-container);font-weight:500}
 @media (max-width:1000px){.proj input{width:110px}}
-@media (max-width:860px){header .langpill{max-width:150px}}
+@media (max-width:1300px){.langpill{font-size:16px;padding:0 14px 0 12px;margin-right:8px;gap:8px}.langpill .lbl{font-size:14px}}
+@media (max-width:960px){header .langpill .lbl{display:none}}
+@media (max-width:860px){header .langpill{max-width:200px}}
 @media (max-width:760px){
- .langbar{display:flex;align-items:center;gap:10px;padding:6px 8px;background:var(--md-sc);flex:none}
- .langbar .langpill{height:36px;max-width:none}
- .langbar .lbh{font-size:12px;color:var(--md-on-surface-variant);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ header .sp{display:none}
+ .langbar{display:flex;padding:8px 8px 6px;background:var(--md-sc);flex:none}
+ .langbar .langpill{width:100%;max-width:none;margin:0;height:48px;border-radius:24px;padding:0 18px 0 16px;font-size:17px}
+ .langbar .langpill .lbl{display:inline;font-size:15px}
+ .langbar .langpill .car{margin-left:auto;font-size:14px}
+ .langbar .langpill .car::before{content:"Change ";font-size:14px;font-weight:500;opacity:.9}
 }
 .lpick .lcard{height:auto;min-height:48px;padding:6px 14px 6px 8px}
 .lpick .lcard small{display:block;font-size:11.5px;line-height:15px;color:var(--md-on-surface-variant);font-weight:400;max-width:220px}

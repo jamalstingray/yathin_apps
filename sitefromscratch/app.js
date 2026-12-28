@@ -97,11 +97,22 @@ function drawTabs() {
   t.append(el("button", { class: "tab files-btn", type: "button", title: "Files", "aria-label": "Show files", text: "📁", onclick: () => $("#ws").classList.toggle("files-open") }));
   P.open = P.open.filter(p => P.files[p]);
   for (const p of P.open) {
-    const b = el("button", { class: "tab" + (p === curPath ? " on" : ""), type: "button", role: "tab", "aria-selected": p === curPath ? "true" : "false", title: p, onclick: () => openFile(p) },
-      [el("img", { src: fileIcon(p), alt: "" }), el("span", { text: p.split("/").pop() }), el("span", { class: "x", role: "button", title: "Close", "aria-label": "Close " + p, text: "×", onclick: e => { e.stopPropagation(); closeTab(p) } })]);
+    const b = el("button", { class: "tab" + (p === curPath ? " on" : ""), type: "button", role: "tab", "aria-selected": p === curPath ? "true" : "false", title: p + (fileLang(p) ? " · " + fileLang(p) : ""), onclick: () => openFile(p) },
+      [el("img", { src: fileIcon(p), alt: "" }), el("span", { text: p.split("/").pop() }), p === curPath && fileLang(p) ? el("span", { class: "tl", text: fileLang(p) }) : null, el("span", { class: "x", role: "button", title: "Close", "aria-label": "Close " + p, text: "×", onclick: e => { e.stopPropagation(); closeTab(p) } })]);
     t.append(b);
   }
+  drawRunLabels();
 }
+// the language a file is written in, shown on its editor tab (main.py · Python)
+const EXT_NAME = { html: "HTML", htm: "HTML", css: "CSS", js: "JavaScript", mjs: "JavaScript", jsx: "React JSX", tsx: "React TSX", ts: "TypeScript", json: "JSON", md: "Markdown", markdown: "Markdown", vue: "Vue", svelte: "Svelte", scss: "Sass", sass: "Sass", less: "Less", coffee: "CoffeeScript", h: "C", hpp: "C++", pm: "Perl", xml: "XML", svg: "SVG", yml: "YAML", yaml: "YAML", toml: "TOML", sh: "Shell" };
+function fileLang(p) { const x = extOf(p), e = EXT[x]; if (!e) return ""; if (EXT_NAME[x]) return EXT_NAME[x]; return e.run && BY_ID[e.run] ? BY_ID[e.run].name : "" }
+// Run button tooltips say what will run: "Run Python", "Run website"
+function runLabel() {
+  if (!P) return "Run"; const L = BY_ID[P.lang] || BY_ID.web;
+  if (L.kind === "web") { const e = curPath && EXT[extOf(curPath)]; if (e && e.run && !["javascript", "typescript"].includes(e.run) && BY_ID[e.run]) return "Run " + BY_ID[e.run].name; return (L.id === "web" ? "Run website" : "Run " + L.name) + " (update the preview)" }
+  return "Run " + L.name;
+}
+function drawRunLabels() { const t = runLabel(); $("#runBtn").title = t + " (Ctrl+Enter)"; $("#runBtn").setAttribute("aria-label", t); const f = $("#runFab"); if (f.classList.contains("go")) { f.title = t; f.setAttribute("aria-label", t) } }
 function closeTab(p) { P.open = P.open.filter(x => x !== p); if (curPath === p) { const n = P.open[P.open.length - 1] || Object.keys(P.files)[0]; if (n) openFile(n); else { curPath = null; drawTabs() } } else drawTabs(); scheduleSave() }
 const collapsed = new Set();
 function drawTree() {
@@ -390,7 +401,23 @@ function newDialog() {
 /* ================= language pill + picker: change language in one tap ================= */
 function drawLangPill() {
   const L = BY_ID[P.lang] || BY_ID.web;
-  for (const b of $$(".langpill")) { b.innerHTML = ""; b.append(el("img", { src: logo(L.logo), alt: "" }), el("span", { class: "ln", text: L.name }), el("span", { class: "car", "aria-hidden": "true", text: "▾" })); b.title = "Language: " + L.name + " (tap to change)"; b.setAttribute("aria-label", "Language: " + L.name + ". Change language") }
+  for (const b of $$(".langpill")) { b.innerHTML = ""; b.append(el("span", { class: "lbl", text: "Language:" }), el("img", { src: logo(L.logo), alt: "" }), el("span", { class: "ln", text: L.name }), el("span", { class: "car", "aria-hidden": "true", text: "▾" })); b.title = "Language: " + L.name + " (click to change)"; b.setAttribute("aria-label", "Language: " + L.name + ". Change language") }
+  drawRunLabels(); langHint();
+}
+// first visit only: the language button pulses once with a small "Change language here" hint; gone after a tap
+function langHint() {
+  let seen = false; try { seen = localStorage.getItem("sfs-langhint") === "1" } catch (e) { }
+  if (seen || langHint.on) return; langHint.on = true;
+  const pill = () => $$(".langpill").find(b => b.offsetParent);
+  const tip = el("div", { class: "lhint", role: "status" }, [el("span", { text: "👆 Change language here" }), el("button", { type: "button", class: "lhx", "aria-label": "Got it", text: "Got it" })]);
+  document.body.append(tip);
+  const place = () => { const b = pill(); if (!b) { tip.hidden = true; return } tip.hidden = false; const r = b.getBoundingClientRect(); tip.style.top = (r.bottom + 10) + "px"; tip.style.left = Math.max(8, Math.min(window.innerWidth - tip.offsetWidth - 8, r.left + r.width / 2 - tip.offsetWidth / 2)) + "px"; tip.style.setProperty("--ax", (r.left + r.width / 2 - parseFloat(tip.style.left)) + "px") };
+  $$(".langpill").forEach(b => b.classList.add("pulse"));
+  const done = () => { try { localStorage.setItem("sfs-langhint", "1") } catch (e) { } $$(".langpill").forEach(b => b.classList.remove("pulse")); tip.remove(); window.removeEventListener("resize", place); clearTimeout(langHint.t) };
+  langHint.done = done; langHint.place = place;
+  tip.querySelector(".lhx").onclick = done;
+  window.addEventListener("resize", place); requestAnimationFrame(place); setTimeout(place, 400);
+  langHint.t = setTimeout(done, 15000);
 }
 // the file that holds a language's own code (what the AI rewrites when you convert)
 function codeFileOf(lang) {
@@ -649,7 +676,7 @@ window.sfsApp = {
 };
 
 /* ================= layout: phone tabs, splitters, menus ================= */
-function setView(v) { $("#ws").dataset.view = v; $$("#bnav button").forEach(b => b.classList.toggle("on", b.dataset.v === v)); if (v === "code" && view) setTimeout(() => view.requestMeasure(), 0) }
+function setView(v) { $("#ws").dataset.view = v; $$("#bnav button").forEach(b => b.classList.toggle("on", b.dataset.v === v)); if (v === "code" && view) setTimeout(() => view.requestMeasure(), 0); if (langHint.place && document.querySelector(".lhint")) setTimeout(langHint.place, 0) }
 $$("#bnav button").forEach(b => b.onclick = () => setView(b.dataset.v));
 function dragger(handle, onMove) {
   handle.addEventListener("pointerdown", e => {
@@ -673,7 +700,7 @@ menu.addEventListener("click", e => {
 /* ================= buttons ================= */
 $("#runBtn").onclick = run; $("#stopBtn").onclick = stopRun;
 $("#runFab").onclick = () => running ? stopRun() : run();
-new MutationObserver(() => { const st = !$("#stopBtn").hidden, f = $("#runFab"); f.classList.toggle("st", st); f.classList.toggle("go", !st); f.innerHTML = st ? '<span class="i" aria-hidden="true">■</span><span>Stop</span>' : '<span class="i" aria-hidden="true">▶</span><span>Run</span>'; f.setAttribute("aria-label", st ? "Stop" : "Run") }).observe($("#stopBtn"), { attributes: true, attributeFilter: ["hidden"] });
+new MutationObserver(() => { const st = !$("#stopBtn").hidden, f = $("#runFab"); f.classList.toggle("st", st); f.classList.toggle("go", !st); f.innerHTML = st ? '<span class="i" aria-hidden="true">■</span><span>Stop</span>' : '<span class="i" aria-hidden="true">▶</span><span>Run</span>'; f.setAttribute("aria-label", st ? "Stop" : runLabel()); f.title = st ? "Stop" : runLabel() }).observe($("#stopBtn"), { attributes: true, attributeFilter: ["hidden"] });
 // navigation rail (desktop)
 $$("#rail .rd").forEach(b => b.onclick = async () => {
   const r = b.dataset.r;
@@ -699,7 +726,7 @@ document.addEventListener("pointerdown", e => {
   host.append(sp); setTimeout(() => sp.remove(), 600);
 }, { passive: true });
 $("#verBtn").onclick = saveVersionDialog;
-$$(".langpill").forEach(b => b.onclick = () => langDialog());
+$$(".langpill").forEach(b => b.onclick = () => { if (langHint.done) langHint.done(); langDialog() });
 $("#sitesBtn").onclick = async () => { await saveNow(); showSites() };
 $("#themeBtn").onclick = () => setTheme(!isDark());
 $("#projName").onchange = () => { P.name = $("#projName").value.trim().slice(0, 60) || "Untitled"; $("#projName").value = P.name; document.title = P.name + " · Site from Scratch"; scheduleSave() };
