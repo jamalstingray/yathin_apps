@@ -190,16 +190,16 @@
   const P = python.pythonGenerator, PO = python.Order, PF = P.forBlock;
   const pn = (b, n, d) => P.valueToCode(b, n, PO.NONE) || String(d);
   const isR = b => b.getFieldValue("T") === ROBOT;
-  const note = t => `# ${t} (Stage only, in Robot Studio)\n`;
-  const lbl = b => spriteName(b.getFieldValue("T"));
+  const txt = b => { try { return b.toString(70).replace(/\s+/g, " ").replace(/[\u0000-\u001f]/g, "") } catch (e) { return b.type } };
+  const note = b => `pass  # ${txt(b)} (Stage only, in Robot Studio)\n`;     // "pass" keeps an if/while body valid Python
   defs.forEach(d => {
     if (d.output) PF[d.type] = () => [d.output === "Boolean" ? "False" : d.output === "Number" ? "0" : "''", PO.ATOMIC];
-    else PF[d.type] = b => note((b.getField("T") ? lbl(b) + ": " : "") + d.message0.replace(/%\d/g, "").replace(/\s+/g, " ").trim());
+    else PF[d.type] = note;
   });
-  PF.stage_move = b => isR(b) ? (n => /^-?[\d.]+$/.test(n) ? `move("${+n < 0 ? "back" : "forward"}", ${Math.abs(+n) / 40})\n` : `move("forward" if (${n}) >= 0 else "back", abs(${n}) / 40)\n`)(pn(b, "N", 10)) : note(lbl(b) + ": move steps");
-  PF.stage_turn = b => isR(b) ? `turn("${b.getFieldValue("DIR")}", ${pn(b, "DEG", 15)})\n` : note(lbl(b) + ": turn");
+  PF.stage_move = b => isR(b) ? (n => /^-?[\d.]+$/.test(n) ? `move("${+n < 0 ? "back" : "forward"}", ${Math.abs(+n) / 40})\n` : `move("forward" if (${n}) >= 0 else "back", abs(${n}) / 40)\n`)(pn(b, "N", 10)) : note(b);
+  PF.stage_turn = b => isR(b) ? `turn("${b.getFieldValue("DIR")}", ${pn(b, "DEG", 15)})\n` : note(b);
   PF.stage_forever = b => `while True:\n${P.statementToCode(b, "DO") || P.INDENT + "pass\n"}`;
   PF.stage_wait_until = b => `while not (${P.valueToCode(b, "COND", PO.LOGICAL_NOT) || "False"}):\n${P.INDENT}wait(0.05)\n`;
-  PF.stage_when_flag = () => "# when Run clicked\n";
+  ["stage_when_flag", "stage_when_key", "stage_when_clicked", "stage_when_receive"].forEach(t => PF[t] = b => `# ${txt(b)} (on the Stage these run at the same time)\n`);
   PF.stage_stop_all = () => "stop()\n";
 })();
