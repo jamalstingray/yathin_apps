@@ -25,8 +25,9 @@
   /* ================= logos ================= */
   var LOGO = {
     yathin: '<img src="/yathinai/yathinai_icon.png" alt="">',
-    gemini: '<svg viewBox="0 0 28 28" aria-hidden="true"><defs><linearGradient id="aihg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4285f4"/><stop offset=".5" stop-color="#9b72cb"/><stop offset="1" stop-color="#d96570"/></linearGradient></defs><rect width="28" height="28" fill="#fff"/><path d="M14 3c.6 5.6 5.4 10.4 11 11-5.6.6-10.4 5.4-11 11-.6-5.6-5.4-10.4-11-11 5.6-.6 10.4-5.4 11-11z" fill="url(#aihg)"/></svg>',
-    antigravity: '<svg viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" fill="#0b0b12"/><path d="M6 21c2-7 5-12 8-12s6 5 8 12" fill="none" stroke="#8ab4f8" stroke-width="2.6" stroke-linecap="round"/><circle cx="14" cy="6.5" r="2.4" fill="#fbbc04"/></svg>'
+    // official logos, stored next to this file (no hotlinking): Gemini spark from gemini.google.com, Antigravity from antigravity.google/favicon.svg
+    gemini: '<img class="pad" src="gemini-logo.png?v=1" alt="" width="96" height="96">',
+    antigravity: '<img class="pad" src="antigravity-logo.svg?v=1" alt="" width="96" height="96">'
   };
   var PROV = {
     yathin: { name: "Yathin AI", desc: "Free. Works right away, no key needed.", ph: "Ask Yathin AI about your robot…" },
@@ -261,14 +262,23 @@
     if (!window.YAI) throw new Error("Yathin AI isn't loaded yet. Check that you're online.");
     return await window.YAI.ask(messages, { kid: true });   // Robot Studio is a kids' app: always the kid-safe chat (limits stay the session's)
   }
+  // a real call to Google (lists one model: free, no tokens used) says whether the key works; Google's own words come back when it doesn't
+  async function checkGeminiKey(key) {
+    try {
+      var r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1", { headers: { "x-goog-api-key": key } });
+      if (r.ok) return { ok: true };
+      var tx = ""; try { var j = await r.json(); tx = j && j.error && (j.error.message || j.error.status) || "" } catch (e) { }
+      return { ok: false, msg: "Google said: " + (tx || ("error " + r.status)) + (r.status === 429 ? " (too many tries: wait a minute)" : "") };
+    } catch (e) { return { ok: false, msg: "Couldn't reach Google to check the key (" + (e && e.message || e) + "). Check the internet and try again." } }
+  }
   async function askGemini(messages) {
-    var key = (window.yaKey ? window.yaKey.get() : L.getItem(KG)) || L.getItem(KG) || "";
+    var key = ((window.yaKey ? window.yaKey.get() : L.getItem(KG)) || L.getItem(KG) || "").replace(/\s+/g, "");
     if (!key) throw new Error("nokey");
     var sys = messages.filter(function (m) { return m.role === "system" }).map(function (m) { return m.content }).join("\n\n");
     var contents = messages.filter(function (m) { return m.role !== "system" }).map(function (m) { return { role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] } });
     var r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + GEMINI_MODEL + ":generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: contents, generationConfig: { temperature: 0.6, maxOutputTokens: 4096, thinkingConfig: { thinkingBudget: 0 } } }) });
     if (r.status === 429) throw new Error("glimit");
-    if (r.status === 400 || r.status === 401 || r.status === 403) { var tx = ""; try { tx = (await r.json()).error.message } catch (e) { } if (/api key|API_KEY|permission|unauth/i.test(tx) || r.status !== 400) throw new Error("badkey"); throw new Error(tx || "busy") }
+    if (r.status === 400 || r.status === 401 || r.status === 403) { var tx = ""; try { tx = (await r.json()).error.message } catch (e) { } if (/api key|API_KEY|permission|unauth/i.test(tx) || r.status !== 400) { var be = new Error("badkey"); be.google = tx; throw be } throw new Error(tx || "busy") }
     if (!r.ok) throw new Error("busy");
     var j = await r.json(), c = j.candidates && j.candidates[0];
     if (!c || !c.content) { if (c && c.finishReason === "SAFETY" || (j.promptFeedback && j.promptFeedback.blockReason)) return "Let's keep it friendly! Try asking something else about your robot."; throw new Error("busy") }
@@ -288,9 +298,21 @@
     var hd = el("div", { class: "aih-hd" }, [pillEl, el("span", { class: "sp" }), el("button", { class: "aih-x", type: "button", title: "Close", "aria-label": "Close", text: "×", onclick: close }), menuEl]);
     // chat body (Yathin AI + Gemini)
     keyBox = el("div", { class: "aih-key" });
-    var keyIn = el("input", { type: "password", placeholder: "Paste your key", "aria-label": "Gemini API key", autocomplete: "off", spellcheck: "false" });
-    keyBox.append(el("b", { text: "Use Gemini with your own free key" }), el("div", { text: "It's saved on this device only and goes straight to Google." }),
-      el("div", { class: "kr" }, [keyIn, el("button", { class: "aih-btn", type: "button", text: "Save", onclick: function () { var v = keyIn.value.trim(); if (!/^[\w-]{20,}$/.test(v)) { toast("That doesn't look like a Gemini key"); return } if (window.yaKey) window.yaKey.set(v); else L.setItem(KG, v); keyIn.value = ""; refresh(); toast("✅ Gemini key saved on this device") } })]),
+    var keySave, keyMsg = el("div", { class: "aih-keymsg", role: "status", "aria-live": "polite" });
+    // any key format Google gives out works (AIza… and the newer AQ.…): no prefix check, Google itself checks it
+    async function saveKey() {
+      var v = keyIn.value.replace(/\s+/g, "");
+      if (!v) { keyMsg.className = "aih-keymsg bad"; keyMsg.textContent = "Paste your Gemini key first."; keyIn.focus(); return }
+      keySave.disabled = true; keySave.textContent = "Checking…"; keyMsg.className = "aih-keymsg"; keyMsg.textContent = "Asking Google if this key works…";
+      var res = await checkGeminiKey(v);
+      keySave.disabled = false; keySave.textContent = "Save";
+      if (!res.ok) { keyMsg.className = "aih-keymsg bad"; keyMsg.textContent = res.msg; return }
+      if (window.yaKey) window.yaKey.set(v); else L.setItem(KG, v); keyIn.value = ""; keyMsg.textContent = ""; refresh(); toast("✅ Gemini key works and is saved on this device");
+    }
+    var keyIn = el("input", { type: "password", placeholder: "Paste your key (AIza… or AQ.…)", "aria-label": "Gemini API key", autocomplete: "off", spellcheck: "false" });
+    keyIn.addEventListener("keydown", function (e) { e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); saveKey() } });
+    keyBox.append(el("div", { class: "aih-who" }, [logo("gemini"), el("b", { text: "Use Gemini with your own free key" })]), el("div", { text: "It's saved on this device only and goes straight to Google." }),
+      el("div", { class: "kr" }, [keyIn, keySave = el("button", { class: "aih-btn", type: "button", text: "Save", onclick: saveKey })]), keyMsg,
       el("small", { html: '<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Get a free key</a> at Google AI Studio (ask a grown-up to help).' }));
     keyOn = el("div", { class: "aih-keyon" }, [document.createTextNode("Using your Gemini key on this device · "), el("button", { type: "button", text: "Remove key", onclick: function () { if (window.yaKey) window.yaKey.set(""); L.removeItem(KG); refresh() } })]);
     buildChip = el("button", { class: "aih-chip", type: "button", html: "🪄 Build it for me", onclick: function () { setBuild(!buildMode) } });
@@ -332,6 +354,7 @@
     logEl.innerHTML = "";
     if (prov === "antigravity") return;
     var m = el("div", { class: "aih-m a" });
+    m.append(el("div", { class: "aih-who" }, [logo(prov), el("b", { text: PROV[prov].name })]));
     m.append(document.createTextNode("Hi! I'm " + PROV[prov].name + ". I can explain your program, fix it, or build one from a sentence. Try one:"));
     var ex = el("div", { class: "aih-ex" });
     ["act like a pet robot dog", "drive in a square and beep", "stop before hitting a wall", "do a happy dance with lights"].forEach(function (t) { ex.append(el("button", { type: "button", text: t, onclick: function () { setBuild(true); inEl.value = t; send() } })) });
@@ -346,7 +369,7 @@
       var row = el("div", { class: "row" }); var gb = el("span"); row.append(gb, el("button", { class: "aih-btn ton", type: "button", text: "Use Gemini", onclick: function () { choose("gemini") } })); m.append(row);
       try { if (window.YAI && !window.YAI.user()) window.YAI.button(gb) } catch (x) { }
     } else if (msg === "nokey") { m.textContent = "Paste your free Gemini key above first (it stays on this device)."; refresh() }
-    else if (msg === "badkey") { m.textContent = "Google didn't accept that Gemini key. Check it, or get a new free one at aistudio.google.com/apikey."; if (window.yaKey) window.yaKey.set(""); L.removeItem(KG); refresh() }
+    else if (msg === "badkey") { m.textContent = "Google didn't accept that Gemini key" + (e.google ? " (Google said: " + e.google + ")" : "") + ". Check it, or get a new free one at aistudio.google.com/apikey."; if (window.yaKey) window.yaKey.set(""); L.removeItem(KG); refresh() }
     else if (msg === "glimit") m.textContent = "Gemini says slow down (free keys have a limit per minute). Wait a minute and try again. Your blocks still work.";
     else m.textContent = /fetch|network|Failed/i.test(msg) ? "Couldn't reach the AI. Are you online? Your blocks still work." : "The AI is busy right now. Try again in a moment. Your blocks still work.";
   }
@@ -411,7 +434,7 @@
     var out = el("div");
     var go = el("button", { class: "aih-btn big", type: "button", html: "🚀 Build with Antigravity", onclick: function () { agHandoff(out) } });
     return el("div", { class: "aih-ag" }, [
-      el("span", { class: "tag", text: "Opens the Antigravity desktop app" }),
+      el("div", { class: "aih-who" }, [logo("antigravity"), el("b", { text: "Google Antigravity" }), el("span", { class: "tag", text: "Opens the Antigravity desktop app" })]),
       el("div", { html: "<b>Google Antigravity</b> is Google's free AI coding app for your computer. Robot Studio hands it your project:" }),
       el("ol", { html: "<li>Downloads a zip with your blocks, the Python and JavaScript code, a README and <b>PROMPT.md</b> (your robot's parts and your request).</li><li>Copies the prompt so you can paste it.</li><li>Opens the Antigravity desktop app with the prompt ready.</li>" }),
       agReq, go,

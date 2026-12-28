@@ -45,8 +45,8 @@ $("keySave").onclick = saveKey; $("keyIn").addEventListener("keydown", (e) => { 
 
 const b64 = (blob) => new Promise((r) => { const f = new FileReader(); f.onload = () => r(String(f.result).split(",")[1]); f.readAsDataURL(blob); });
 async function gemini(body, key) {
-  const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=" + encodeURIComponent(key);
-  let r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent";
+  let r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body) });
   if (r.status === 400 && body.generationConfig && body.generationConfig.thinkingConfig) { delete body.generationConfig.thinkingConfig; r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); }
   const j = await r.json(); if (!r.ok) throw new Error((j.error && j.error.message) || r.status);
   return ((j.candidates || [])[0]?.content?.parts || []).map((p) => p.text || "").join("").trim();

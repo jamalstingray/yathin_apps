@@ -900,7 +900,7 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
   let deferred = null; addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; $("#installBtn").style.display = "" });
   $("#installBtn").onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $("#installBtn").style.display = "none" };
   /* updates: the service worker always checks the network; when a newer version takes over, offer a Reload */
-  const BUILD = "rs-2026-12-28-11"; window.yrsBuild = BUILD;
+  const BUILD = "rs-2026-12-28-12"; window.yrsBuild = BUILD;
   function newVersionBar() {
     if ($("#yrsUpd")) return;
     const d = document.createElement("div"); d.id = "yrsUpd"; d.setAttribute("role", "status");

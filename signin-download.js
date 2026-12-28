@@ -56,10 +56,13 @@
     ov.querySelector("#ya-yai").onclick = function () { try { localStorage.setItem("ya-engine", "yathin"); } catch (e2) {} YAI = true; ready(); };
     ov.querySelector("#ya-k").onsubmit = function (e) {
       e.preventDefault();
-      var k = ov.querySelector("#ya-kv").value.trim();
-      if (k.length < 20 || /\s/.test(k)) { ov.querySelector("#ya-err").textContent = "That key looks too short. Copy the whole key from aistudio.google.com/apikey."; return; }
+      var k = ov.querySelector("#ya-kv").value.replace(/\s+/g, ""), er = ov.querySelector("#ya-err");
+      if (!k) { er.textContent = "Paste your key from aistudio.google.com/apikey first."; return; }
+      er.textContent = "Checking the key with Google…";
+      function yaCheckKey(k){return fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1",{headers:{"x-goog-api-key":k}}).then(function(r){if(r.ok)return{ok:true};return r.json().catch(function(){return{}}).then(function(j){return{ok:false,msg:"Google said: "+((j&&j.error&&(j.error.message||j.error.status))||("error "+r.status))}})},function(e){return{ok:false,msg:"Couldn't reach Google to check the key ("+(e&&e.message||e)+")."}})}
+      yaCheckKey(k).then(function (r) { if (!r.ok) { er.textContent = r.msg; return; } er.textContent = "";
       try { localStorage.setItem(NEED, k); localStorage.setItem("ya-gemini-key", k); } catch (e2) {}
-      gotKey = true; ready();
+      gotKey = true; ready(); });
     };
   }
   function ready() {

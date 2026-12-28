@@ -353,7 +353,7 @@ dialog input[type=checkbox]{accent-color:var(--md-primary);width:18px;height:18p
 <script src="firmware.js?v=1"></script>
 <script src="codegen.js?v=2"></script>
 <script src="stage-art.js?v=1"></script><script src="stage-sounds.js?v=1"></script><script src="stage-paint.js?v=1"></script><script src="stage.js?v=1"></script>
-<link rel="stylesheet" href="ai-helper.css?v=1"><script src="ai-helper.js?v=1"></script>
+<link rel="stylesheet" href="ai-helper.css?v=2"><script src="ai-helper.js?v=2"></script>
 <script>/* Material touches: ripples, phone bottom navigation, Run FAB */
 (function(){
   document.addEventListener("pointerdown",function(e){var b=e.target.closest&&e.target.closest(".rp");if(!b||b.disabled)return;var r=b.getBoundingClientRect(),d=Math.max(r.width,r.height)*2,s=document.createElement("span");s.className="ripple";s.style.cssText="width:"+d+"px;height:"+d+"px;left:"+(e.clientX-r.left-d/2)+"px;top:"+(e.clientY-r.top-d/2)+"px";b.appendChild(s);setTimeout(function(){s.remove()},550)});

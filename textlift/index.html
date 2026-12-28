@@ -313,7 +313,7 @@ select{padding:10px 12px;border-radius:12px;border:1px solid var(--line);backgro
 <footer>TextLift · Part of Yathin Looops · Created by Yathin Pedamallu · <a href="/privacy/">Privacy</a></footer>
 <video id="v" playsinline preload="auto" class="hide" crossorigin="anonymous"></video>
 <script src="../yathinai/fixes.js"></script>
-<script src="../ya-key.js"></script>
+<script src="../ya-key.js?v=2"></script>
 <script>
 (function(){
 const $=id=>document.getElementById(id);
@@ -430,7 +430,7 @@ async function aiMasks(){
     const body={contents:[{parts:[{text:'Give the segmentation masks for all lettering / written words in this image (only the letters themselves, including their outline, shine and 3D edges; NOT people, animals, objects, sky or background). Output a JSON list where each entry contains the 2D bounding box in the key "box_2d" as [ymin,xmin,ymax,xmax] scaled 0-1000, the segmentation mask in key "mask" as a base64 PNG probability map, and the text in key "label".'},{inline_data:{mime_type:"image/jpeg",data:c.toDataURL("image/jpeg",.8).split(",")[1]}}]}],generationConfig:{responseMimeType:"application/json",thinkingConfig:{thinkingLevel:"low"}}};
     let list=null;
     for(let a=0;a<4&&!list&&mode==="ai";a++){
-      let r;try{r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+MODELS[mi]+":generateContent?key="+encodeURIComponent(key),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})}catch(e){break}
+      let r;try{r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+MODELS[mi]+":generateContent",{method:"POST",headers:{"Content-Type":"application/json", "x-goog-api-key": key},body:JSON.stringify(body)})}catch(e){break}
       if(r.status===429){msg("mMask","Gemini's free limit is full for a moment, waiting…");await nap(8000*(a+1));continue}
       if(!r.ok){mi=(mi+1)%MODELS.length;await nap(1500);continue}
       const x=await r.json().catch(()=>({}));const txt=((x.candidates&&x.candidates[0]&&x.candidates[0].content&&x.candidates[0].content.parts)||[]).map(p=>p.text||"").join("");
@@ -501,7 +501,7 @@ async function findText(){
         let j=null;
         for(let a=0;a<5&&!j&&!stopFlag;a++){
           stopCtl=new AbortController();let r;
-          try{r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+MODELS[mi]+":generateContent?key="+encodeURIComponent(key),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:"application/json",thinkingConfig:{thinkingLevel:"low"}}}),signal:stopCtl.signal})}catch(e){if(stopFlag)break;throw new Error("Couldn't reach Gemini. Check your internet.")}
+          try{r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+MODELS[mi]+":generateContent",{method:"POST",headers:{"Content-Type":"application/json", "x-goog-api-key": key},body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:"application/json",thinkingConfig:{thinkingLevel:"low"}}}),signal:stopCtl.signal})}catch(e){if(stopFlag)break;throw new Error("Couldn't reach Gemini. Check your internet.")}
           if(r.status===429||r.status>=500){let em="",wait=8000*(a+1);try{const x=await r.json();em=(x.error&&x.error.message)||"";const d=((x.error&&x.error.details)||[]).find(q=>q.retryDelay);if(d)wait=Math.min(60000,(parseFloat(d.retryDelay)||8)*1000+500)}catch(e){}
             if(r.status===429&&/per ?day|daily|limit: 0|billing/i.test(em))throw new Error("Your Gemini key has used up its free limit for today. Switch to Yathin AI scan (free, no key) or try again tomorrow.");
             if(a===4)break;
@@ -737,7 +737,7 @@ $("genG").onclick=async()=>{
   if(!await needPlus())return;
   const key=window.yaKey?yaKey.get():"";if(!key){msg("m4","Add your Gemini key first (API key at the top).",true);return}
   const b=$("genG");b.disabled=true;msg("m4","Gemini is painting…");
-  try{const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key="+encodeURIComponent(key),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts:[{text:"Wide 16:9 background image with no words or letters: "+pr}]}],generationConfig:{responseModalities:["IMAGE"]}})});
+  try{const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent",{method:"POST",headers:{"Content-Type":"application/json", "x-goog-api-key": key},body:JSON.stringify({contents:[{parts:[{text:"Wide 16:9 background image with no words or letters: "+pr}]}],generationConfig:{responseModalities:["IMAGE"]}})});
     const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||"Gemini error");
     const part=(j.candidates&&j.candidates[0].content.parts||[]).find(p=>p.inlineData||p.inline_data);
     if(!part)throw new Error("Gemini didn't send an image. Try different words.");

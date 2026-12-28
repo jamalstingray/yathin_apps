@@ -108,8 +108,10 @@
     m.querySelector(".yac-y").onclick = function () { done(); window.yaiBrain.set("yathin") };
     m.querySelector(".yac-g").onclick = function () { if (realKey()) { done(); window.yaiBrain.set("gemini") } else showKey() };
     m.querySelector(".yac-save").onclick = function () {
-      var k = m.querySelector("#yac-in").value.trim(); if (k.length < 20) { m.querySelector(".yac-e").hidden = false; return }
-      try { KEYS.forEach(function (x) { L.setItem(x, k) }) } catch (e) { } done(); var was = eng(); window.yaiBrain.set("gemini", true); location.reload();
+      var k = m.querySelector("#yac-in").value.replace(/\s+/g, ""), er = m.querySelector(".yac-e"); if (!k) { er.textContent = "Paste your key first."; er.hidden = false; return }
+      er.hidden = false; er.textContent = "Checking the key with Google…"; function yaCheckKey(k){return fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1",{headers:{"x-goog-api-key":k}}).then(function(r){if(r.ok)return{ok:true};return r.json().catch(function(){return{}}).then(function(j){return{ok:false,msg:"Google said: "+((j&&j.error&&(j.error.message||j.error.status))||("error "+r.status))}})},function(e){return{ok:false,msg:"Couldn't reach Google to check the key ("+(e&&e.message||e)+")."}})}
+      yaCheckKey(k).then(function (r) { if (!r.ok) { er.textContent = r.msg; er.hidden = false; return }
+      try { KEYS.forEach(function (x) { L.setItem(x, k) }) } catch (e) { } done(); var was = eng(); window.yaiBrain.set("gemini", true); location.reload(); });
     };
     m.querySelector("#yac-in").onkeydown = function (e) { if (e.key === "Enter") m.querySelector(".yac-save").click() };
     m.onclick = function (e) { if (e.target === m && L.getItem(AK)) m.remove() };

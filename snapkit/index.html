@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<script src="../yai-brain.js?v=12"></script>
+<script src="../yai-brain.js?v=13"></script>
 <script>/* Gemini thinking-level fallback */(function(){const F=window.fetch.bind(window);window.fetch=async function(u,o){const url=typeof u==="string"?u:(u&&u.url)||"";if(!/generativelanguage\.googleapis\.com/.test(url)||!o||typeof o.body!=="string"||o.body.indexOf("thinkingConfig")<0)return F(u,o);let r=await F(u,o);if(r.status!==400)return r;let t="";try{t=await r.clone().text()}catch(e){}if(!/thinking/i.test(t))return r;let b;try{b=JSON.parse(o.body)}catch(e){return r}const g=b.generationConfig||{};for(const lv of["low",null]){if(lv)g.thinkingConfig={thinkingLevel:lv};else delete g.thinkingConfig;const r2=await F(u,Object.assign({},o,{body:JSON.stringify(b)}));if(r2.status!==400)return r2;let t2="";try{t2=await r2.clone().text()}catch(e){}if(!/thinking/i.test(t2))return r2;r=r2}return r}})();</script>
 <script>if(location.hostname==="yathinapps.github.io"){location.replace("https://yathinlooops.pages.dev"+location.pathname.replace(/^\/yathin_apps/,"")+location.search+location.hash)}</script>
 <meta charset="utf-8">
@@ -213,7 +213,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;margin-top:28px}
   </section>
   <footer>Snap Kit · Part of Yathin Looops · Created by Yathin Pedamallu · <a href="/privacy/">Privacy</a></footer>
 </main>
-<script src="../ya-key.js"></script>
+<script src="../ya-key.js?v=2"></script>
 <script>
 var $=function(i){return document.getElementById(i)},imgs={};
 if(!/github\.io$/.test(location.hostname)){var _g=$("get");if(_g)_g.remove();var _n=document.querySelector('.nav a[href="#get"]');if(_n)_n.remove()}
@@ -229,7 +229,7 @@ function err(k,m){var e=$("t-"+k).querySelector(".err");e.textContent=m;e.style.
 var MODELS=["gemini-flash-latest","gemini-flash-lite-latest","gemini-3.8-flash","gemini-3.6-flash","gemini-3.5-flash-lite"];
 async function ask(key,text,img){var parts=[{text:text}];if(img)parts.push({inline_data:{mime_type:"image/jpeg",data:img}});var body={contents:[{parts:parts}],generationConfig:{responseMimeType:"application/json",maxOutputTokens:3072,thinkingConfig:{thinkingLevel:"minimal"}}};var last="";
  for(var i=0;i<MODELS.length;i++){for(var t=0;t<2;t++){var b=JSON.parse(JSON.stringify(body));if(t===1||MODELS[i].indexOf("2.")>-1)delete b.generationConfig.thinkingConfig;
-  try{var ctl=new AbortController(),tm=setTimeout(function(){ctl.abort()},30000);var r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+MODELS[i]+":generateContent?key="+encodeURIComponent(key),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b),signal:ctl.signal});clearTimeout(tm);
+  try{var ctl=new AbortController(),tm=setTimeout(function(){ctl.abort()},30000);var r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+MODELS[i]+":generateContent",{method:"POST",headers:{"Content-Type":"application/json", "x-goog-api-key": key},body:JSON.stringify(b),signal:ctl.signal});clearTimeout(tm);
    var j=await r.json();if(r.ok){var c=((j.candidates||[])[0]||{}).content;var txt=c&&c.parts?c.parts.map(function(p){return p.text||""}).join(""):"";var o=null;try{o=JSON.parse(txt.replace(/^\s*```(json)?|```\s*$/g,""))}catch(_){var m=txt.match(/\{[\s\S]*\}/);if(m)try{o=JSON.parse(m[0])}catch(_){}}if(Array.isArray(o))o=arr(o)[0]||null;if(o&&typeof o==="object")return o;last="Gemini sent back something unexpected. Try again.";break}
    last=(j.error&&j.error.message)||("Error "+r.status);if(r.status===400&&t===0&&/thinking/i.test(last))continue;if(r.status===400||r.status===403){var fe=new Error(last);fe.fatal=1;throw fe}break}catch(e){if(e.fatal)throw e;last=e.name==="AbortError"?"Timed out":(e.message||"Network error");break}}}
  throw new Error(last||"Gemini is busy. Try again in a minute.")}

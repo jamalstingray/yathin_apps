@@ -660,7 +660,7 @@
     var body = { contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: max || 3000, thinkingConfig: { thinkingLevel: "minimal" } } }; if (json) body.generationConfig.responseMimeType = "application/json";
     var last = "";
     for (var m of ["gemini-flash-latest", "gemini-flash-lite-latest"]) {
-      var r; try { r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent?key=" + encodeURIComponent(getKey()), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }) } catch (e) { throw new Error(navigator.onLine === false ? "you're offline. Connect to the internet and try again." : "couldn't reach the AI. Check your internet and try again.") }
+      var r; try { r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": getKey() }, body: JSON.stringify(body) }) } catch (e) { throw new Error(navigator.onLine === false ? "you're offline. Connect to the internet and try again." : "couldn't reach the AI. Check your internet and try again.") }
       var j = await r.json().catch(function () { return {} }); if (r.ok) { var c = ((j.candidates || [])[0] || {}).content; var t = c && c.parts ? c.parts.map(function (p) { return p.text || "" }).join("") : ""; if (t) return t }
       last = (j.error && j.error.message) || ("Error " + r.status); if (r.status === 429 || r.status === 403) break;
     } throw new Error(last || "The AI is busy. Try again.");
@@ -695,7 +695,7 @@
         var tx = await r.text(); if (!r.ok) { var je = {}; try { je = JSON.parse(tx) } catch (e) { } if (je.error === "login_required") { if (window.mk3) mk3.signIn(); throw new Error("Sign in with Google first, or switch to your Gemini key.") }; if (je.error === "img_limit") throw new Error("You've reached today's picture limit."); throw new Error(je.message || je.error || ("Error " + r.status)) }
         var mm = /"image":"(data:image[^"]+)"/.exec(tx); if (!mm) { var a = /"content":"([^"]*)"/.exec(tx); throw new Error(a ? a[1] : "No picture came back. Try different words.") } url = mm[1];
       } else {
-        var r2 = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=" + encodeURIComponent(getKey()), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Create an image: " + full }] }], generationConfig: { responseModalities: ["IMAGE", "TEXT"] } }) });
+        var r2 = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": getKey() }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Create an image: " + full }] }], generationConfig: { responseModalities: ["IMAGE", "TEXT"] } }) });
         var j2 = await r2.json().catch(function () { return {} }); if (!r2.ok) throw new Error((j2.error && j2.error.message) || ("Error " + r2.status));
         var parts = (((j2.candidates || [])[0] || {}).content || {}).parts || [], ip = parts.find(function (p) { return p.inlineData || p.inline_data }); if (!ip) throw new Error("No picture came back. Try different words."); var d = ip.inlineData || ip.inline_data; url = "data:" + (d.mimeType || d.mime_type || "image/png") + ";base64," + d.data;
       }

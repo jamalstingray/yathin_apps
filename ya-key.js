@@ -3,7 +3,9 @@
   var K = "ya-gemini-key", OLD = ["plantdoc-key", "fridgechef-key"];
   function get() { try { return localStorage.getItem(K) || OLD.map(function (k) { return localStorage.getItem(k); }).filter(Boolean)[0] || ""; } catch (e) { return ""; } }
   function set(v) { try { [K].concat(OLD).forEach(function (k) { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); }); } catch (e) {} }
-  window.yaKey = { get: get, set: set };
+  // a real call to Google checks a key (any format: AIza… or the newer AQ.…); its own error message comes back when it fails
+  function yaCheckKey(k){return fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1",{headers:{"x-goog-api-key":k}}).then(function(r){if(r.ok)return{ok:true};return r.json().catch(function(){return{}}).then(function(j){return{ok:false,msg:"Google said: "+((j&&j.error&&(j.error.message||j.error.status))||("error "+r.status))}})},function(e){return{ok:false,msg:"Couldn't reach Google to check the key ("+(e&&e.message||e)+")."}})}
+  window.yaKey = { get: get, set: set, check: yaCheckKey };
   var btn = document.getElementById("ya-key-btn");
   if (!btn) return;
   var css = document.createElement("style");
@@ -20,10 +22,14 @@
     ov.onclick = function (e) { if (e.target === ov) close(); };
     ov.querySelector(".yk-close").onclick = close;
     ov.querySelector(".yk-save").onclick = function () {
-      var k = v.value.trim();
-      if (k.length < 20 || /\s/.test(k)) { m.className = "yk-msg bad"; m.textContent = "That key looks too short. Copy the whole key."; return; }
-      set(k); m.className = "yk-msg"; m.textContent = "Saved. All your apps will use this key.";
-      btn.textContent = "API key ✓";
+      var k = v.value.replace(/\s+/g, "");
+      if (!k) { m.className = "yk-msg bad"; m.textContent = "Paste your key first."; return; }
+      m.className = "yk-msg"; m.textContent = "Checking the key with Google…";
+      yaCheckKey(k).then(function (r) {
+        if (!r.ok) { m.className = "yk-msg bad"; m.textContent = r.msg; return; }
+        set(k); m.className = "yk-msg"; m.textContent = "Saved. All your apps will use this key.";
+        btn.textContent = "API key ✓";
+      });
     };
     ov.querySelector(".yk-del").onclick = function () { set(""); v.value = ""; m.className = "yk-msg"; m.textContent = "Key removed from this device."; btn.textContent = "API key"; };
     v.focus();

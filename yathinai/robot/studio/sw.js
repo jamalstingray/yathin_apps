@@ -1,9 +1,9 @@
 /* Robot Studio service worker (made by Yathin Pedamallu): works offline once opened.
    Always asks the network first and skips the browser's HTTP cache, so a new version shows up on the next load;
    the cache is only used offline. Yathin AI, Google sign-in and robots on your network are never cached. */
-const VERSION = "rs-2026-12-28-11";
+const VERSION = "rs-2026-12-28-12";
 const CACHE = "yathin-robot-studio-" + VERSION;
-const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "icon.svg",
+const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "icon.svg", "gemini-logo.png", "antigravity-logo.svg",
   "blockly/blockly_compressed.js", "blockly/blocks_compressed.js", "blockly/javascript_compressed.js", "blockly/python_compressed.js", "blockly/en.js",
   "blockly/media/sprites.png", "blockly/media/sprites.svg", "blockly/media/click.mp3", "blockly/media/delete.mp3", "blockly/media/disconnect.mp3",
   "blockly/media/dropdown-arrow.svg", "blockly/media/delete-icon.svg", "blockly/media/foldout-icon.svg", "blockly/media/resize-handle.svg", "blockly/media/1x1.gif",

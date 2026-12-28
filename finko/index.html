@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
   <head>
-<script src="../yai-brain.js?v=12"></script><script src="../ya-safe.js?v=2"></script>
+<script src="../yai-brain.js?v=13"></script><script src="../ya-safe.js?v=2"></script>
 <script>if(location.hostname==="yathinapps.github.io"){location.replace("https://yathinlooops.pages.dev"+location.pathname.replace(/^\/yathin_apps/,"")+location.search+location.hash)}</script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -886,7 +886,7 @@
                   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 25000);
                   const body = { systemInstruction: { parts: [{ text: SYS }] }, contents, generationConfig: { maxOutputTokens: 1024 } };
                   if (/flash-latest|lite-latest/.test(m)) body.generationConfig.thinkingConfig = { thinkingLevel: "minimal" };
-                  const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent?key=" + encodeURIComponent(key), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctl.signal });
+                  const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body), signal: ctl.signal });
                   clearTimeout(timer);
                   if (r.status === 400 && body.generationConfig.thinkingConfig) { delete body.generationConfig.thinkingConfig; continue; }
                   if (r.status === 429) { const lj = await r.clone().json().catch(() => ({})); if (lj.limit || /limit/i.test(String(lj.error || ""))) return ["Beep! I've used up my Yathin AI thinking for now. Try again later!", "sleepy"]; }

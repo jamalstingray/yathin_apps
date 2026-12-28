@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<script src="../yai-brain.js?v=12"></script><script src="../ya-safe.js?v=2"></script>
+<script src="../yai-brain.js?v=13"></script><script src="../ya-safe.js?v=2"></script>
 <script>/* Gemini thinking-level fallback */(function(){const F=window.fetch.bind(window);window.fetch=async function(u,o){const url=typeof u==="string"?u:(u&&u.url)||"";if(!/generativelanguage\.googleapis\.com/.test(url)||!o||typeof o.body!=="string"||o.body.indexOf("thinkingConfig")<0)return F(u,o);let r=await F(u,o);if(r.status!==400)return r;let t="";try{t=await r.clone().text()}catch(e){}if(!/thinking/i.test(t))return r;let b;try{b=JSON.parse(o.body)}catch(e){return r}const g=b.generationConfig||{};for(const lv of["low",null]){if(lv)g.thinkingConfig={thinkingLevel:lv};else delete g.thinkingConfig;const r2=await F(u,Object.assign({},o,{body:JSON.stringify(b)}));if(r2.status!==400)return r2;let t2="";try{t2=await r2.clone().text()}catch(e){}if(!/thinking/i.test(t2))return r2;r=r2}return r}})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -147,14 +147,14 @@ body.dark{--bg:#111114;--card:#1c1c21;--tx:#f4f4f5;--mut:#a1a1aa;--line:#2e2e35}
     <button id="stop" type="button" title="Stop">■</button>
   </div>
 </div>
-<script src="../ya-key.js"></script>
+<script src="../ya-key.js?v=2"></script>
 <script>
 var $=function(i){return document.getElementById(i)};
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function getKey(){try{return (window.yaKey&&yaKey.get())||localStorage.getItem("ya-gemini-key")||""}catch(e){return""}}
 function needKey(){if(getKey().length>=20)return false;if(window.yaiBrain){if(confirm("No Gemini key yet. Use Yathin AI instead? It's free and needs no key.\n\nPress Cancel to paste a Gemini key.")){yaiBrain.set("yathin",true);try{if(!localStorage.getItem("ya-gemini-key"))localStorage.setItem("ya-gemini-key","yathin-ai-brain-no-key-needed")}catch(e){}return false}}var b=$("ya-key-btn");if(b)b.click();return getKey().length<20}
 async function gem(prompt,json,max){var body={contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{maxOutputTokens:max||6000,thinkingConfig:{thinkingLevel:"minimal"}}};if(json)body.generationConfig.responseMimeType="application/json";var last="";
- for(var m of["gemini-flash-latest","gemini-flash-lite-latest"]){try{var ctl=new AbortController(),tm=setTimeout(function(){ctl.abort()},120000);var r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+m+":generateContent?key="+encodeURIComponent(getKey()),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:ctl.signal});clearTimeout(tm);
+ for(var m of["gemini-flash-latest","gemini-flash-lite-latest"]){try{var ctl=new AbortController(),tm=setTimeout(function(){ctl.abort()},120000);var r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+m+":generateContent",{method:"POST",headers:{"Content-Type":"application/json", "x-goog-api-key": getKey()},body:JSON.stringify(body),signal:ctl.signal});clearTimeout(tm);
   var j=await r.json().catch(function(){return{}});if(r.ok){var c=((j.candidates||[])[0]||{}).content;var t=c&&c.parts?c.parts.map(function(p){return p.text||""}).join(""):"";if(t)return t;last="The AI didn't answer that one. Try again, or try another topic.";continue}
   last=r.status===429?"Yathin AI's limit is reached for now. Try again later (see the note on screen).":r.status>=500?"The AI is busy right now. Wait a moment and try again.":(j.error&&j.error.message)||("Error "+r.status);if(r.status===429||r.status===403)break}catch(e){last=e.name==="AbortError"?"Timed out":e.message}}
  throw new Error(last||"The AI is busy. Try again.")}
