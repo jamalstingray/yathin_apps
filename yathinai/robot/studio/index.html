@@ -301,7 +301,7 @@ dialog input[type=checkbox]{accent-color:var(--md-primary);width:18px;height:18p
 (function(){
   var q=new URLSearchParams(location.search),inApp=q.get("app")==="win"||matchMedia("(display-mode: standalone)").matches;
   var btn=document.getElementById("getAppBtn"),dlg=document.getElementById("getApp"),ev=null;
-  if(inApp&&btn)btn.style.display="none";
+  if(inApp){if(btn)btn.style.display="none";var hs=document.createElement("style");hs.textContent="#installBtn{display:none!important}";document.head.appendChild(hs)}
   addEventListener("beforeinstallprompt",function(e){ev=e});
   addEventListener("appinstalled",function(){ev=null;var b=document.getElementById("gaPwa");if(b){b.textContent="✅ Installed";b.disabled=true}});
   if(btn)btn.onclick=function(){dlg.showModal()};
