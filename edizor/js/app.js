@@ -1,16 +1,16 @@
 /* Edizor app: panels, inspector, keyboard, autosave, beat sync, Yathin AI and export wiring. */
-import { EFFECTS, CATS, PRESETS, POPULAR, presetFromWords, getFx, FONTS, COUNTS, autoKeys } from './effects.js?v=6';
-import * as FXP from './fxpreview.js?v=6';
-import { analyzeRef } from './reference.js?v=6';
-import { check as exportCheck, exportMp4 } from './export.js?v=6';
-import { S, blank, commit, resetHistory, undo, redo, canUndo, canRedo, onChange, changed, clip, track, trackClips, end, duration, clipAt, appendMedia, newText, splitAt, deleteClips, duplicate, addEffect, addTrack, firstTrack, mainVideo, gapsOf, gapAt, closeGap, closeAllGaps, place, prevAdj, maxDur, srcTime, srcOffset, fmt, ASPECTS, trackFor, newClip } from './model.js?v=6';
-import { MEDIA, addFile, onMedia, kindOf, url, makeProxy, loadProxy, decodeMono, forget, meta, uid } from './media.js?v=6';
-import { Player } from './player.js?v=6';
-import { Timeline } from './timeline.js?v=6';
-import { detectBeats } from './beats.js?v=6';
-import * as store from './store.js?v=6';
-import * as AI from './ai.js?v=6';
-import * as YT from './youtube.js?v=6';
+import { EFFECTS, CATS, PRESETS, POPULAR, presetFromWords, getFx, FONTS, COUNTS, autoKeys } from './effects.js?v=7';
+import * as FXP from './fxpreview.js?v=7';
+import { analyzeRef } from './reference.js?v=7';
+import { check as exportCheck, exportMp4 } from './export.js?v=7';
+import { S, blank, commit, resetHistory, undo, redo, canUndo, canRedo, onChange, changed, clip, track, trackClips, end, duration, clipAt, appendMedia, newText, splitAt, deleteClips, duplicate, addEffect, addTrack, firstTrack, mainVideo, gapsOf, gapAt, closeGap, closeAllGaps, place, prevAdj, maxDur, srcTime, srcOffset, fmt, ASPECTS, trackFor, newClip } from './model.js?v=7';
+import { MEDIA, addFile, onMedia, kindOf, url, makeProxy, loadProxy, decodeMono, forget, meta, uid } from './media.js?v=7';
+import { Player } from './player.js?v=7';
+import { Timeline } from './timeline.js?v=7';
+import { detectBeats } from './beats.js?v=7';
+import * as store from './store.js?v=7';
+import * as AI from './ai.js?v=7';
+import * as YT from './youtube.js?v=7';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -380,7 +380,10 @@ function inspect() {
   if (!isA && !c.text) {
     const x = c.xf || {};
     h += `<h4>Position</h4>` + row('Fit', `<select data-k="xf.fit"><option value="contain" ${x.fit !== 'cover' && x.fit !== 'fill' ? 'selected' : ''}>Fit</option><option value="cover" ${x.fit === 'cover' ? 'selected' : ''}>Fill (crop)</option><option value="fill" ${x.fit === 'fill' ? 'selected' : ''}>Stretch</option></select>`);
-    h += row('Zoom', rng('xf.s', .1, 3, .01, x.s == null ? 1 : x.s, Math.round((x.s == null ? 1 : x.s) * 100) + '%')) + row('Move ↔', rng('xf.x', -1, 1, .01, x.x || 0, Math.round((x.x || 0) * 100))) + row('Move ↕', rng('xf.y', -1, 1, .01, x.y || 0, Math.round((x.y || 0) * 100)));
+    const zs = x.s == null ? 1 : x.s;
+    h += `<label class="row zrow"><span>Zoom</span><input type="range" data-k="xf.s" min="0.1" max="5" step="0.01" value="${zs}"><input type="number" class="zpct" data-k="xf.pct" min="10" max="500" step="1" value="${Math.round(zs * 100)}" aria-label="Zoom percent"><b>%</b></label>`;
+    h += row('Move ↔', rng('xf.x', -2, 2, .01, x.x || 0, Math.round((x.x || 0) * 100))) + row('Move ↕', rng('xf.y', -2, 2, .01, x.y || 0, Math.round((x.y || 0) * 100)));
+    h += `<div class="btns"><button data-act="xfreset" title="Zoom 100%, centered">↺ Reset zoom &amp; position</button></div><p class="tiny">Drag the video on the preview to move it · pinch or mouse wheel to zoom.</p>`;
     h += row('Rotate', rng('xf.r', -180, 180, 1, x.r || 0, (x.r || 0) + '°')) + row('Opacity', rng('xf.op', 0, 1, .01, x.op == null ? 1 : x.op, Math.round((x.op == null ? 1 : x.op) * 100) + '%'));
     h += `<h4>Layout <small>${x.cell ? 'split-screen cell' : (x.s || 1) < .9 ? 'picture-in-picture' : ''}</small></h4><div class="chips lay"><button data-lay="full">⬜ Full</button><button data-lay="pip">🔳 PiP</button><button data-lay="split2">◫ Split 2</button><button data-lay="split3">▥ Split 3</button><button data-lay="split4">⊞ Split 4</button></div>`;
     h += `<p class="tiny">Split and PiP use the clips under the playhead on different video tracks (or the clips you Shift+click). Drag a small video on the preview to move it; drag its corner to resize.</p>`;
@@ -404,6 +407,8 @@ $('#insp').addEventListener('input', e => {
   else if (k === 'start') { c.start = Math.max(0, v) } else if (k === 'dur') { c.dur = Math.max(.1, Math.min(v, c.media ? maxDur(c) : 1e6)); for (const f of c.fx || []) { const d = getFx(f.type); if (d && d.whole) f.d = c.dur } }
   else if (k === 'speed') { const old = c.speed || 1, src = srcOffset(c, c.dur); c.speed = v; c.dur = Math.max(.1, Math.min(src / v, maxDur(c))); if (out) out.textContent = v.toFixed(2) + '×'; for (const f of c.fx || []) { const d = getFx(f.type); if (d && d.whole) f.d = c.dur } }
   else if (k === 'fx.i') { const e2 = (c.fx || []).find(f => f.id === e.target.closest('.fxrow').dataset.e); if (e2) e2.i = v; if (out) out.textContent = Math.round(v * 100) + '%' }
+  else if (k === 'xf.pct') { c.xf = c.xf || {}; c.xf.s = Math.max(.1, Math.min(5, (v || 100) / 100)); const r = e.target.parentElement.querySelector('input[type=range]'); if (r) r.value = c.xf.s }
+  else if (k === 'xf.s') { setK(c, k, v); const n = e.target.parentElement.querySelector('.zpct'); if (n) n.value = Math.round(v * 100) }
   else if (k === 'tr.d') { c.tr.d = v; if (out) out.textContent = v.toFixed(2) + 's' }
   else if (k === 'text.boxOn') { c.text.box = v ? 'rgba(0,0,0,.55)' : null }
   else if (k === 'text.content') { c.text.content = v; c.name = v.slice(0, 30); if (c.text.words) { const ws = v.split(/\s+/).filter(Boolean), old = c.text.words; let last = 0; c.text.words = ws.map((w, i) => { const t = old[i] ? old[i].t : last + .3; last = t; return { w, t, hi: old[i] && old[i].w === w ? old[i].hi : 0 } }) } }
@@ -417,6 +422,7 @@ $('#insp').addEventListener('click', e => {
   if (b.dataset.vol != null) { for (const id of S.sel) { const x = clip(id); if (x) x.vol = +b.dataset.vol / 100 } commit(); return }
   const a = b.dataset.act;
   if (a === 'delfx') { const id = b.closest('.fxrow').dataset.e; removeFx(c, (c.fx || []).find(f => f.id === id)) }
+  if (a === 'xfreset') { c.xf = Object.assign(c.xf || {}, { x: 0, y: 0, s: 1, r: 0 }); commit(); inspect(); return }
   if (a === 'clearfx') { c.fx = []; ui.selFx = null; commit(); toastUndo('Removed all effects') }
   if (a === 'notr') removeTr(c);
   if (a === 'noramp') { const src = srcOffset(c, c.dur); c.ramp = null; c.rampId = null; c.dur = Math.min(src / (c.speed || 1), maxDur(c)); commit() }
@@ -460,13 +466,40 @@ $('#xfBox').addEventListener('pointerdown', e => {
 });
 $('#xfBox').addEventListener('pointermove', e => {
   if (!xfDrag.on) return; const d = xfDrag, c = d.c;
-  if (d.resize) c.xf.s = Math.max(.05, Math.min(4, d.s0 * Math.hypot(e.clientX - d.cx, e.clientY - d.cy) / d.d0));
-  else { c.xf.x = Math.max(-1.5, Math.min(1.5, d.sx + (e.clientX - d.x0) / d.rw)); c.xf.y = Math.max(-1.5, Math.min(1.5, d.sy + (e.clientY - d.y0) / d.rh)) }
+  if (d.resize) c.xf.s = Math.max(.1, Math.min(5, d.s0 * Math.hypot(e.clientX - d.cx, e.clientY - d.cy) / d.d0));
+  else { c.xf.x = Math.max(-3, Math.min(3, d.sx + (e.clientX - d.x0) / d.rw)); c.xf.y = Math.max(-3, Math.min(3, d.sy + (e.clientY - d.y0) / d.rh)) }
   player.dirty = true; const r = xfRect(c); if (r) Object.assign($('#xfBox').style, { left: r.l + 'px', top: r.t + 'px', width: Math.max(8, r.w) + 'px', height: Math.max(8, r.h) + 'px' });
 });
+// drag the video on the preview to move it, pinch / wheel to zoom (any selected video or picture; else the top one under the pointer)
+const isVis = c => c && !c.text && c.media && MEDIA.get(c.media) && MEDIA.get(c.media).kind !== 'audio';
+function viewTarget(cx, cy) {
+  const t = player.t, sel = [...S.sel].map(clip).filter(c => isVis(c) && t >= c.start && t < end(c)); if (sel.length) return sel[0];
+  for (const tr of S.p.tracks) { if (tr.kind !== 'video' || tr.hide) continue; const c = clipAt(tr.id, t); if (!isVis(c)) continue; const r = xfRect(c); if (!r) continue; const vr = $('#view').getBoundingClientRect(); const x = cx - vr.left, y = cy - vr.top; if (x >= r.l && x <= r.l + r.w && y >= r.t && y <= r.t + r.h) return c }
+  return null;
+}
+const pan = { pts: new Map(), c: null };
+function panStart(e) {
+  if (e.button > 0 || e.target.closest('#missBar,#empty,.h')) return; pan.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pan.pts.size === 1) { const c = viewTarget(e.clientX, e.clientY); if (!c) { pan.pts.clear(); return } if (!S.sel.has(c.id) || S.sel.size !== 1) ui.select(c); pan.c = c; c.xf = c.xf || { x: 0, y: 0, s: 1, r: 0, op: 1, fit: 'contain' }; if (player.playing) player.pause() }
+  if (!pan.c) return; e.preventDefault(); $('#view').setPointerCapture && $('#view').setPointerCapture(e.pointerId); panBase();
+}
+function panBase() { const c = pan.c, r = xfRect(c) || { RW: 1, RH: 1 }, P = [...pan.pts.values()]; pan.rw = r.RW; pan.rh = r.RH; pan.x0 = c.xf.x || 0; pan.y0 = c.xf.y || 0; pan.s0 = c.xf.s == null ? 1 : c.xf.s;
+  pan.mx = P.reduce((a, p) => a + p.x, 0) / P.length; pan.my = P.reduce((a, p) => a + p.y, 0) / P.length; pan.d0 = P.length > 1 ? Math.hypot(P[0].x - P[1].x, P[0].y - P[1].y) || 1 : 0; pan.moved = false }
+function panMove(e) {
+  if (!pan.c || !pan.pts.has(e.pointerId)) return; pan.pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); const c = pan.c, P = [...pan.pts.values()];
+  const mx = P.reduce((a, p) => a + p.x, 0) / P.length, my = P.reduce((a, p) => a + p.y, 0) / P.length;
+  if (P.length > 1 && pan.d0) c.xf.s = Math.max(.1, Math.min(5, pan.s0 * Math.hypot(P[0].x - P[1].x, P[0].y - P[1].y) / pan.d0));
+  c.xf.x = Math.max(-3, Math.min(3, pan.x0 + (mx - pan.mx) / pan.rw)); c.xf.y = Math.max(-3, Math.min(3, pan.y0 + (my - pan.my) / pan.rh)); pan.moved = true;
+  player.dirty = true; updateXfBox(); liveXf(c);
+}
+function panEnd(e) { if (!pan.pts.has(e.pointerId)) return; pan.pts.delete(e.pointerId); if (pan.pts.size) { panBase(); return } const c = pan.c; pan.c = null; if (c && pan.moved) { commit(); inspect() } }
+function liveXf(c) { const z = $('#insp .zpct'); if (z) { z.value = Math.round((c.xf.s || 1) * 100); const r = z.parentElement.querySelector('input[type=range]'); if (r) r.value = c.xf.s } }
+$('#view').addEventListener('pointerdown', panStart); $('#view').addEventListener('pointermove', panMove); $('#view').addEventListener('pointerup', panEnd); $('#view').addEventListener('pointercancel', panEnd);
+$('#view').addEventListener('wheel', e => { const c = viewTarget(e.clientX, e.clientY); if (!c) return; e.preventDefault(); if (!S.sel.has(c.id)) ui.select(c); c.xf = c.xf || { x: 0, y: 0, s: 1, r: 0, op: 1, fit: 'contain' };
+  c.xf.s = Math.max(.1, Math.min(5, (c.xf.s == null ? 1 : c.xf.s) * Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0015)))); player.dirty = true; updateXfBox(); liveXf(c); clearTimeout(xfEnd.h); xfEnd.h = setTimeout(() => { commit(); inspect() }, 350) }, { passive: false });
 const xfEnd = () => { if (!xfDrag.on) return; xfDrag.on = false; commit(); };
 $('#xfBox').addEventListener('pointerup', xfEnd); $('#xfBox').addEventListener('pointercancel', xfEnd);
-$('#xfBox').addEventListener('wheel', e => { const c = clip([...S.sel][0]); if (!c || !c.xf) return; e.preventDefault(); c.xf.s = Math.max(.05, Math.min(4, (c.xf.s || 1) * Math.exp(-e.deltaY * .0015))); player.dirty = true; updateXfBox(); clearTimeout(xfEnd.h); xfEnd.h = setTimeout(() => commit(), 300) }, { passive: false });
+false && $('#xfBox').addEventListener('wheel', e => { const c = clip([...S.sel][0]); if (!c || !c.xf) return; e.preventDefault(); c.xf.s = Math.max(.05, Math.min(4, (c.xf.s || 1) * Math.exp(-e.deltaY * .0015))); player.dirty = true; updateXfBox(); clearTimeout(xfEnd.h); xfEnd.h = setTimeout(() => commit(), 300) }, { passive: false });
 onChange(() => { updateXfBox(); placeAddEnd(); renderMiss() });
 setInterval(updateXfBox, 250); window.addEventListener('resize', () => { updateXfBox(); placeAddEnd() });
 $('#autoTr').innerHTML += EFFECTS.filter(e => e.cat === 'transition').map(e => `<option value="${e.id}">${e.ic} ${esc(e.name)}</option>`).join('');
@@ -1043,4 +1076,4 @@ openTab(isPhone() ? '' : 'media'); if (isPhone()) document.body.dataset.tab = ''
 restore().then(() => { $('#boot').remove() });
 setTimeout(() => { try { window.YAAccount && YAAccount.mount($('#ya-slot')) } catch (e) { } }, 600);
 // test hook (used by the automated checks; harmless for people)
-window.EDZ = { putTr, removeFx, removeTr, doDelete, relinkFiles, reconnectAll, newProject, deleteGap, closeGapsAll, renderMiss, missing: () => MISS(), copyQ, saveMedia, exportCheck, autoBeat, beatAudit, snapCuts, makeCaptions, beatSlideshow, loadRef, applyRef, getRef: () => REF, autoCaptions, tapNow, finishTap, tap, S, MEDIA, player, tl, applyFx, applyBeats, applyPreset, applyPopular, applyLayout, reorder, importMany, placeMany, detect, importOne, addText, doSplit, commit, undo, redo, COUNTS, getFx, store, EFFECTS, FXP, ui };
+window.EDZ = { panStart, putTr, removeFx, removeTr, doDelete, relinkFiles, reconnectAll, newProject, deleteGap, closeGapsAll, renderMiss, missing: () => MISS(), copyQ, saveMedia, exportCheck, autoBeat, beatAudit, snapCuts, makeCaptions, beatSlideshow, loadRef, applyRef, getRef: () => REF, autoCaptions, tapNow, finishTap, tap, S, MEDIA, player, tl, applyFx, applyBeats, applyPreset, applyPopular, applyLayout, reorder, importMany, placeMany, detect, importOne, addText, doSplit, commit, undo, redo, COUNTS, getFx, store, EFFECTS, FXP, ui };
