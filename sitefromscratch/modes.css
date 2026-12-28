@@ -66,3 +66,24 @@
 .fwhelp{font-size:12.5px;line-height:17px;color:var(--md-on-surface-variant)}
 .publim{background:var(--md-secondary-container);color:var(--md-on-secondary-container)!important;border-radius:12px;padding:10px 12px;font-size:13.5px}
 @media (max-width:760px){#ws[data-mode=firmware][data-view=code] #fwPane{display:none}}
+/* Homemade Bot builder (Robot panel › 🛠️ Build) */
+.bwrap{padding:8px 10px 14px;display:flex;flex-direction:column;gap:8px}
+.brow{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.brow label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--md-on-surface-variant)}
+.brow input[type=text],.brow select{height:40px;border-radius:10px;border:1px solid var(--md-outline);background:var(--md-surface);color:var(--md-on-surface);padding:0 10px;font:500 14px var(--font);min-width:150px}
+.brow .bchk{flex-direction:row;align-items:center;height:40px;font-size:14px;color:var(--md-on-surface)}
+.brow .btn{height:40px;padding:0 14px}
+.bparts{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.bparts .bpart{background:var(--md-scl);border-radius:14px;padding:8px 10px;font-size:13px;border:1px solid var(--md-outline-variant)}
+.bparts .bpart.on{border-color:var(--md-primary)}
+.bparts .bpart small{display:block;color:var(--md-on-surface-variant);margin-top:4px;font-size:11.5px;line-height:1.35}
+.bparts .bpart:not(.on) .bpins{opacity:.45}
+.bparts .bpins{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.bparts .bpins label{display:flex;gap:4px;align-items:center;font-size:12px;white-space:nowrap}
+.bparts .bpins input{width:52px;height:28px;font-size:13px;border-radius:6px;border:1px solid var(--md-outline-variant);padding:0 6px;background:var(--md-surface);color:var(--md-on-surface)}
+.bchk{cursor:pointer}.bchk input{accent-color:var(--md-primary);width:16px;height:16px}
+.bwarn{color:var(--md-error);font-size:13px}.bwarn:empty{display:none}
+.bnote{font-size:12.5px;line-height:17px;color:var(--md-on-surface-variant);margin:0}
+.btable{border-collapse:collapse;font-size:13px;width:100%;max-width:520px}
+.btable th,.btable td{border-bottom:1px solid var(--md-outline-variant);padding:4px 8px;text-align:left}
+.btable th{color:var(--md-on-surface-variant);font-weight:500}

@@ -9,6 +9,7 @@ import { store, uid, diffLines, changedFiles } from "./store.js";
 import { MODES, MODE, modeOf, isRobotMode, modeStarter, modeMain, GAME_TEMPLATES, ROBOT_API } from "./modes.js";
 import { createRobotMode } from "./robot-mode.js";
 import { createBoardMode } from "./board-mode.js";
+import { createBotMode } from "./bot-mode.js";
 
 const { EditorState, Compartment } = CM.state, { EditorView, keymap } = CM.view;
 const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
@@ -35,7 +36,7 @@ const isDark = () => document.documentElement.dataset.theme === "dark";
 const isWeb = () => BY_ID[P.lang] && BY_ID[P.lang].kind === "web";
 const curMode = () => P ? modeOf(P) : "web", isRobo = () => P && isRobotMode(curMode());
 // the modes you can pick now (more come as they are finished)
-const READY = new Set(["web", "program", "robot", "game", "firmware"]);
+const READY = new Set(["web", "program", "robot", "bot", "game", "firmware"]);
 
 /* ================= editor ================= */
 function cmLang(path) {
@@ -252,6 +253,7 @@ async function openProject(p) {
 }
 function mainFile() {
   const L = BY_ID[P.lang];
+  if (isRobo() && P.files[P.main]) return P.main;   // robot code, never the firmware in firmware/
   if (L.kind === "fw") return P.files[P.main] ? P.main : Object.keys(P.files).find(p => extOf(p) === extOf(L.main)) || Object.keys(P.files)[0];
   if (L.kind === "run") {
     const e = curPath && EXT[extOf(curPath)];
@@ -728,7 +730,9 @@ function githubDialog() {
 /* ================= Robot mode (robot-mode.js) ================= */
 const board = createBoardMode({ $, el, esc, toast, line, status: t => { $("#cStatus").textContent = t }, askAI: addAskAI, project: () => P, save: () => scheduleSave(), download, slug, runner, BY_ID,
   setRunning: on => { running = on; $("#runBtn").disabled = on && P.lang === "arduino"; $("#stopBtn").hidden = !on; drawRunLabels() }, stopRunner: () => runner.stop(BY_ID.cpp) });
-const robo = createRobotMode({ $, el, esc, toast, line, status: t => { $("#cStatus").textContent = t }, askAI: addAskAI, project: () => P, save: () => scheduleSave(), dialog, download, switchMode: m => switchMode(m) });
+const robo = createRobotMode({ botProfile: () => bot.profile(), drawBuilder: () => bot.draw(), $, el, esc, toast, line, status: t => { $("#cStatus").textContent = t }, askAI: addAskAI, project: () => P, save: () => scheduleSave(), dialog, download, switchMode: m => switchMode(m) });
+
+const bot = createBotMode({ $, esc, toast, project: () => P, save: () => scheduleSave(), download, robo, board, redrawRobot: () => robo.draw(), forgetState: p => states.delete(p), openFile: p => openFile(p) });
 
 /* ================= AI hooks (ai-helper.js reads these) ================= */
 window.sfsApp = {

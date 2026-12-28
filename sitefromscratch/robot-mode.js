@@ -25,7 +25,7 @@ export function createRobotMode(app) {
   }
   function connOptions(p) {
     const c = ["sim"].concat((p && p.conn || []).filter(x => x !== "sim"));
-    if (c.includes("serial") && p && !["quarky", "microbit", "pico"].includes(p.id)) c.push("btc");   // HC-05 / HC-06 show up as serial ports
+    if (c.includes("serial") && p && !["quarky", "microbit", "pico"].includes(p.id) && !(p.builder && p.builder.board === "pico")) c.push("btc");   // HC-05 / HC-06 show up as serial ports
     return c;
   }
   const conn = () => { const P = app.project(), o = connOptions(profile()); return o.includes(P.conn) ? P.conn : "sim" };
@@ -347,7 +347,7 @@ export function createRobotMode(app) {
   }
   const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
   function showTab(t) { $$("#rbTabs button").forEach(b => b.classList.toggle("on", b.dataset.t === t)); $("#rbControl").hidden = t !== "control"; $("#rbBuild").hidden = t !== "build"; if (t === "build" && app.drawBuilder) app.drawBuilder(); if (t === "control") draw() }
-  async function onProject() { mount(); const P = app.project(); if (running) stop(); if (!(P.mode === "robot" || P.mode === "bot")) { await disconnect(); return } $("#rbTabs").hidden = P.mode !== "bot"; showTab("control"); simReset() }
+  async function onProject() { mount(); const P = app.project(); if (running) stop(); if (!(P.mode === "robot" || P.mode === "bot")) { await disconnect(); return } $("#rbTabs").hidden = P.mode !== "bot"; showTab(P.mode === "bot" && !Object.keys(P.files).some(f => f.startsWith("firmware/")) ? "build" : "control"); simReset() }
 
   return { run, stop, test, draw, mount, onProject, isRunning: () => running, connection: () => hw ? { kind: hw.kind, label: hw.label } : null, profile, conn, showTab, disconnect, prepJS, prepPy, sim };
 }
