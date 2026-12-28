@@ -275,6 +275,12 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
   const MB_UART = "e95d93af-251d-470a-a062-fa1922dfa9a8", MB_TX = "e95d9775-251d-470a-a062-fa1922dfa9a8", MB_RX = "e95d23c4-251d-470a-a062-fa1922dfa9a8";
   const MB_SERVICES = ["e95dd91d-251d-470a-a062-fa1922dfa9a8", "e95d0753-251d-470a-a062-fa1922dfa9a8", "e95d9882-251d-470a-a062-fa1922dfa9a8", "e95d127b-251d-470a-a062-fa1922dfa9a8", "e95d6100-251d-470a-a062-fa1922dfa9a8", "0000180a-0000-1000-8000-00805f9b34fb"];
   const withTimeout = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(what || "it took too long")), ms))]);
+  // bytes that aren't text (a robot speaking a binary protocol) never fill the log; "Show TX/RX bytes" in the log shows them as hex
+  const isText = t => { let bad = 0; for (const ch of t) { const c = ch.charCodeAt(0); if (c < 32 || c === 0xfffd || (c > 126 && c < 160)) bad++ } return bad <= t.length * 0.1 };
+  const hex = a => Array.from(a, b => (typeof b === "string" ? b.charCodeAt(0) : b).toString(16).padStart(2, "0")).join(" ");
+  let rawDebug = L.getItem("yrs-rawlog") === "1";
+  function rawLog(data, tx) { if (rawDebug) log((tx ? "TX → " : "RX ← ") + hex(typeof data === "string" ? [...data] : data)) }
+  if ($("#rawChk")) { $("#rawChk").checked = rawDebug; $("#rawChk").onchange = e => { rawDebug = e.target.checked; L.setItem("yrs-rawlog", rawDebug ? "1" : "0") } }
   // one text line in, one reply line out: shared by USB and Bluetooth
   function lineLink(write) {
     const waiting = []; let buf = "", dead = false;
@@ -283,7 +289,7 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
         buf += text; let i;
         while ((i = buf.search(/[\r\n]/)) >= 0) {
           const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (!line) continue;
-          if (/^(OK|D |ERR|R |CAPS)/.test(line) && waiting.length) waiting.shift().res(line); else log("robot: " + line);
+          if (/^(OK|D |ERR|R |CAPS)/.test(line) && waiting.length) waiting.shift().res(line); else if (isText(line)) log("robot: " + line); else rawLog(line);
         }
       },
       send(line, timeout) {
@@ -317,11 +323,22 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
     let buf = [], waiters = [], dead = false;
     const link = {
       quarky: true, speed: 100,
-      feed(bytes) { for (const b of bytes) { buf.push(b); const n = buf.length; if (n >= 2 && buf[n - 2] === 13 && buf[n - 1] === 10) { const pkt = buf; buf = []; const w = waiters.shift(); if (w) w(pkt) } } if (buf.length > 512) buf = [] },
+      packets: 0,
+      // replies are FF 55 … 0D 0A; anything before FF 55 is skipped so the stream re-syncs by itself
+      feed(bytes) {
+        rawLog(bytes);
+        for (const b of bytes) {
+          buf.push(b);
+          if (buf.length === 1 && b !== 255) { buf = []; continue }
+          if (buf.length === 2 && b !== 85) { buf = b === 255 ? [255] : []; continue }
+          const n = buf.length; if (n >= 4 && buf[n - 2] === 13 && buf[n - 1] === 10) { const pkt = buf; buf = []; link.packets++; const w = waiters.shift(); if (w) w(pkt) }
+          if (buf.length > 512) buf = [];
+        }
+      },
       async write(action, device, data, waitMs) {
         if (dead) throw new Error("the robot is disconnected");
         const p = action === 1 ? new Promise(res => { const t = setTimeout(() => { const i = waiters.indexOf(f); if (i >= 0) waiters.splice(i, 1); res(null) }, waitMs || 4000); const f = pk => { clearTimeout(t); res(pk) }; waiters.push(f) }) : null;
-        await writeBytes(qPacket(action, device, data));
+        const pk = qPacket(action, device, data); rawLog(pk, true); await writeBytes(pk);
         return p ? await p : null;
       },
       kill() { dead = true; waiters.splice(0).forEach(w => w(null)) },
@@ -370,7 +387,7 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
     if (!port) {
       if (auto) return null;
       try { port = await navigator.serial.requestPort() }   // no filters: every serial port shows up
-      catch (e) { if (e.name === "NotFoundError") { showHelp("nodevice"); return "cancel" } if (e.name === "SecurityError") { log("The browser blocked USB here. Allow “Serial ports” for this site in the address bar's site settings.", "e"); return null } throw e }
+      catch (e) { if (e.name === "NotFoundError") { log("No USB robot found. Quarky or another Bluetooth robot? Switch to 🔵 Bluetooth and press Connect (no cable needed).", "e"); showHelp("nodevice"); return "cancel" } if (e.name === "SecurityError") { log("The browser blocked USB here. Allow “Serial ports” for this site in the address bar's site settings.", "e"); return null } throw e }
     }
     const info = portInfo(port); L.setItem("yrs-port", JSON.stringify(info));
     try { await withTimeout(port.open({ baudRate: 115200 }), 8000, "the port didn't open") }
@@ -387,14 +404,21 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
       catch (e) { if (!closed) lost("USB disconnected") }
     })();
     const close = async () => { closed = true; link.kill(); try { await reader.cancel() } catch (e) { } try { reader.releaseLock() } catch (e) { } try { writer.releaseLock() } catch (e) { } try { await port.close() } catch (e) { } };
+    // listen first: a Quarky (stock PictoBlox firmware) talks in binary FF 55 … packets, a Yathin Robot board in text lines
+    const early = []; rawTap = bytes => { for (const b of bytes) if (early.length < 4096) early.push(b) };
     await sleepRaw(1600);   // most Arduinos restart when the port opens
-    let hello = ""; try { hello = await link.send("PING", 2500) } catch (e) { }
+    const ff55 = a => { for (let i = 0; i + 1 < a.length; i++) if (a[i] === 255 && a[i + 1] === 85) return true; return false };
     const board = BOARDS[info.v] || "USB robot";
-    if (!hello) {   // maybe a Quarky with the stock PictoBlox firmware: ask it for a pin reading (harmless) in its own packets
-      let got = false; const q = quarkyLink(b => writer.write(b));
-      rawTap = bytes => { q.feed(bytes); if (bytes.includes(0x0d)) got = true };
+    const asQuarky = q => { rawTap = b => q.feed(b); if (window.yrsSetProfile) window.yrsSetProfile("quarky"); log("🤖 Quarky connected over USB (stock PictoBlox firmware): Run drives the real robot.", "s"); return { kind: "quarky", port, link: q, label: "Quarky connected (USB)", send: (l, t) => q.send(l, t), close: async () => { q.kill(); await close() } } };
+    if (ff55(early)) { const q = quarkyLink(b => writer.write(b)); return asQuarky(q) }
+    const pre = early.splice(0); rawTap = null;
+    if (pre.length && isText(new TextDecoder().decode(new Uint8Array(pre)))) link.feed(new TextDecoder().decode(new Uint8Array(pre)) + "\n");
+    let hello = ""; try { hello = await link.send("PING", 2500) } catch (e) { }
+    if (!hello) {   // maybe a quiet Quarky: ask it for a pin reading (harmless) in its own packets
+      let got = false; const q = quarkyLink(b => writer.write(b)); const seen = [];
+      rawTap = bytes => { for (const b of bytes) seen.push(b); q.feed(bytes); if (ff55(seen)) got = true };
       try { await q.write(1, 30, [15, 0], 1500) } catch (e) { }
-      if (got) { rawTap = b => q.feed(b); if (window.yrsSetProfile) window.yrsSetProfile("quarky"); log("🤖 Quarky found on USB (stock PictoBlox firmware).", "s"); return { kind: "quarky", port, link: q, label: "Quarky connected (USB)", send: (l, t) => q.send(l, t), close: async () => { q.kill(); await close() } } }
+      if (got) return asQuarky(q);
       rawTap = null;
     }
     return { kind: "serial", port, link, label: hello ? board + " connected" : board + " (no reply yet)", send: (l, t) => link.send(l, t), close };
@@ -673,6 +697,20 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
   withYAI();
   let deferred = null; addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; $("#installBtn").style.display = "" });
   $("#installBtn").onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $("#installBtn").style.display = "none" };
-  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) navigator.serviceWorker.register("sw.js").catch(() => { });
+  /* updates: the service worker always checks the network; when a newer version takes over, offer a Reload */
+  const BUILD = "rs-2026-12-28-5"; window.yrsBuild = BUILD;
+  function newVersionBar() {
+    if ($("#yrsUpd")) return;
+    const d = document.createElement("div"); d.id = "yrsUpd"; d.setAttribute("role", "status");
+    d.style.cssText = "position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:50;background:var(--md-inverse-surface);color:var(--md-inverse-on-surface);border-radius:8px;padding:6px 6px 6px 16px;display:flex;gap:12px;align-items:center;box-shadow:var(--e3);font-size:14px";
+    d.innerHTML = '<span>New version of Robot Studio</span><button style="border:0;background:none;color:#d0bcff;font-weight:500;height:36px;padding:0 12px;border-radius:999px;cursor:pointer">Reload</button>';
+    d.querySelector("button").onclick = () => location.reload(); document.body.append(d);
+  }
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+    navigator.serviceWorker.addEventListener("message", e => { const m = e.data || {}; if ((m.type === "yrs-updated" || m.type === "yrs-version") && m.version && m.version !== BUILD) newVersionBar() });
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(r => { r.update().catch(() => { }); setInterval(() => r.update().catch(() => { }), 30 * 60 * 1000) }).catch(() => { });
+    // the page itself may be older than the site: compare with the live index.html
+    fetch("index.html", { cache: "no-store" }).then(r => r.text()).then(t => { const m = t.match(/studio\.js\?v=([\w.-]+)/); const mine = [...document.scripts].map(x => x.src).find(x => /studio\.js\?v=/.test(x)); if (m && mine && !mine.endsWith("v=" + m[1])) newVersionBar() }).catch(() => { });
+  }
   log("👋 Hi! Press ▶ Run to try the program in the simulator.");
 })();

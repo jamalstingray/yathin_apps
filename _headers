@@ -63,3 +63,8 @@
   X-Robots-Tag: noindex, nofollow, noarchive, nosnippet
   Cache-Control: no-store
   Referrer-Policy: no-referrer
+
+# Robot Studio: always revalidate so a new version shows up right away (2026-12-28)
+/yathinai/robot/studio/*
+  ! Cache-Control
+  Cache-Control: no-cache
