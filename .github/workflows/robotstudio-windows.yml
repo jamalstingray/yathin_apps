@@ -1,0 +1,210 @@
+name: Robot Studio for Windows
+
+# Builds RobotStudio.exe (robotstudio-windows/): one small file that opens https://yathinlooops.pages.dev/yathinai/robot/studio/
+# as its own app window in Microsoft Edge (or Chrome), so USB (Web Serial) and Bluetooth (Web Bluetooth) robots work.
+# Tests it on a Windows runner (first run from a "downloaded" copy, shortcuts, page load, USB and Bluetooth APIs and
+# their device pickers in Edge and Chrome, and what the WebView2 engine would give for comparison), then puts it on
+# the release tag robotstudio-windows. That release is never marked Latest (Yathin OS and others rely on their own).
+# Pages: https://yathinlooops.pages.dev/yathinai/robot/studio/ and https://yathinlooops.pages.dev/yathinai/robot/
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Upload RobotStudio.exe to the release (off = test run only)"
+        type: boolean
+        default: true
+  push:
+    branches: [main]
+    paths: ["robotstudio-windows/**", ".github/workflows/robotstudio-windows.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: robotstudio-windows
+  cancel-in-progress: false
+
+jobs:
+  app:
+    name: Build, test on Windows and publish RobotStudio.exe
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TAG: robotstudio-windows
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: robotstudio-windows
+
+      - name: Build RobotStudio.exe
+        run: |
+          $b = 1000 + [int]$env:GITHUB_RUN_NUMBER
+          "BUILD=$b" >> $env:GITHUB_ENV
+          (Get-Content robotstudio-windows/src/BuildInfo.cs -Raw) -replace 'Build = \d+;', "Build = $b;" | Set-Content -NoNewline robotstudio-windows/src/BuildInfo.cs
+          dotnet build robotstudio-windows/src/RobotStudio.csproj -c Release -o out "-p:Version=1.0.$b" | Out-Host
+          if ($LASTEXITCODE) { throw "build failed" }
+          New-Item -ItemType Directory -Force dist, shots | Out-Null
+          Copy-Item out/RobotStudio.exe dist/
+          $h = (Get-FileHash dist/RobotStudio.exe -Algorithm SHA256).Hash.ToLower()
+          $size = (Get-Item dist/RobotStudio.exe).Length
+          "$h  RobotStudio.exe" | Set-Content -NoNewline -Encoding ascii dist/RobotStudio.exe.sha256
+          "build=$b`nsha256=$h`nsize=$size`n" | Set-Content -NoNewline -Encoding ascii dist/RobotStudio.version.txt
+          "SHA=$h" >> $env:GITHUB_ENV
+          "SIZE=$size" >> $env:GITHUB_ENV
+          Get-ChildItem dist | Format-Table Name, Length
+          (Get-Item dist/RobotStudio.exe).VersionInfo | Format-List FileDescription, ProductName, CompanyName, FileVersion
+
+      - name: What this runner looks like
+        run: |
+          Get-CimInstance Win32_OperatingSystem | Format-List Caption, Version
+          foreach ($p in "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Google\Chrome\Application\chrome.exe") {
+            if (Test-Path $p) { "$p  $((Get-Item $p).VersionInfo.ProductVersion)" } else { "$p (missing)" }
+          }
+          "Bluetooth radios:"; Get-PnpDevice -Class Bluetooth -ErrorAction SilentlyContinue | Format-Table Status, FriendlyName
+          "Serial ports:"; [System.IO.Ports.SerialPort]::GetPortNames()
+
+      - name: "Test 1: first run from a downloaded copy (copies itself, shortcuts, opens Robot Studio in Edge)"
+        run: |
+          $ErrorActionPreference = 'Stop'
+          . robotstudio-windows/ci/helpers.ps1
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\Downloads" | Out-Null
+          $dl = "$env:RUNNER_TEMP\Downloads\RobotStudio.exe"
+          Copy-Item dist/RobotStudio.exe $dl
+          Set-Content -Path $dl -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3`r`nHostUrl=https://github.com/"
+          $d = "$env:LOCALAPPDATA\RobotStudio"
+          if (Test-Path $d) { Remove-Item -Recurse -Force $d }
+          $psi = New-Object System.Diagnostics.ProcessStartInfo $dl, "--debug-port 9333"; $psi.UseShellExecute = $false
+          $p = [System.Diagnostics.Process]::Start($psi)
+          if (-not $p.WaitForExit(30000)) { throw "launcher didn't finish" }
+          $exe = "$d\RobotStudio.exe"
+          for ($i = 0; $i -lt 30 -and -not (Select-String -Path "$d\app.log" -Pattern 'browser started' -Quiet -ErrorAction SilentlyContinue); $i++) { Start-Sleep 1 }
+          Get-Content "$d\app.log"
+          if (-not (Test-Path $exe)) { throw "not copied to $exe" }
+          if (Get-Item $exe -Stream Zone.Identifier -ErrorAction SilentlyContinue) { throw "installed copy still marked as downloaded" }
+          if (-not (Select-String -Path "$d\app.log" -Pattern 'browser: .*msedge\.exe' -Quiet)) { throw "didn't pick Edge" }
+          foreach ($l in @("$([Environment]::GetFolderPath('Desktop'))\Robot Studio.lnk", "$([Environment]::GetFolderPath('Programs'))\Robot Studio.lnk")) {
+            if (-not (Test-Path $l)) { throw "shortcut missing: $l" }
+            $s = (New-Object -ComObject WScript.Shell).CreateShortcut($l); "$l -> $($s.TargetPath)"
+            if ($s.TargetPath -ne $exe) { throw "shortcut points at $($s.TargetPath)" }
+          }
+          $probe = pwsh robotstudio-windows/ci/cdp.ps1 -Port 9333 -JsFile robotstudio-windows/ci/probe.js -WaitSec 90
+          "probe: $probe"
+          $j = $probe | ConvertFrom-Json
+          if ($j.title -notmatch 'Robot Studio') { throw "page title is '$($j.title)'" }
+          Start-Sleep 6
+          $w = $null; for ($i = 0; $i -lt 20 -and -not $w; $i++) { $w = Find-StudioWindow msedge; if (-not $w) { Start-Sleep 1 } }
+          if ($w) { "window title: '$($w.MainWindowTitle)'"; [W]::SetForegroundWindow($w.MainWindowHandle) | Out-Null; Start-Sleep 1 } else { Write-Host "::warning::no Edge window titled Robot Studio found" }
+          Save-Screen "$PWD\shots\edge-window.png"
+          "OK: Test 1"
+
+      - name: "Test 2: USB (Web Serial) and Bluetooth in the Edge app window, device pickers included"
+        run: |
+          $ErrorActionPreference = 'Stop'
+          . robotstudio-windows/ci/helpers.ps1
+          $cdp = "robotstudio-windows/ci/cdp.ps1"
+          $j = (pwsh $cdp -Port 9333 -JsFile robotstudio-windows/ci/probe.js) | ConvertFrom-Json
+          $j | Format-List
+          if (-not $j.serial) { throw "navigator.serial (USB) missing in the Edge app window" }
+          if (-not $j.bluetooth) { throw "navigator.bluetooth missing in the Edge app window" }
+          $w = Find-StudioWindow msedge; if ($w) { [W]::SetForegroundWindow($w.MainWindowHandle) | Out-Null; Start-Sleep 1 }
+          # a click-like request for a USB port: Edge shows its port picker; the runner has no robot, so we press Esc
+          pwsh $cdp -Port 9333 -JsFile robotstudio-windows/ci/ask-serial.js -Gesture -NoAwait
+          Start-Sleep 4; Save-Screen "$PWD\shots\edge-usb-picker.png"
+          $s1 = pwsh $cdp -Port 9333 -Js "window.__serial"
+          "USB picker state while open: $s1"
+          [System.Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep 2
+          $s2 = pwsh $cdp -Port 9333 -Js "window.__serial"
+          "USB picker answer after Esc: $s2"
+          pwsh $cdp -Port 9333 -JsFile robotstudio-windows/ci/ask-bt.js -Gesture -NoAwait
+          Start-Sleep 4; Save-Screen "$PWD\shots\edge-bluetooth-picker.png"
+          $b1 = pwsh $cdp -Port 9333 -Js "window.__bt"
+          [System.Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep 2
+          $b2 = pwsh $cdp -Port 9333 -Js "window.__bt"
+          "Bluetooth: while asking '$b1', after Esc '$b2'"
+          "EDGE_USB=api yes; picker: $s1 -> $s2" >> $env:GITHUB_ENV
+          "EDGE_BT=api yes; available=$($j.bluetoothAvailable); picker: $b1 -> $b2" >> $env:GITHUB_ENV
+          if ($s1 -ne 'waiting' -and $s2 -notmatch 'NotFoundError|picked') { throw "USB picker didn't behave like a picker: $s1 / $s2" }
+          Stop-StudioBrowser msedge 'RobotStudio\browser'
+          "OK: Test 2"
+
+      - name: "Test 3: same in Chrome (--browser chrome)"
+        continue-on-error: true
+        run: |
+          $ErrorActionPreference = 'Stop'
+          . robotstudio-windows/ci/helpers.ps1
+          $cdp = "robotstudio-windows/ci/cdp.ps1"
+          $dd = "$env:RUNNER_TEMP\rs-chrome"
+          $psi = New-Object System.Diagnostics.ProcessStartInfo "$env:LOCALAPPDATA\RobotStudio\RobotStudio.exe", "--no-install --no-shortcuts --browser chrome --data-dir `"$dd`" --debug-port 9334"; $psi.UseShellExecute = $false
+          $p = [System.Diagnostics.Process]::Start($psi)
+          $p.WaitForExit(30000) | Out-Null; Start-Sleep 3
+          Get-Content "$dd\app.log"
+          $j = (pwsh $cdp -Port 9334 -JsFile robotstudio-windows/ci/probe.js -WaitSec 90) | ConvertFrom-Json
+          $j | Format-List
+          $w = Find-StudioWindow chrome; if ($w) { [W]::SetForegroundWindow($w.MainWindowHandle) | Out-Null; Start-Sleep 1 }
+          pwsh $cdp -Port 9334 -JsFile robotstudio-windows/ci/ask-serial.js -Gesture -NoAwait
+          Start-Sleep 4; Save-Screen "$PWD\shots\chrome-usb-picker.png"
+          $s1 = pwsh $cdp -Port 9334 -Js "window.__serial"
+          [System.Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep 2
+          $s2 = pwsh $cdp -Port 9334 -Js "window.__serial"
+          "CHROME=serial=$($j.serial) bluetooth=$($j.bluetooth) btAvailable=$($j.bluetoothAvailable); USB picker: $s1 -> $s2" >> $env:GITHUB_ENV
+          Stop-StudioBrowser chrome 'rs-chrome'
+          if (-not ($j.serial -and $j.bluetooth)) { throw "APIs missing in Chrome" }
+          "OK: Test 3"
+
+      - name: "Test 4 (for comparison): the WebView2 engine, using the live YathinAI.exe pointed at Robot Studio"
+        continue-on-error: true
+        run: |
+          $dd = "$env:RUNNER_TEMP\wv2cmp"
+          Invoke-WebRequest -UseBasicParsing https://github.com/yathinapps/yathin_apps/releases/download/yathinai-windows/YathinAI.exe -OutFile "$env:RUNNER_TEMP\YathinAI.exe"
+          $js = "JSON.stringify({serial:'serial' in navigator,bluetooth:'bluetooth' in navigator,usb:'usb' in navigator})"
+          $psi = New-Object System.Diagnostics.ProcessStartInfo "$env:RUNNER_TEMP\YathinAI.exe", "--no-install --no-shortcuts --no-update --data-dir `"$dd`" --url https://yathinlooops.pages.dev/yathinai/robot/studio/ --exit-after 30 --eval `"$js`""
+          $psi.UseShellExecute = $false
+          $p = [System.Diagnostics.Process]::Start($psi); $p.WaitForExit(90000) | Out-Null
+          $l = (Get-Content "$dd\app.log" | Select-String 'eval: ' | Select-Object -Last 1).Line
+          "WebView2: $l"
+          "WV2=$l" >> $env:GITHUB_ENV
+
+      - name: Collect logs
+        if: always()
+        run: |
+          New-Item -ItemType Directory -Force shots | Out-Null
+          Copy-Item "$env:LOCALAPPDATA\RobotStudio\app.log" shots/ -ErrorAction SilentlyContinue
+          Copy-Item "$env:RUNNER_TEMP\rs-chrome\app.log" shots/chrome-app.log -ErrorAction SilentlyContinue
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: robotstudio-windows-test
+          path: |
+            shots/
+            dist/
+
+      - name: Upload RobotStudio.exe to the release (never marked Latest)
+        if: github.event_name != 'workflow_dispatch' || github.event.inputs.publish != 'false'
+        run: |
+          gh release view $env:TAG -R $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE) {
+            gh release create $env:TAG -R $env:GITHUB_REPOSITORY --title "Robot Studio for Windows" --latest=false --target $env:GITHUB_SHA --notes "Robot Studio for Windows, made by Yathin Pedamallu (a 10-year-old). Open RobotStudio.exe, click More info, then Run anyway. It opens Robot Studio as its own app window in Microsoft Edge (or Chrome), so USB and Bluetooth robots work."
+            if ($LASTEXITCODE) { exit 1 }
+          }
+          gh release upload $env:TAG dist/RobotStudio.exe dist/RobotStudio.exe.sha256 dist/RobotStudio.version.txt --clobber -R $env:GITHUB_REPOSITORY
+          if ($LASTEXITCODE) { exit 1 }
+          $url = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:TAG/RobotStudio.exe"
+          Start-Sleep 5
+          Invoke-WebRequest -UseBasicParsing $url -OutFile check.exe
+          if ((Get-FileHash check.exe -Algorithm SHA256).Hash.ToLower() -ne $env:SHA) { throw "downloaded exe differs from the built one" }
+          @(
+            "### Robot Studio for Windows (build $env:BUILD)",
+            "- EXE: $url ($env:SIZE bytes)",
+            "- SHA-256: ``$env:SHA``",
+            "- Edge USB: $env:EDGE_USB",
+            "- Edge Bluetooth: $env:EDGE_BT",
+            "- Chrome: $env:CHROME",
+            "- WebView2 (comparison): $env:WV2"
+          ) | Add-Content $env:GITHUB_STEP_SUMMARY
