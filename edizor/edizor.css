@@ -126,7 +126,7 @@ h3{font-size:14px;margin:4px 0 10px}h4{font-size:12.5px;margin:14px 0 6px;color:
 .sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:2px;border:1px solid rgba(255,255,255,.4)}.capw{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.capw button{min-height:24px;padding:2px 7px;font-size:11.5px;border-radius:8px}.capw button.on{color:#000;font-weight:700}
 @media (max-width:760px){#frame{display:none}}
 #frame{flex:0 0 auto;width:auto;max-width:150px}.addend.mini{min-height:22px;padding:1px 10px;font-size:11.5px}
-@media (max-width:760px){.bar .brand span{display:none}#theme{display:none}#exportBtn{padding:6px 10px;white-space:nowrap}#ya-slot{min-width:0;overflow:hidden;flex:0 1 auto}}
+@media (max-width:760px){.bar .brand span{display:none}#theme{display:none}#exportBtn{padding:6px 10px;white-space:nowrap}#ya-slot{min-width:0;flex:0 0 auto}}
 
 /* v3: reconnect banner, gaps */
 .missbar{position:relative;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;background:var(--bg2);color:var(--txt);border:1px solid #f59e0b;border-radius:12px;margin:10px 10px 0;padding:6px 36px 6px 12px}
@@ -136,3 +136,9 @@ h3{font-size:14px;margin:4px 0 10px}h4{font-size:12.5px;margin:14px 0 6px;color:
 @media (max-width:760px){.missbar{margin:6px 6px 0;padding:5px 32px 5px 8px}.missbar small{font-size:11px}.missbar .mb button{min-height:28px;padding:2px 8px;font-size:12px}}
 .tcard{position:relative;overflow:hidden}.tcard canvas.fxprev{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}.tcard.prev>span{visibility:hidden}
 .stage>.missbar{grid-row:1}.stage>.view{grid-row:2}.stage>.transport{grid-row:3}
+.stage{grid-template-columns:minmax(0,1fr)}.stage>.missbar{min-width:0}
+/* overlay sweep 2026-12-28: toasts sit low over the empty part of the timeline (never over the preview or play controls); phone header keeps Sign in readable; timeline bar scrolls instead of cutting buttons off */
+#toast{bottom:16px}
+.tlbar{overflow-x:auto;scrollbar-width:none}.tlbar::-webkit-scrollbar{display:none}.tlbar>*{flex-shrink:0}
+@media (max-width:760px){#toast{bottom:68px}#aspect{max-width:82px;flex:0 1 auto}#ya-slot{flex:0 0 auto;overflow:visible}.tlbar #zoom{width:70px}}
+@media (max-width:760px){#redo{display:none}#aspect{max-width:66px}.bar{gap:5px}}
