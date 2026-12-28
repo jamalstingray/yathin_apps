@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Site from Scratch – Free code editor for websites and 29 languages</title>
+<link rel="canonical" href="https://yathinlooops.pages.dev/sitefromscratch/">
+<meta name="description" content="Site from Scratch is a free code editor in your browser. Write websites with HTML, CSS and JavaScript (plus React, Vue, Svelte, TypeScript, Sass) and programs in Python, C, C++, Java, Go, Ruby, PHP, Lua, R, SQL and more. You write the code; Yathin AI or Gemini can help.">
+<meta property="og:title" content="Site from Scratch – Free code editor in your browser">
+<meta property="og:description" content="Write websites and programs from scratch, right in the browser: live preview, console, 29 languages, save versions, publish a link. Made by Yathin Pedamallu.">
+<meta property="og:image" content="https://yathinlooops.pages.dev/sitefromscratch/icon-512.png">
+<meta name="theme-color" content="#f3edf7">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-192.png" sizes="192x192"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="app.css?v=1">
+<link rel="stylesheet" href="ai-helper.css?v=1">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Site from Scratch","description":"Free in-browser code editor for websites and programs in many languages, with live preview, console, versions and publishing.","url":"https://yathinlooops.pages.dev/sitefromscratch/","applicationCategory":"DeveloperApplication","operatingSystem":"Web browser","image":"https://yathinlooops.pages.dev/sitefromscratch/icon-512.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"Yathin Pedamallu"},"publisher":{"@type":"Organization","name":"Yathin Looops","url":"https://yathinlooops.pages.dev/"}}</script>
+<script>try{var t=localStorage.getItem("sfs-theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.dataset.theme="dark"}catch(e){}</script>
+<script src="/looops-feedback.js" data-app="Site from Scratch" async></script>
+</head>
+<body>
+<header id="bar">
+  <a class="brand rp" href="/" title="Yathin Looops"><img src="icon.svg" alt="" width="36" height="36"><span class="t hide-s">Site from Scratch</span></a>
+  <button class="b txt rp show-s-flex" id="sitesBtn" type="button" title="My Sites"><span class="i" aria-hidden="true">🗂️</span><span class="hide-m">My Sites</span></button>
+  <div class="proj">
+    <img id="projLogo" class="lg" src="logos/html5.svg" alt="">
+    <input id="projName" aria-label="Project name" maxlength="60" spellcheck="false" value="">
+    <span id="saved" class="saved" role="status" aria-live="polite"></span>
+  </div>
+  <span class="sp"></span>
+  <button class="fab go rp" id="runBtn" type="button" title="Run (Ctrl+Enter)"><span class="i" aria-hidden="true">▶</span><span>Run</span></button>
+  <button class="fab st rp" id="stopBtn" type="button" hidden><span class="i" aria-hidden="true">■</span><span>Stop</span></button>
+  <button class="b tonal rp hide-s" id="verBtn" type="button" title="Save a version (like a commit)"><span class="i" aria-hidden="true">💾</span><span class="hide-m">Save version</span></button>
+  <button class="b tonal rp" id="aiBtn" type="button"><span class="i" aria-hidden="true">✨</span><span class="hide-m">Ask AI</span></button>
+  <div class="menuwrap">
+    <button class="b tonal rp" id="shareBtn" type="button" aria-haspopup="menu" aria-expanded="false"><span class="i" aria-hidden="true">🌐</span><span class="hide-m">Publish</span><span class="car hide-s" aria-hidden="true">▾</span></button>
+    <div class="menu" id="shareMenu" role="menu">
+      <button role="menuitem" data-act="publish"><span>🌐</span><b>Publish a link</b><small>Anyone with the link can open your site</small></button>
+      <button role="menuitem" data-act="github"><span>🐙</span><b>Save to GitHub</b><small>A repo + GitHub Pages, step by step</small></button>
+      <button role="menuitem" data-act="zip"><span>📦</span><b>Download .zip</b><small>All your files</small></button>
+      <button role="menuitem" data-act="onefile"><span>📄</span><b>Download website</b><small>One HTML file that works anywhere</small></button>
+      <button role="menuitem" data-act="import"><span>📥</span><b>Import .zip</b><small>Open a project from a zip file</small></button>
+      <button role="menuitem" data-act="version" class="show-s"><span>💾</span><b>Save version</b><small>Like a commit</small></button>
+      <button role="menuitem" data-act="theme" class="show-s"><span>🌗</span><b>Dark / light</b><small>Switch the colors</small></button>
+      <button role="menuitem" data-act="history"><span>🕘</span><b>Version history</b><small>See, compare and restore versions</small></button>
+    </div>
+  </div>
+  <button class="b icon rp hide-s hide-rail" id="themeBtn" type="button" title="Dark / light" aria-label="Switch dark or light theme">🌗</button>
+  <span class="fbslot" data-looops-fb-slot></span>
+</header>
+
+<div id="body">
+<nav id="rail" aria-label="Navigation">
+  <button class="rd on rp" type="button" data-r="code" aria-current="page"><span class="ri" aria-hidden="true">⌨️</span><span class="rl">Code</span></button>
+  <button class="rd rp" type="button" data-r="sites"><span class="ri" aria-hidden="true">🗂️</span><span class="rl">My Sites</span></button>
+  <button class="rd rp" type="button" data-r="new"><span class="ri" aria-hidden="true">✚</span><span class="rl">New</span></button>
+  <button class="rd rp" type="button" data-r="history"><span class="ri" aria-hidden="true">🕘</span><span class="rl">Versions</span></button>
+  <button class="rd rp" type="button" data-r="publish"><span class="ri" aria-hidden="true">🌐</span><span class="rl">Publish</span></button>
+  <button class="rd rp" type="button" data-r="github"><span class="ri" aria-hidden="true">🐙</span><span class="rl">GitHub</span></button>
+  <span class="sp"></span>
+  <button class="rd rp" type="button" data-r="theme"><span class="ri" aria-hidden="true">🌗</span><span class="rl">Theme</span></button>
+</nav>
+<main id="ws" data-view="code">
+  <aside id="files" aria-label="Files">
+    <div class="fh"><b>Files</b><span class="sp"></span>
+      <button class="ib rp" id="newFile" type="button" title="New file" aria-label="New file">📄</button>
+      <button class="ib rp" id="newFolder" type="button" title="New folder" aria-label="New folder">📁</button>
+      <button class="ib rp" id="upload" type="button" title="Upload pictures or files" aria-label="Upload files">⬆</button>
+    </div>
+    <ul id="tree" role="tree"></ul>
+    <div class="credit">Site from Scratch · made by <a href="/" target="_blank" rel="noopener">Yathin Pedamallu</a>, a 10-year-old developer</div>
+  </aside>
+  <section id="editorPane" aria-label="Code">
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <div id="editor"></div>
+  </section>
+  <div class="split" id="split" title="Drag to resize" aria-hidden="true"></div>
+  <section id="side">
+    <div id="previewPane" aria-label="Preview">
+      <div class="ph">
+        <b>Preview</b>
+        <select id="pageSel" aria-label="Page" hidden></select>
+        <span class="sp"></span>
+        <label class="live" title="Update the preview as you type"><input type="checkbox" id="liveChk" checked> Live</label>
+        <button class="ib rp" id="devBtn" type="button" title="Phone size / full size" aria-label="Phone size">📱</button>
+        <button class="ib rp" id="reloadBtn" type="button" title="Reload" aria-label="Reload preview">↻</button>
+        <button class="ib rp" id="popBtn" type="button" title="Open in a new tab" aria-label="Open in a new tab">↗</button>
+      </div>
+      <div class="pv"><iframe id="preview" title="Your website" sandbox="allow-scripts allow-modals allow-forms allow-popups allow-pointer-lock allow-downloads"></iframe></div>
+    </div>
+    <div class="vsplit" id="vsplit" aria-hidden="true"></div>
+    <div id="consolePane" aria-label="Console">
+      <div class="ph"><b>Console</b><span id="cStatus" class="cstat"></span><span class="sp"></span>
+        <button class="chip rp" id="inBtn" type="button" title="Typing input for your program (like input() in Python)">⌨️ Input</button>
+        <button class="ib rp" id="clearBtn" type="button" title="Clear" aria-label="Clear console">🧹</button>
+      </div>
+      <div id="stdinBox" hidden><label for="stdin">Input for your program (one answer per line):</label><textarea id="stdin" rows="2" spellcheck="false" placeholder="Like: Yathin"></textarea></div>
+      <div id="out" role="log" aria-live="polite" tabindex="0"></div>
+    </div>
+  </section>
+</main>
+</div>
+
+<button class="fab go rp" id="runFab" type="button" aria-label="Run"><span class="i" aria-hidden="true">▶</span><span>Run</span></button>
+<nav id="bnav" aria-label="Views">
+  <button data-v="code" class="on" type="button"><span class="i">⌨️</span>Code</button>
+  <button data-v="preview" type="button"><span class="i">👀</span>Preview</button>
+  <button data-v="console" type="button"><span class="i">🖥️</span>Console</button>
+</nav>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="fileIn" multiple hidden>
+<input type="file" id="zipIn" accept=".zip,application/zip" hidden>
+<noscript><p style="padding:24px">Site from Scratch needs JavaScript turned on.</p></noscript>
+
+<script src="/ya-key.js"></script>
+<script src="/yathinai/yai-signin.js?v=1"></script>
+<script src="ai-helper.js?v=1"></script>
+<script type="module" src="app.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c4dff"/><stop offset=".55" stop-color="#6750a4"/><stop offset="1" stop-color="#e8467c"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#g)"/>
+  <rect x="84" y="112" width="344" height="288" rx="36" fill="#fff" opacity=".96"/>
+  <rect x="84" y="112" width="344" height="58" rx="36" fill="#eaddff"/>
+  <rect x="84" y="140" width="344" height="30" fill="#eaddff"/>
+  <circle cx="124" cy="141" r="11" fill="#e8467c"/><circle cx="158" cy="141" r="11" fill="#f9b233"/><circle cx="192" cy="141" r="11" fill="#2fbf71"/>
+  <path d="M206 228 158 284l48 56" fill="none" stroke="#6750a4" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M306 228l48 56-48 56" fill="none" stroke="#6750a4" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M276 214l-40 140" fill="none" stroke="#e8467c" stroke-width="28" stroke-linecap="round"/>
+  <path d="M404 60l12 30 30 12-30 12-12 30-12-30-30-12 30-12z" fill="#fff"/>
+</svg>
