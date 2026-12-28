@@ -130,11 +130,15 @@
   /* ---------- workspace ---------- */
   const ws = Blockly.inject("blocklyDiv", {
     toolbox, media: "blockly/media/", renderer: "zelos", trashcan: true, sounds: true,
-    grid: { spacing: 24, length: 2, colour: "#e8def7", snap: true },
+    theme: Blockly.Theme.defineTheme("yrs-m3", { base: Blockly.Themes.Classic, fontStyle: { family: "Roboto, 'Google Sans', system-ui, sans-serif", weight: "500", size: 12 }, componentStyles: { workspaceBackgroundColour: "#fef7ff", toolboxBackgroundColour: "#f7f2fa", flyoutBackgroundColour: "#f3edf7", flyoutOpacity: 0.98, scrollbarColour: "#cac4d0", insertionMarkerColour: "#6750a4" } }),
+    grid: { spacing: 24, length: 2, colour: "#e7e0ec", snap: true },
     zoom: { controls: true, wheel: true, startScale: innerWidth < 600 ? 0.62 : 0.85, maxScale: 2, minScale: 0.35, scaleSpeed: 1.15 },
     move: { scrollbars: true, drag: true, wheel: false }
   });
   window.yrsWorkspace = ws;
+  // Material rail: each category gets a colored dot (its color is on the row's left border, which the CSS hides)
+  function catDots() { document.querySelectorAll(".blocklyTreeRow").forEach(r => { const c = r.style.borderLeftColor; const i = r.querySelector(".blocklyTreeIcon,.blocklyToolboxCategoryIcon"); if (c && i) i.style.setProperty("--cat", c) }) }
+  catDots(); setTimeout(catDots, 300);
   // starter program: a square, built as a chain so it's easy to read
   const n = v => ({ shadow: { type: "math_number", fields: { NUM: v } } }), tx = v => ({ shadow: { type: "text", fields: { TEXT: v } } });
   const chain = list => { for (let i = list.length - 2; i >= 0; i--) list[i].next = { block: list[i + 1] }; return list[0] };

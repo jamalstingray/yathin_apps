@@ -1,7 +1,7 @@
 /* Yathin Robot Studio service worker: the Studio (blocks, simulator, Python) works offline once opened.
    Network first so updates show up; Yathin AI, Google sign-in and robots on your network are never cached. */
-const CACHE = "yathin-robot-studio-v1";
-const SHELL = ["./", "index.html", "studio.js?v=1", "manifest.webmanifest", "icon-192.png", "icon-512.png",
+const CACHE = "yathin-robot-studio-v2";
+const SHELL = ["./", "index.html", "studio.js?v=2", "manifest.webmanifest", "icon-192.png", "icon-512.png",
   "blockly/blockly_compressed.js", "blockly/blocks_compressed.js", "blockly/javascript_compressed.js", "blockly/python_compressed.js", "blockly/en.js",
   "blockly/media/sprites.png", "blockly/media/sprites.svg", "blockly/media/click.mp3", "blockly/media/delete.mp3", "blockly/media/disconnect.mp3",
   "blockly/media/dropdown-arrow.svg", "blockly/media/delete-icon.svg", "blockly/media/foldout-icon.svg", "blockly/media/resize-handle.svg", "blockly/media/1x1.gif",

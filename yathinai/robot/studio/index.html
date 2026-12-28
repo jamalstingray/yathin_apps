@@ -7,76 +7,155 @@
 <link rel="canonical" href="https://yathinlooops.pages.dev/yathinai/robot/studio/" />
 <meta name="description" content="Yathin Robot Studio is free: code a homemade robot with blocks or Python, try it in the simulator, then send it over USB or Wi-Fi. Ask Yathin AI from your robot." />
 <meta property="og:title" content="Yathin Robot Studio – Free block coding for robots" /><meta property="og:description" content="Yathin Robot Studio is free: code a homemade robot with blocks or Python, try it in the simulator, then send it over USB or Wi-Fi. Ask Yathin AI from your robot." /><meta property="og:image" content="https://yathinlooops.pages.dev/promo/yathin-ai-free-app.jpg" />
-<meta name="theme-color" content="#1b1530">
+<meta name="theme-color" content="#f3edf7">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap">
 <style>
+/* Material Design 3 (Material You) look: tonal surfaces from a violet seed, Roboto, pill buttons, FAB Run, rail + tabs, bottom nav on phones */
+:root{
+ --md-primary:#6750a4;--md-on-primary:#fff;--md-primary-container:#eaddff;--md-on-primary-container:#21005d;
+ --md-secondary-container:#e8def8;--md-on-secondary-container:#1d192b;--md-tertiary-container:#ffd8e4;--md-on-tertiary-container:#31111d;
+ --md-error:#b3261e;--md-error-container:#f9dedc;--md-on-error-container:#410e0b;--md-success-container:#c4eed0;--md-on-success-container:#00210e;
+ --md-surface:#fef7ff;--md-surface-dim:#ded8e1;--md-scl:#f7f2fa;--md-sc:#f3edf7;--md-sch:#ece6f0;--md-schh:#e6e0e9;
+ --md-on-surface:#1d1b20;--md-on-surface-variant:#49454f;--md-outline:#79747e;--md-outline-variant:#cac4d0;--md-inverse-surface:#322f35;--md-inverse-on-surface:#f5eff7;
+ --e1:0 1px 2px rgba(0,0,0,.3),0 1px 3px 1px rgba(0,0,0,.15);--e2:0 1px 2px rgba(0,0,0,.3),0 2px 6px 2px rgba(0,0,0,.15);--e3:0 1px 3px rgba(0,0,0,.3),0 4px 8px 3px rgba(0,0,0,.15);
+ --font:Roboto,"Google Sans","Product Sans",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;--mono:"Roboto Mono",ui-monospace,Menlo,Consolas,monospace;
+ --bar:64px;--nav:80px}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
-body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1d1d1f;background:#f6f3fb;display:flex;flex-direction:column;min-height:100vh}
-a{color:#7c3aed}
-header{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#1b1530;color:#fff;flex-wrap:wrap}
-header img{width:32px;height:32px;border-radius:9px}
-header .t{font-weight:800;font-size:17px;white-space:nowrap;background:linear-gradient(90deg,#f472b6,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent}
+body{font-family:var(--font);color:var(--md-on-surface);background:var(--md-surface);display:flex;flex-direction:column;min-height:100vh;-webkit-tap-highlight-color:transparent}
+a{color:var(--md-primary)}
+button,select,input{font:500 14px/20px var(--font);letter-spacing:.1px}
+/* state layer + ripple */
+.rp{position:relative;overflow:hidden;isolation:isolate}
+.rp::before{content:"";position:absolute;inset:0;background:currentColor;opacity:0;transition:opacity .15s;pointer-events:none;z-index:-1;border-radius:inherit}
+.rp:hover::before{opacity:.08}.rp:focus-visible::before{opacity:.12}.rp:active::before{opacity:.12}
+.rp:focus-visible{outline:2px solid var(--md-primary);outline-offset:2px}
+.ripple{position:absolute;border-radius:50%;background:currentColor;opacity:.2;transform:scale(0);animation:rip .5s ease-out forwards;pointer-events:none;z-index:-1}
+@keyframes rip{to{transform:scale(1);opacity:0}}
+/* top app bar */
+header{display:flex;align-items:center;gap:8px;min-height:var(--bar);padding:8px 16px;background:var(--md-sc);color:var(--md-on-surface);flex-wrap:wrap;position:relative;z-index:5}
+header .brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit;border-radius:999px;padding:4px 8px 4px 4px}
+header img{width:40px;height:40px;border-radius:12px;display:block}
+header .t{font:400 22px/28px var(--font);white-space:nowrap;color:var(--md-on-surface)}
 header .sp{flex:1}
-.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-button,select,input{font:600 13px system-ui,sans-serif}
-.b{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;border-radius:999px;padding:7px 12px;cursor:pointer;white-space:nowrap}
-.b:hover{background:rgba(255,255,255,.16)}
-.b:disabled{opacity:.45;cursor:default}
-.b.go{background:linear-gradient(135deg,#22c55e,#16a34a);border-color:#16a34a}
-.b.st{background:linear-gradient(135deg,#ef4444,#dc2626);border-color:#dc2626}
-.b:active{transform:scale(1.05)}
-header select,header input{background:#2a2147;color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:7px 10px}
-header input{width:200px}
-#dot{width:10px;height:10px;border-radius:50%;background:#a3a3a3;display:inline-block}
-#dot.on{background:#22c55e;box-shadow:0 0 8px #22c55e}#dot.busy{background:#f59e0b}
-#conn{font-size:12.5px;color:#d9ccf5;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#acct{font-size:12px;color:#d9ccf5}
-.app{flex:1;display:grid;grid-template-columns:1fr 430px;min-height:0;height:calc(100vh - 52px)}
-#blk{position:relative;min-height:300px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+/* buttons */
+.b{border:1px solid var(--md-outline);background:transparent;color:var(--md-primary);border-radius:999px;height:40px;padding:0 16px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:8px}
+.b.tonal{background:var(--md-secondary-container);color:var(--md-on-secondary-container);border-color:transparent}
+.b:disabled{opacity:.38;cursor:default}
+.b .i{font-size:18px;line-height:1}
+.fab{border:0;cursor:pointer;display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 20px 0 16px;border-radius:16px;box-shadow:var(--e3);font:500 15px/20px var(--font);transition:box-shadow .2s}
+.fab:hover{box-shadow:0 2px 3px rgba(0,0,0,.3),0 6px 10px 4px rgba(0,0,0,.15)}
+.fab .i{font-size:22px;line-height:1}
+.fab.go{background:var(--md-primary-container);color:var(--md-on-primary-container)}
+.fab.st{background:var(--md-error-container);color:var(--md-on-error-container);box-shadow:var(--e1);padding:0 16px 0 12px;height:40px;border-radius:12px}
+.fab:disabled{opacity:.6;cursor:default}
+.fab.go:disabled .i{animation:pulse 1s ease-in-out infinite}@keyframes pulse{50%{opacity:.35}}
+header select,header input{background:var(--md-surface);color:var(--md-on-surface);border:1px solid var(--md-outline);border-radius:999px;height:40px;padding:0 14px;outline:none}
+header select:focus,header input:focus{border:2px solid var(--md-primary);padding:0 13px}
+header input{width:210px}
+.status{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--md-outline-variant);font-size:13px;color:var(--md-on-surface-variant);max-width:280px}
+#dot{width:10px;height:10px;border-radius:50%;background:var(--md-outline);display:inline-block;flex:none}
+#dot.on{background:#1e8e3e;box-shadow:0 0 0 3px rgba(30,142,62,.18)}#dot.busy{background:#e37400;animation:pulse 1s infinite}
+#conn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#acct{font-size:13px;color:var(--md-on-surface-variant);max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fbslot{display:inline-flex}
+/* layout */
+.app{flex:1;display:grid;grid-template-columns:1fr 440px;min-height:0;height:calc(100vh - var(--bar));gap:0;background:var(--md-sc)}
+#blk{position:relative;min-height:300px;background:var(--md-surface);border-radius:28px 28px 0 0;overflow:hidden;margin:0 0 0 8px}
 #blocklyDiv{position:absolute;inset:0}
-aside{display:flex;flex-direction:column;border-left:1px solid #e5dcf3;background:#fff;min-height:0}
-.tabs{display:flex;gap:4px;padding:8px 8px 0;border-bottom:1px solid #eee4f8}
-.tabs button{border:0;background:none;padding:8px 12px;border-radius:10px 10px 0 0;cursor:pointer;color:#555}
-.tabs button.on{background:#f3ecfd;color:#6d28d9}
+aside{display:flex;flex-direction:column;background:var(--md-surface);min-height:0;margin:0 8px;border-radius:28px 28px 0 0;overflow:hidden}
+/* M3 primary tabs */
+.tabs{display:flex;gap:0;padding:0 8px;border-bottom:1px solid var(--md-schh)}
+.tabs button{flex:1;border:0;background:none;height:48px;padding:0 12px;cursor:pointer;color:var(--md-on-surface-variant);font-weight:500;position:relative;border-radius:0}
+.tabs button.on{color:var(--md-primary)}
+.tabs button.on::after{content:"";position:absolute;left:20%;right:20%;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--md-primary)}
 .pane{display:none;flex:1;min-height:0;flex-direction:column}
 .pane.on{display:flex}
-#simWrap{position:relative;padding:8px}
-#sim{width:100%;aspect-ratio:10/7;background:#fbf9ff;border:1px solid #eadff5;border-radius:12px;display:block;touch-action:none}
-.simbar{display:flex;gap:6px;align-items:center;padding:0 8px 6px;flex-wrap:wrap;font-size:12.5px;color:#666}
-.sb{border:1px solid #e3d6f5;background:#fff;color:#5b21b6;border-radius:999px;padding:5px 10px;cursor:pointer}
-#log{flex:1;min-height:80px;overflow:auto;margin:0 8px 8px;padding:8px 10px;background:#1b1530;color:#efe6ff;border-radius:12px;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap}
-#log .e{color:#fca5a5}#log .s{color:#86efac}#log .a{color:#f9a8d4}
-#py{flex:1;margin:8px;padding:12px;background:#1b1530;color:#f3e8ff;border-radius:12px;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow:auto;white-space:pre}
-.pyhd{display:flex;gap:6px;align-items:center;padding:8px 8px 0;font-size:12.5px;color:#666;flex-wrap:wrap}
-.help{padding:10px 14px;font-size:13.5px;line-height:1.5;overflow:auto}
-.help h3{margin:10px 0 4px;font-size:14px}
-.help code{background:#f3ecfd;border-radius:6px;padding:1px 5px}
-dialog{border:0;border-radius:18px;padding:18px;max-width:min(460px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.3)}
-dialog h3{margin:0 0 10px}
-dialog::backdrop{background:rgba(20,10,40,.5)}
-.plist{display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto;margin:8px 0}
-.plist .p{display:flex;gap:8px;align-items:center;border:1px solid #eee4f8;border-radius:12px;padding:8px 10px}
+#simWrap{position:relative;padding:12px 12px 8px}
+#sim{width:100%;aspect-ratio:10/7;background:var(--md-scl);border-radius:16px;display:block;touch-action:none;box-shadow:inset 0 0 0 1px var(--md-outline-variant)}
+.simbar{display:flex;gap:8px;align-items:center;padding:0 12px 8px;flex-wrap:wrap;font-size:12px;color:var(--md-on-surface-variant)}
+#simInfo{flex-basis:100%;font-variant-numeric:tabular-nums}
+/* M3 assist chips */
+.sb{border:1px solid var(--md-outline);background:transparent;color:var(--md-on-surface);border-radius:8px;height:32px;padding:0 12px 0 8px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:13px}
+.sb .i{color:var(--md-primary)}
+#log{flex:1;min-height:80px;overflow:auto;margin:0 12px 12px;padding:12px 14px;background:var(--md-inverse-surface);color:var(--md-inverse-on-surface);border-radius:16px;font:12.5px/1.55 var(--mono);white-space:pre-wrap}
+#log .e{color:#ffb4ab}#log .s{color:#9ce0b0}#log .a{color:#ffd8e4}
+#py{flex:1;margin:12px;padding:14px;background:var(--md-inverse-surface);color:var(--md-inverse-on-surface);border-radius:16px;font:12.5px/1.55 var(--mono);overflow:auto;white-space:pre}
+.pyhd{display:flex;gap:8px;align-items:center;padding:12px 12px 0;font-size:13px;color:var(--md-on-surface-variant);flex-wrap:wrap}
+.help{padding:12px 20px;font-size:14px;line-height:1.55;overflow:auto;color:var(--md-on-surface)}
+.help h3{margin:16px 0 4px;font:500 16px/24px var(--font)}
+.help code{background:var(--md-sch);border-radius:6px;padding:1px 6px;font-family:var(--mono);font-size:12.5px}
+/* dialogs */
+dialog{border:0;border-radius:28px;padding:24px;max-width:min(480px,92vw);background:var(--md-sch);color:var(--md-on-surface);box-shadow:var(--e3)}
+dialog h3{margin:0 0 16px;font:400 24px/32px var(--font)}
+dialog::backdrop{background:rgba(0,0,0,.32)}
+.plist{display:flex;flex-direction:column;gap:8px;max-height:50vh;overflow:auto;margin:8px 0}
+.plist .p{display:flex;gap:8px;align-items:center;background:var(--md-surface);border-radius:16px;padding:10px 12px}
 .plist .p span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.plist .p small{color:#888}
-.db{border:1px solid #e3d6f5;background:#fff;color:#5b21b6;border-radius:999px;padding:7px 12px;cursor:pointer}
-.db.pri{background:#7c3aed;color:#fff;border-color:#7c3aed}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:flex-end;margin-top:10px}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1b1530;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:20;max-width:90vw;text-align:center}
+.plist .p small{color:var(--md-on-surface-variant)}
+.db{border:0;background:transparent;color:var(--md-primary);border-radius:999px;height:40px;padding:0 16px;cursor:pointer;font-weight:500}
+.db.pri{background:var(--md-primary);color:var(--md-on-primary)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:flex-end;margin-top:20px}
+dialog input[type=text]{width:100%;height:56px;padding:0 16px;border-radius:4px 4px 0 0;border:0;border-bottom:1px solid var(--md-on-surface-variant);background:var(--md-schh);font:400 16px var(--font);color:var(--md-on-surface);outline:none}
+dialog input[type=text]:focus{border-bottom:2px solid var(--md-primary)}
+dialog input[type=checkbox]{accent-color:var(--md-primary);width:18px;height:18px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--md-inverse-surface);color:var(--md-inverse-on-surface);padding:14px 16px;border-radius:4px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:20;max-width:min(560px,90vw);box-shadow:var(--e3)}
 #toast.on{opacity:1}
-.blocklyTreeLabel,.blocklyToolboxCategoryLabel{font-family:system-ui,sans-serif!important}
-@media (max-width:900px){
- .app{grid-template-columns:1fr;height:auto}
- #blk{height:58vh}
- aside{border-left:0;border-top:1px solid #e5dcf3;min-height:70vh}
+/* Blockly toolbox as a navigation rail / drawer */
+.blocklyToolboxDiv,.blocklyToolbox{background:var(--md-scl)!important;padding:12px 0!important;border-right:0!important}
+.blocklyToolboxCategory{margin:2px 12px!important}
+.blocklyTreeRow,.blocklyToolboxCategory .blocklyTreeRow,.blocklyToolboxCategoryContainer .blocklyTreeRow{height:44px!important;line-height:44px!important;border-radius:999px!important;border-left:0!important;padding:0 18px 0 12px!important;margin:0!important;transition:background .15s}
+.blocklyTreeRow:hover{background:rgba(29,27,32,.08)!important}
+.blocklyTreeSelected,.blocklyTreeRow.blocklyTreeSelected,.blocklyToolboxSelected{background:var(--md-secondary-container)!important}
+.blocklyTreeSelected .blocklyTreeLabel,.blocklyToolboxSelected .blocklyToolboxCategoryLabel{color:var(--md-on-secondary-container)!important;font-weight:700!important}
+.blocklyTreeLabel,.blocklyToolboxCategoryLabel{font:500 14px var(--font)!important;color:var(--md-on-surface-variant)!important}
+.blocklyTreeIcon,.blocklyToolboxCategoryIcon{display:inline-block!important;visibility:visible!important;width:12px!important;height:12px!important;border-radius:50%!important;margin:0 12px 0 2px!important;vertical-align:middle!important;background:var(--cat,#999)!important;background-image:none!important}
+.blocklyTreeSeparator,.blocklyToolboxSeparator{border-bottom:1px solid var(--md-outline-variant)!important;margin:8px 16px!important;height:0!important}
+.blocklyFlyoutBackground{fill:var(--md-sc)!important;fill-opacity:.98!important}
+.blocklyScrollbarHandle{fill:var(--md-outline-variant)!important}
+.blocklyMainBackground{stroke:none!important}
+/* bottom navigation (phones) */
+.bnav{display:none}
+.rfab{display:none}
+@media (max-width:1100px){.hide-m{display:none!important}header input{width:160px}}
+@media (max-width:760px){
+ :root{--bar:56px}
+ header{padding:6px 8px 6px 4px;gap:4px;row-gap:6px}
+ header .t{font-size:18px}
+ header img{width:32px;height:32px;border-radius:10px}
+ header .runbar{display:none}
+ header .tools{order:5;flex-basis:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px 4px 2px}
+ header .tools::-webkit-scrollbar{display:none}
+ .hide-s{display:none}
+ .b{height:36px;padding:0 12px;min-width:44px;justify-content:center;flex:none}
+ header select,header input{height:36px}
  header input{width:150px}
- #conn{max-width:150px}
+ .status{max-width:170px;height:32px}
+ .app{grid-template-columns:1fr;height:auto;flex:1;margin-bottom:var(--nav);background:var(--md-surface)}
+ #blk,aside{margin:0;border-radius:0}
+ body[data-view="blocks"] aside{display:none}
+ body:not([data-view="blocks"]) #blk{display:none}
+ aside .tabs{display:none}
+ #blk{height:calc(100vh - var(--bar) - 48px - var(--nav))}
+ aside{min-height:calc(100vh - var(--bar) - 48px - var(--nav))}
+ .blocklyZoom,.blocklyTrash{display:none}
+ .bnav{display:flex;position:fixed;left:0;right:0;bottom:0;height:calc(var(--nav) + env(safe-area-inset-bottom));padding:12px 0 calc(16px + env(safe-area-inset-bottom));background:var(--md-sc);z-index:10;box-shadow:0 -1px 0 var(--md-outline-variant)}
+ .bnav button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:4px;font:500 12px/16px var(--font);color:var(--md-on-surface-variant);cursor:pointer;padding:0}
+ .bnav .ind{width:64px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:18px;transition:background .2s}
+ .bnav button.on{color:var(--md-on-surface);font-weight:700}
+ .bnav button.on .ind{background:var(--md-secondary-container)}
+ .rfab{display:flex;position:fixed;right:16px;bottom:calc(var(--nav) + 16px + env(safe-area-inset-bottom));z-index:11;gap:12px;align-items:center}
+ .rfab .fab.go{height:56px;padding:0 20px 0 16px}
+ .blocklyTreeRow,.blocklyToolboxCategory .blocklyTreeRow{height:36px!important;line-height:36px!important;padding:0 10px 0 6px!important}
+ .blocklyToolboxCategory{margin:2px 6px!important}
+ .blocklyTreeLabel,.blocklyToolboxCategoryLabel{font-size:12.5px!important}
+ .blocklyTreeIcon,.blocklyToolboxCategoryIcon{margin:0 8px 0 2px!important;width:10px!important;height:10px!important}
+ #toast{bottom:calc(var(--nav) + 88px)}
 }
-@media (max-width:520px){header .t{font-size:15px}.b{padding:6px 10px}.hide-s{display:none}
- .blocklyTreeLabel,.blocklyToolboxCategoryLabel{font-size:12px!important}
- .blocklyTreeRow,.blocklyToolboxCategory .blocklyTreeRow{height:26px!important;line-height:26px!important;padding-right:2px!important;margin-bottom:2px!important}
- .blocklyTreeRowContentContainer{padding:0 2px!important}}
 </style>
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Yathin Looops" />
@@ -90,29 +169,27 @@ dialog::backdrop{background:rgba(20,10,40,.5)}
 </head>
 <body>
 <header>
-  <a href="https://yathinlooops.pages.dev/yathinai/" title="Yathin AI"><img src="icon-192.png" alt="Yathin Robot Studio"></a>
-  <span class="t">Yathin Robot Studio</span>
-  <div class="bar">
-    <button class="b go" id="run" title="Run the program (F5)">▶ Run</button>
-    <button class="b st" id="stop" title="Stop the robot (Esc)">■ Stop</button>
+  <a class="brand rp" href="https://yathinlooops.pages.dev/yathinai/robot/" title="About Yathin Robot Studio"><img src="icon-192.png" alt="Yathin Robot Studio"><span class="t"><span class="hide-s">Yathin </span>Robot Studio</span></a>
+  <div class="bar runbar">
+    <button class="fab go rp" id="run" title="Run the program (F5)"><span class="i" aria-hidden="true">▶</span>Run</button>
+    <button class="fab st rp" id="stop" title="Stop the robot (Esc)"><span class="i" aria-hidden="true">■</span>Stop</button>
   </div>
   <span class="sp"></span>
-  <div class="bar">
+  <span class="fbslot" data-looops-fb-slot></span>
+  <div class="bar tools">
     <select id="mode" aria-label="How to reach the robot">
       <option value="sim">🖥️ Simulator</option>
       <option value="serial">🔌 USB cable</option>
       <option value="wifi">📶 Wi-Fi</option>
     </select>
     <input id="host" type="text" placeholder="Robot address, like 192.168.1.50" aria-label="Robot address" style="display:none" autocomplete="off" spellcheck="false">
-    <button class="b" id="connect" style="display:none">Connect</button>
-    <span id="dot" aria-hidden="true"></span><span id="conn">Simulator</span>
-  </div>
-  <div class="bar">
-    <button class="b" id="newBtn" title="New program">➕<span class="hide-s"> New</span></button>
-    <button class="b" id="openBtn" title="Open">📂<span class="hide-s"> Open</span></button>
-    <button class="b" id="saveBtn" title="Save (Ctrl+S)">💾<span class="hide-s"> Save</span></button>
-    <button class="b" id="pyBtn" title="Download Python">🐍<span class="hide-s"> Download Python</span></button>
-    <button class="b" id="installBtn" style="display:none">Install app</button>
+    <button class="b tonal rp" id="connect" style="display:none">Connect</button>
+    <span class="status"><span id="dot" aria-hidden="true"></span><span id="conn">Simulator</span></span>
+    <button class="b rp" id="newBtn" title="New program"><span class="i" aria-hidden="true" style="font-size:22px;font-weight:400">+</span><span class="hide-s hide-m">New</span></button>
+    <button class="b rp" id="openBtn" title="Open"><span class="i" aria-hidden="true">📂</span><span class="hide-s">Open</span></button>
+    <button class="b rp" id="saveBtn" title="Save (Ctrl+S)"><span class="i" aria-hidden="true">💾</span><span class="hide-s">Save</span></button>
+    <button class="b rp" id="pyBtn" title="Download Python"><span class="i" aria-hidden="true">⬇</span><span class="hide-s">Python</span></button>
+    <button class="b tonal rp" id="installBtn" style="display:none"><span class="i" aria-hidden="true">📲</span>Install app</button>
     <span id="acct"></span>
   </div>
 </header>
@@ -120,17 +197,17 @@ dialog::backdrop{background:rgba(20,10,40,.5)}
   <div id="blk"><div id="blocklyDiv"></div></div>
   <aside>
     <div class="tabs" role="tablist">
-      <button class="on" data-p="simP">🤖 Robot</button>
-      <button data-p="pyP">🐍 Python</button>
-      <button data-p="helpP">❓ Help</button>
+      <button class="on rp" data-p="simP">🤖 Robot</button>
+      <button class="rp" data-p="pyP">🐍 Python</button>
+      <button class="rp" data-p="helpP">❓ Help</button>
     </div>
     <div class="pane on" id="simP">
       <div id="simWrap"><canvas id="sim" width="1000" height="700" aria-label="Robot simulator"></canvas></div>
-      <div class="simbar"><button class="sb" id="simReset">↺ Reset robot</button><button class="sb" id="simClear">🧽 Clear trail</button><button class="sb" id="simBox">📦 Move the box</button><span id="simInfo"></span></div>
+      <div class="simbar"><button class="sb rp" id="simReset"><span class="i" aria-hidden="true">↺</span>Reset robot</button><button class="sb rp" id="simClear"><span class="i" aria-hidden="true">🧽</span>Clear trail</button><button class="sb rp" id="simBox"><span class="i" aria-hidden="true">📦</span>Move the box</button><span id="simInfo"></span></div>
       <div id="log" aria-live="polite"></div>
     </div>
     <div class="pane" id="pyP">
-      <div class="pyhd">This is your program in Python. It runs on a Raspberry Pi or computer next to <a href="https://yathinlooops.pages.dev/yathinai/robot/yathin_robot.py" download>yathin_robot.py</a>.<span class="sp" style="flex:1"></span><button class="sb" id="pyCopy">Copy</button></div>
+      <div class="pyhd">This is your program in Python. It runs on a Raspberry Pi or computer next to <a href="https://yathinlooops.pages.dev/yathinai/robot/yathin_robot.py" download>yathin_robot.py</a>.<span class="sp" style="flex:1"></span><button class="sb rp" id="pyCopy"><span class="i" aria-hidden="true">⧉</span>Copy</button></div>
       <pre id="py"></pre>
     </div>
     <div class="pane" id="helpP">
@@ -161,10 +238,17 @@ dialog::backdrop{background:rgba(20,10,40,.5)}
 </dialog>
 <dialog id="saveDlg">
   <h3>💾 Save your program</h3>
-  <input type="text" id="saveName" maxlength="60" style="width:100%;padding:10px 12px;border-radius:12px;border:1px solid #ddd;font:15px system-ui" aria-label="Program name">
-  <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px"><input type="checkbox" id="saveFile" checked> Also download a file</label>
+  <input type="text" id="saveName" maxlength="60" aria-label="Program name">
+  <label style="display:flex;gap:10px;align-items:center;margin-top:14px;font-size:14px"><input type="checkbox" id="saveFile" checked> Also download a file</label>
   <div class="row"><button class="db" id="saveCancel">Cancel</button><button class="db pri" id="saveOk">Save</button></div>
 </dialog>
+<div class="rfab"><button class="fab st rp" type="button" onclick="document.getElementById('stop').click()" aria-label="Stop"><span class="i" aria-hidden="true">■</span></button><button class="fab go rp" type="button" id="runFab" aria-label="Run"><span class="i" aria-hidden="true">▶</span>Run</button></div>
+<nav class="bnav" aria-label="Views">
+  <button type="button" data-v="blocks" class="on"><span class="ind" aria-hidden="true">🧩</span>Blocks</button>
+  <button type="button" data-v="simP"><span class="ind" aria-hidden="true">🤖</span>Robot</button>
+  <button type="button" data-v="pyP"><span class="ind" aria-hidden="true">🐍</span>Code</button>
+  <button type="button" data-v="helpP"><span class="ind" aria-hidden="true">❓</span>Help</button>
+</nav>
 <div id="toast"></div>
 <script src="blockly/blockly_compressed.js"></script>
 <script src="blockly/blocks_compressed.js"></script>
@@ -172,6 +256,18 @@ dialog::backdrop{background:rgba(20,10,40,.5)}
 <script src="blockly/python_compressed.js"></script>
 <script src="blockly/en.js"></script>
 <script src="../../yai-signin.js?v=1"></script>
-<script src="studio.js?v=1"></script>
+<script src="studio.js?v=2"></script>
+<script>/* Material touches: ripples, phone bottom navigation, Run FAB */
+(function(){
+  document.addEventListener("pointerdown",function(e){var b=e.target.closest&&e.target.closest(".rp");if(!b||b.disabled)return;var r=b.getBoundingClientRect(),d=Math.max(r.width,r.height)*2,s=document.createElement("span");s.className="ripple";s.style.cssText="width:"+d+"px;height:"+d+"px;left:"+(e.clientX-r.left-d/2)+"px;top:"+(e.clientY-r.top-d/2)+"px";b.appendChild(s);setTimeout(function(){s.remove()},550)});
+  var B=document.body,nav=document.querySelectorAll(".bnav button");
+  function view(v){B.setAttribute("data-view",v);nav.forEach(function(x){x.classList.toggle("on",x.dataset.v===v)});if(v!=="blocks"){var t=document.querySelector('.tabs button[data-p="'+v+'"]');if(t)t.click()}setTimeout(function(){if(window.yrsWorkspace)Blockly.svgResize(window.yrsWorkspace)},30)}
+  nav.forEach(function(b){b.onclick=function(){view(b.dataset.v)}});
+  view("blocks");
+  var run=document.getElementById("run"),fab=document.getElementById("runFab");
+  fab.onclick=function(){view("simP");run.click()};
+  new MutationObserver(function(){fab.disabled=run.disabled}).observe(run,{attributes:true,attributeFilter:["disabled"]});
+})();
+</script>
 </body>
 </html>
