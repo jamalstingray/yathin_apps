@@ -129,7 +129,7 @@ export function createRobotMode(app) {
   const STOP = new Error("■ Stopped");
   const check = () => { if (stopped) throw STOP };
   let lastYield = 0;
-  async function wait(secs) { const end = performance.now() + Math.max(0, Math.min(600, +secs || 0)) * 1000; while (performance.now() < end) { check(); await sleep(Math.min(30, end - performance.now())) } check(); lastYield = performance.now() }
+  async function wait(secs) { const end = performance.now() + Math.max(0, +secs || 0) * 1000; while (performance.now() < end) { check(); await sleep(Math.min(30, end - performance.now())) } check(); lastYield = performance.now() }
   async function drive(l, r, secs) { sim.wl = l / 100 * SIM_CM_PER_SEC; sim.wr = r / 100 * SIM_CM_PER_SEC; try { await wait(secs) } finally { sim.wl = sim.wr = 0 } }
   const TURN_PCT = TURN_DEG_PER_SEC * Math.PI / 180 * 6 / SIM_CM_PER_SEC * 100;
   const num = (v, d) => { v = Number(v); return isFinite(v) ? v : d };
@@ -137,7 +137,7 @@ export function createRobotMode(app) {
     async forward(secs = 1) { return robot.move("forward", secs) },
     async back(secs = 1) { return robot.move("back", secs) },
     async move(dir = "forward", secs = 1) {
-      check(); secs = Math.max(0, Math.min(600, num(secs, 1))); const b = /^b/i.test(dir); log((b ? "⬅️ back " : "➡️ forward ") + secs + " s");
+      check(); secs = Math.max(0, num(secs, 1)); const b = /^b/i.test(dir); log((b ? "⬅️ back " : "➡️ forward ") + secs + " s");
       const hwPart = (async () => { let left = secs; while (hw && left > 0 && !stopped) { const s = Math.min(left, 10); await hwSend(`M ${b ? "B" : "F"} ${Math.round(s * 1000)}`, s * 1000 + 5000); left -= s } })();
       const sp = b ? -speedPct : speedPct; await Promise.all([drive(sp, sp, secs), hwPart]); check();
     },

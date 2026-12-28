@@ -8,6 +8,7 @@ import * as runner from "./runner.js";
 import { store, uid, diffLines, changedFiles } from "./store.js";
 import { MODES, MODE, modeOf, isRobotMode, modeStarter, modeMain, GAME_TEMPLATES, ROBOT_API } from "./modes.js";
 import { createRobotMode } from "./robot-mode.js";
+import { createBoardMode } from "./board-mode.js";
 
 const { EditorState, Compartment } = CM.state, { EditorView, keymap } = CM.view;
 const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
@@ -28,13 +29,13 @@ function slug(s) { return String(s || "my-site").toLowerCase().normalize("NFKD")
 /* ================= state ================= */
 let P = null;                       // the open project
 const states = new Map();           // path -> EditorState (keeps undo history per file)
-let view = null, curPath = null, saveT = 0, liveT = 0, running = false, stopReq = false, lastError = "", outText = "";
+let view = null, curPath = null, saveT = 0, liveT = 0, running = false, stopReq = false, lastError = "", outText = "", fullOut = [];   // fullOut: everything a run printed (the console only shows the newest lines)
 const themeC = new Compartment(), langC = new Compartment();
 const isDark = () => document.documentElement.dataset.theme === "dark";
 const isWeb = () => BY_ID[P.lang] && BY_ID[P.lang].kind === "web";
 const curMode = () => P ? modeOf(P) : "web", isRobo = () => P && isRobotMode(curMode());
 // the modes you can pick now (more come as they are finished)
-const READY = new Set(["web", "program", "robot", "game"]);
+const READY = new Set(["web", "program", "robot", "game", "firmware"]);
 
 /* ================= editor ================= */
 function cmLang(path) {
@@ -116,6 +117,7 @@ function runLabel() {
   if (!P) return "Run"; const L = BY_ID[P.lang] || BY_ID.web;
   if (isRobo()) return robo && robo.connection() ? "Run on the robot" : "Run in the simulator";
   if (curMode() === "game") return "Play the game (update the preview)";
+  if (curMode() === "firmware") return P.lang === "arduino" ? "Check + pretend-run the sketch" : board && board.board() && board.board().open ? "Run on the board" : "Check the code";
   if (L.kind === "web") { const e = curPath && EXT[extOf(curPath)]; if (e && e.run && !["javascript", "typescript"].includes(e.run) && BY_ID[e.run]) return "Run " + BY_ID[e.run].name; return (L.id === "web" ? "Run website" : "Run " + L.name) + " (update the preview)" }
   return "Run " + L.name;
 }
@@ -225,7 +227,7 @@ function newProject(lang, template, name, mode, extra) {
   const files = {}, ms = mode ? modeStarter(mode, lang, { template }) : null, st = ms || starterFiles(lang, template);
   for (const k in st) files[k] = { text: st[k] };
   const L = BY_ID[lang], main = (ms && modeMain(mode, lang)) || L.main;
-  const dflt = { robot: "My robot code", bot: "My homemade bot", game: GAME_TEMPLATES[template] ? GAME_TEMPLATES[template].name : "My game" }[mode];
+  const dflt = { firmware: lang === "micropython" ? "My MicroPython board" : "My Arduino sketch", robot: "My robot code", bot: "My homemade bot", game: GAME_TEMPLATES[template] ? GAME_TEMPLATES[template].name : "My game" }[mode];
   return Object.assign({ id: uid(), name: name || dflt || (L.kind === "web" ? (TEMPLATES[template] ? TEMPLATES[template].name : L.name) : L.name + " program"), lang, template, mode: mode || modeOf({ lang }), files, folders: [], open: [main in files ? main : Object.keys(files)[0]].concat(Object.keys(files).filter(f => f !== main).slice(0, 2)), active: main in files ? main : Object.keys(files)[0], main: main in files ? main : Object.keys(files)[0], created: Date.now(), updated: Date.now() },
     isRobotMode(mode) ? { robot: "sim", conn: "sim" } : {}, extra || {});
 }
@@ -238,17 +240,19 @@ async function openProject(p) {
   $("#bnav [data-v=preview]").hidden = !web && !rb;
   $("#bnav [data-v=preview]").innerHTML = rb ? '<span class="i">🤖</span>Robot' : curMode() === "game" ? '<span class="i">🎮</span>Game' : '<span class="i">👀</span>Preview';
   if (!web && !rb && $("#ws").dataset.view === "preview") setView("console");
-  drawModebar(); robo.onProject();
+  drawModebar(); robo.onProject(); board.onProject();
   $("#stdinBox").hidden = web || !$("#inBtn").classList.contains("on"); $("#inBtn").hidden = web;
   clearConsole(); hideSites();
   openFile(P.files[P.active] ? P.active : P.open[0]);
   localStorage.setItem("sfs-last", P.id); await saveNow();
   if (web) refreshPreview(); else if (rb) info("🤖 Pick your robot and how it connects, press Connect, then ▶ Run " + mainFile() + ". No robot? It runs in the simulator.");
+  else if (curMode() === "firmware") { info(P.lang === "arduino" ? "🔌 Press ▶ Run to check " + mainFile() + " with a real C++ compiler and see it run on a pretend board." : "🔌 Press ▶ Run to check " + mainFile() + ". Connect a Pico or ESP32 with MicroPython to run it for real."); runner.preload(BY_ID[P.lang === "arduino" ? "cpp" : "python"]) }
   else { info("Press ▶ Run (or Ctrl+Enter) to run " + mainFile() + ". Output shows up here."); runner.preload(BY_ID[P.lang]) }
   document.title = P.name + " · Site from Scratch";
 }
 function mainFile() {
   const L = BY_ID[P.lang];
+  if (L.kind === "fw") return P.files[P.main] ? P.main : Object.keys(P.files).find(p => extOf(p) === extOf(L.main)) || Object.keys(P.files)[0];
   if (L.kind === "run") {
     const e = curPath && EXT[extOf(curPath)];
     if (e && e.run && (e.run === L.id || BY_ID[e.run] && extOf(BY_ID[e.run].main) === extOf(curPath)) && !(L.id === "prolog" && extOf(curPath) === "pl")) return curPath;
@@ -272,13 +276,14 @@ function line(cls, text) {
     if (last && last.tagName === "SPAN" && !/\n$/.test(last.textContent)) last.textContent += "\n";
     o.append(el("div", { class: "l " + cls, text: text.replace(/\n$/, "") }));
   }
-  while (o.childElementCount > 4000) o.firstElementChild.remove();
+  if (o.childElementCount > 4000) { while (o.childElementCount > 3000) o.firstElementChild.remove(); if (!o.querySelector(".trim")) o.prepend(el("div", { class: "l info trim", text: "… older lines are hidden here to keep things fast. ⬇ in the Console bar saves everything." })); else o.prepend(o.querySelector(".trim")) }
   if (atEnd) o.scrollTop = o.scrollHeight;
   if (cls === "err") lastError = (lastError + text).slice(-3000);
   outText = (outText + text + (/\n$/.test(text) ? "" : "\n")).slice(-6000);
+  fullOut.push(text + (cls === "out" || cls === "err" || cls === "warn" || /\n$/.test(text) ? "" : "\n"));
 }
 const info = t => line("info", t), okLine = t => line("ok", t);
-function clearConsole() { out().innerHTML = ""; out().append(el("div", { class: "empty", text: "Nothing here yet. console.log, print and errors show up here." })); lastError = ""; outText = ""; $("#cStatus").textContent = "" }
+function clearConsole() { fullOut = []; out().innerHTML = ""; out().append(el("div", { class: "empty", text: "Nothing here yet. console.log, print and errors show up here." })); lastError = ""; outText = ""; $("#cStatus").textContent = "" }
 function addAskAI() { if (!lastError) return; out().append(el("button", { class: "ask", type: "button", text: "🔧 Ask AI to help with this error", onclick: () => { window.sfsAI.open(); window.sfsAI.run("fix") } })); out().scrollTop = out().scrollHeight }
 addEventListener("message", e => {
   const d = e.data; if (!d || !d.sfs || e.source !== $("#preview").contentWindow) return;
@@ -309,6 +314,7 @@ async function run() {
   await saveNow();
   const L = BY_ID[P.lang];
   if (isRobo()) return runRobot();
+  if (curMode() === "firmware") { await saveNow(); if (window.innerWidth <= 760) setView("console"); clearConsole(); return board.run() }
   if (L.kind === "web") {
     const e = curPath && EXT[extOf(curPath)];
     if (e && e.run && !["javascript", "typescript"].includes(e.run)) return runProgram(BY_ID[e.run], curPath);   // a .py file inside a website project still runs
@@ -342,7 +348,7 @@ async function runRobot() {
   try { await robo.run(P.files[main].text || "", P.lang === "javascript" ? "javascript" : "python") }
   finally { running = false; $("#runBtn").disabled = false; $("#stopBtn").hidden = true; drawRunLabels() }
 }
-function stopRun() { if (isRobo()) { robo.stop(); return } stopReq = true; const L = BY_ID[P.lang].kind === "run" ? BY_ID[P.lang] : BY_ID[EXT[extOf(curPath)]?.run]; if (L) runner.stop(L) }
+function stopRun() { if (isRobo()) { robo.stop(); return } if (curMode() === "firmware") { board.stop(); return } stopReq = true; const L = BY_ID[P.lang].kind === "run" ? BY_ID[P.lang] : BY_ID[EXT[extOf(curPath)]?.run]; if (L) runner.stop(L) }
 
 /* ================= dialogs ================= */
 function dialog(html, opts = {}) {
@@ -420,6 +426,7 @@ function newDialog(startMode) {
     else if (mode === "program") body.innerHTML = `<h3>🖥️ Language</h3><div class="lgrid">${LANGS.filter(l => l.kind === "run").map(langCard).join("")}</div><p class="lsub">${esc(BY_ID[lang].name + ": " + BY_ID[lang].sub)}</p>`;
     else if (mode === "robot" || mode === "bot") body.innerHTML = `<h3>Write it in</h3><div class="lgrid">${["python", "javascript"].map(id => langCard(BY_ID[id])).join("")}</div>` +
       (mode === "robot" && window.robotStudio && robotStudio.getProfile ? `<h3>🤖 Robot</h3><div class="rgrid">${["sim", "quarky", "yathin_uno", "yathin_esp32", "pi", "microbit", "pico"].map(id => { const p = robotStudio.getProfile(id); return `<button class="rcard${id === robot ? " on" : ""}" type="button" data-r="${id}"><span class="ri">${p.icon}</span><span class="rt"><b>${esc(p.name)}</b><br><small>${esc(p.sub)}</small></span></button>` }).join("")}</div>` : "");
+    else if (mode === "firmware") body.innerHTML = `<h3>🔌 Write it in</h3><div class="lgrid">${["arduino", "micropython"].map(id => langCard(BY_ID[id])).join("")}</div><p class="lsub">${lang === "arduino" ? "Arduino C++ for Uno, Nano or ESP32: checked here, uploaded with the Arduino IDE." : "MicroPython for a Raspberry Pi Pico or ESP32: run and save it on the board over USB."}</p>`;
     else if (mode === "game") body.innerHTML = `<h3>🎮 Start with</h3><div class="tgrid">${Object.entries(GAME_TEMPLATES).map(([k, g]) => `<button class="lcard${k === game ? " on" : ""}" type="button" data-g="${k}"><span><b>${g.icon} ${esc(g.name)}</b><small>${esc(g.desc)}</small></span></button>`).join("")}</div>`;
     else body.innerHTML = "";
     body.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { lang = b.dataset.l; draw() });
@@ -488,7 +495,7 @@ function langDialog() {
   const cur = P.lang, md = curMode();
   if (md !== "web" && md !== "program") return modeLangDialog(md);
   const card = l => `<button class="lcard${l.id === cur ? " on" : ""}" type="button" data-l="${l.id}" data-q="${esc((l.name + " " + l.sub + " " + l.id + " " + l.main).toLowerCase())}" aria-pressed="${l.id === cur}" title="${esc(l.sub)}"><img src="${logo(l.logo)}" alt=""><span><b>${esc(l.name)}</b><small>${esc(l.sub)}</small></span></button>`;
-  const { d, close } = dialog(`<h2>Choose a language</h2><p>Now: <b>${esc(BY_ID[cur].name)}</b>. Pick any of the ${LANGS.length} languages.</p>
+  const { d, close } = dialog(`<h2>Choose a language</h2><p>Now: <b>${esc(BY_ID[cur].name)}</b>. Pick any of the ${LANGS.filter(l => l.kind !== "fw").length} languages.</p>
     <input type="text" id="lgQ" placeholder="🔎 Search: Python, C++, React…" autocomplete="off" spellcheck="false" autofocus>
     <div id="lgWeb"><h3>🌐 Websites (live preview)</h3><div class="lgrid lpick">${LANGS.filter(l => l.kind === "web").map(card).join("")}</div></div>
     <div id="lgRun"><h3>🖥️ Programs (console)</h3><div class="lgrid lpick">${LANGS.filter(l => l.kind === "run").map(card).join("")}</div></div>
@@ -635,7 +642,7 @@ async function downloadOneFile() {
    The bundled HTML is kept in the Yathin AI site store (the same store Maker 2.0 uses, under this device's own Site from Scratch id);
    site/index.html (reached by the /sitefromscratch/s/* rewrite in the root _redirects) fetches it and shows it with a small
    "Made with Site from Scratch" badge. Links made before this (Yathin AI /s/ links) keep working. */
-const PUBERR = { too_big: "This website is too big to publish (2.5 MB at most: pictures make it big, so try smaller ones).", limit: "You have 25 published websites already. Unpublish one to make room.", limit_day: "That's a lot of new websites today. Try again tomorrow (Update still works).", slow: "Slow down a little: try again in a minute.", empty: "There's nothing to publish yet." };
+const PUBERR = { too_big: "This website is bigger than the shared publishing server takes (2.5 MB). Your code is fine: use 📄 Download website or 🐙 Save to GitHub to share it, or use smaller pictures.", limit: "The shared publishing server keeps 25 websites per person. Unpublish one to make room, or share this one with 🐙 Save to GitHub.", limit_day: "That's a lot of new websites today. Try again tomorrow (Update still works).", slow: "Slow down a little: try again in a minute.", empty: "There's nothing to publish yet." };
 const SITE_ORIGIN = /\.pages\.dev$/.test(location.hostname) ? location.origin : "https://yathinlooops.pages.dev";
 const siteLink = id => SITE_ORIGIN + "/sitefromscratch/s/" + id;
 const isOldLink = u => /workers\.dev\/s\//.test(u || "");
@@ -658,9 +665,10 @@ async function publishDialog(msg) {
   const { d, close } = dialog(`<h2>🌐 ${pub ? "Your website is live" : "Publish your website"}</h2>
     ${pub ? `<input type="text" id="pubUrl" readonly value="${esc(pub.url)}"><div class="row" style="justify-content:flex-start"><button class="btn" id="pubCopy" type="button">Copy link</button><a class="btn tonal" href="${esc(pub.url)}" target="_blank" rel="noopener">Open</a><button class="btn tonal" id="pubUp" type="button">Update</button><button class="btn text" id="pubDel" type="button" style="color:var(--md-error)">Unpublish</button></div>
       <p style="font-size:13px">${old ? "This is an older link. Press <b>Update</b> to get a new <b>Site from Scratch</b> link with your newest code (the old link keeps working)." : "Changed your code? Press <b>Update</b> to put the new version on the same link."}</p>`
-      : `<p>Your site gets its own <b>Site from Scratch</b> link that anyone can open, like <code>${esc(SITE_ORIGIN.replace(/^https:\/\//, ""))}/sitefromscratch/s/…</code>. All your pages, styles, scripts and pictures are packed into it, and a small “Made with Site from Scratch” badge sits in the corner.</p><p style="font-size:13px">Publish only things that are OK for everyone to see: no real names, addresses, phone numbers or passwords. By publishing you agree to the <a href="/yathinai/terms.html#published" target="_blank" rel="noopener">Terms</a>.</p>`}
+      : `<p class="publim">ℹ️ Your code in Site from Scratch has <b>no limits</b>. Only publishing uses a shared server with its own limits: <b>2.5 MB per website</b> and <b>25 published websites</b>. Bigger site? Use <a href="#" data-act2="onefile">📄 Download website</a> or <a href="#" data-act2="github">🐙 Save to GitHub</a> (free, no size limit for a normal site).</p><p>Your site gets its own <b>Site from Scratch</b> link that anyone can open, like <code>${esc(SITE_ORIGIN.replace(/^https:\/\//, ""))}/sitefromscratch/s/…</code>. All your pages, styles, scripts and pictures are packed into it, and a small “Made with Site from Scratch” badge sits in the corner.</p><p style="font-size:13px">Publish only things that are OK for everyone to see: no real names, addresses, phone numbers or passwords. By publishing you agree to the <a href="/yathinai/terms.html#published" target="_blank" rel="noopener">Terms</a>.</p>`}
     <div class="msg" id="pubMsg">${esc(msg || "")}</div>
     <div class="row"><button class="btn text" data-x type="button">Close</button>${pub ? "" : '<button class="btn" id="pubGo" type="button">Publish</button>'}</div>`);
+  d.querySelectorAll("[data-act2]").forEach(a => a.onclick = e => { e.preventDefault(); close(); a.dataset.act2 === "github" ? githubDialog() : downloadOneFile() });
   const say = (t, bad) => { const m = $("#pubMsg", d); m.textContent = t; m.className = "msg" + (bad ? " bad" : "") };
   const busy = b => d.querySelectorAll("button").forEach(x => x.disabled = b);
   const go = async id => {
@@ -718,6 +726,8 @@ function githubDialog() {
 }
 
 /* ================= Robot mode (robot-mode.js) ================= */
+const board = createBoardMode({ $, el, esc, toast, line, status: t => { $("#cStatus").textContent = t }, askAI: addAskAI, project: () => P, save: () => scheduleSave(), download, slug, runner, BY_ID,
+  setRunning: on => { running = on; $("#runBtn").disabled = on && P.lang === "arduino"; $("#stopBtn").hidden = !on; drawRunLabels() }, stopRunner: () => runner.stop(BY_ID.cpp) });
 const robo = createRobotMode({ $, el, esc, toast, line, status: t => { $("#cStatus").textContent = t }, askAI: addAskAI, project: () => P, save: () => scheduleSave(), dialog, download, switchMode: m => switchMode(m) });
 
 /* ================= AI hooks (ai-helper.js reads these) ================= */
@@ -730,8 +740,9 @@ window.sfsApp = {
     for (const [p, f] of Object.entries(P.files)) { if (p === curPath || f.data || budget <= 0) continue; const t = String(f.text || "").slice(0, Math.min(3000, budget)); budget -= t.length; others.push({ path: p, text: t }) }
     const md = curMode(), rp = isRobo() && robo.profile(), cn = isRobo() && robo.connection();
     const modeInfo = "Mode: " + MODE[md].name + "." + (rp ? " Robot: " + rp.name + " with parts: " + (rp.parts || []).join(", ") + ". Connected: " + (cn ? cn.label : robo.conn() === "sim" ? "simulator" : "not yet (runs in the simulator)") + "." : "");
-    const modeRules = isRobo() ? "This is ROBOT mode: the kid's " + L.name + " code drives a real robot (or the simulator) through a ready-made `robot` object. Only use this API: " + ROBOT_API + " Only use parts the robot has (" + ((rp && rp.parts) || []).join(", ") + "). Keep it safe: short moves, and stop near obstacles."
-      : md === "game" ? "This is GAME mode: a canvas game in index.html + game.js, played in the preview with the keyboard and on-screen touch buttons (the keys object holds which keys are down). Keep the game loop with requestAnimationFrame." : "";
+    const fwRules = md === "firmware" ? (P.lang === "arduino" ? "This is ARDUINO mode: the kid writes an Arduino C++ sketch (.ino) with setup() and loop() for an " + (P.board === "esp32" ? "ESP32" : "Arduino Uno/Nano") + ". Use only the Arduino API (pinMode, digitalWrite, delay, Serial…) and common libraries (Servo, Adafruit_NeoPixel, Wire)." : "This is MICROPYTHON mode: the code runs on a Raspberry Pi Pico or ESP32 with MicroPython. Use machine (Pin, PWM, ADC), time, and MicroPython-only modules; no desktop Python libraries.") : "";
+    const modeRules = fwRules || (isRobo() ? "This is ROBOT mode: the kid's " + L.name + " code drives a real robot (or the simulator) through a ready-made `robot` object. Only use this API: " + ROBOT_API + " Only use parts the robot has (" + ((rp && rp.parts) || []).join(", ") + "). Keep it safe: short moves, and stop near obstacles."
+      : md === "game" ? "This is GAME mode: a canvas game in index.html + game.js, played in the preview with the keyboard and on-screen touch buttons (the keys object holds which keys are down). Keep the game loop with requestAnimationFrame." : "");
     return { mode: md, modeName: MODE[md].name, modeInfo, modeRules, lang: P.lang, projectLang: L.name, projectKind: isRobo() ? "robot" : L.kind, langName: langName + (L.kind === "web" ? " (part of a " + L.name + " website project)" : ""), plainLang: langName, file: curPath, cm: ext.cm || "", code: curPath && P.files[curPath] && P.files[curPath].text || "", files: Object.keys(P.files), others, error: lastError.trim(), output: outText };
   },
   applyCode(path, code) {
@@ -815,6 +826,7 @@ $("#newFile").onclick = () => newFile(curFolder()); $("#newFolder").onclick = ne
 $("#fileIn").onchange = e => { uploadFiles([...e.target.files]); e.target.value = "" };
 $("#zipIn").onchange = e => { if (e.target.files[0]) importZip(e.target.files[0]); e.target.value = "" };
 $("#reloadBtn").onclick = () => refreshPreview(); $("#clearBtn").onclick = clearConsole;
+$("#saveOutBtn").onclick = () => { if (!fullOut.length) return toast("Nothing in the console yet"); download(new Blob([fullOut.join("")], { type: "text/plain" }), slug(P.name) + "-output.txt"); toast("⬇ Saved all of the output") };
 $("#devBtn").onclick = () => { const pv = $(".pv"); pv.classList.toggle("phone"); $("#devBtn").textContent = pv.classList.contains("phone") ? "🖥️" : "📱" };
 $("#popBtn").onclick = async () => { try { const html = await buildBundle(fileMap(), { page: P.page }); window.open(URL.createObjectURL(new Blob([html], { type: "text/html" })), "_blank") } catch (e) { toast("Couldn't open it: " + (e.message || e)) } };
 $("#pageSel").onchange = e => { P.page = e.target.value; scheduleSave(); refreshPreview() };

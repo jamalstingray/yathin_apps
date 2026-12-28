@@ -56,6 +56,9 @@ export const LANGS = [
     code: ';; env.print(offset, length) prints text from memory; console.log(n) prints a number\n(module\n  (import "env" "print" (func $print (param i32 i32)))\n  (import "console" "log" (func $log (param i32)))\n  (memory (export "memory") 1)\n  (data (i32.const 0) "Hello, world!\\n")\n  (func (export "main") (local $i i32)\n    (call $print (i32.const 0) (i32.const 14))\n    (local.set $i (i32.const 1))\n    (block $done\n      (loop $next\n        (br_if $done (i32.gt_s (local.get $i) (i32.const 5)))\n        (call $log (i32.mul (local.get $i) (i32.const 3)))\n        (local.set $i (i32.add (local.get $i) (i32.const 1)))\n        (br $next)))))\n' },
   { id: "bf", name: "Brainf*ck", sub: "8-command puzzle language", logo: "brainfuck", kind: "run", engine: "x:bf", main: "main.bf",
     code: "Prints Hello World!\n++++++++[>++++[>++>+++>+++>+<<<<-]>+>+>->>+[<]<-]>>.>---.+++++++..+++.>>.<-.<.+++.------.--------.>>+.>++.\n" },
+  /* ---------- board code (🔌 Arduino & MicroPython mode): checked here, runs on a real board ---------- */
+  { id: "arduino", name: "Arduino (C++)", sub: "sketches for Uno, Nano, ESP32", logo: "arduino", kind: "fw", main: "sketch.ino" },
+  { id: "micropython", name: "MicroPython (board)", sub: "Raspberry Pi Pico, ESP32", logo: "micropython", kind: "fw", main: "main.py" },
 ];
 export const BY_ID = Object.fromEntries(LANGS.map(l => [l.id, l]));
 export const VERIFIED_NOTE = HELLO_LOOP;
@@ -72,7 +75,7 @@ export const EXT = {
   cpp: { cm: "cpp", icon: "cplusplus", run: "cpp" }, cc: { cm: "cpp", icon: "cplusplus", run: "cpp" }, hpp: { cm: "cpp", icon: "cplusplus" }, go: { cm: "go", icon: "go", run: "go" },
   java: { cm: "java", icon: "openjdk", run: "java" }, scm: { cm: "scheme", icon: "scheme", run: "scheme" }, ss: { cm: "scheme", icon: "scheme", run: "scheme" },
   clj: { cm: "clojure", icon: "clojure", run: "clojure" }, cljs: { cm: "clojure", icon: "clojure", run: "clojure" }, pro: { cm: "prolog", icon: "prolog", run: "prolog" },
-  bas: { cm: "basic", icon: "basic", run: "basic" }, wat: { cm: "wast", icon: "webassembly", run: "wat" }, bf: { cm: "brainfuck", icon: "brainfuck", run: "bf" },
+  bas: { cm: "basic", icon: "basic", run: "basic" }, wat: { cm: "wast", icon: "webassembly", run: "wat" }, bf: { cm: "brainfuck", icon: "brainfuck", run: "bf" }, ino: { cm: "cpp", icon: "arduino" },
   xml: { cm: "xml", icon: "html5" }, svg: { cm: "xml", icon: "html5" }, txt: { cm: "text" }, yml: { cm: "yaml" }, yaml: { cm: "yaml" }, toml: { cm: "toml" }, sh: { cm: "shell" }
 };
 export function extOf(path) { const m = /\.([^./]+)$/.exec(path || ""); return m ? m[1].toLowerCase() : "" }

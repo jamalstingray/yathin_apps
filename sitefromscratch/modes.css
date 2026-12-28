@@ -54,3 +54,15 @@
 @media (max-width:760px){.mgrid{grid-template-columns:1fr 1fr}.mcard{min-height:56px;padding:8px 10px;gap:8px}.mcard .mi{font-size:22px}.mcard small{display:none}}
 #modebar .mseg.soon{opacity:.6;cursor:default;border-style:dashed}
 #modebar .mseg.soon .sn{font-size:11px;font-weight:500;padding:1px 7px;border-radius:999px;background:var(--md-tertiary-container);color:var(--md-on-tertiary-container)}
+/* Arduino & MicroPython panel (above the console) */
+#fwPane{display:none;flex-direction:column;gap:6px;padding:8px 10px;background:var(--md-scl);border-bottom:1px solid var(--md-outline-variant);flex:none}
+#ws[data-mode=firmware] #fwPane{display:flex}
+.fwrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fwrow .btn{height:40px;padding:0 14px}
+.fwsel{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--md-on-surface-variant)}
+.fwsel select{height:40px;border-radius:10px;border:1px solid var(--md-outline);background:var(--md-surface);color:var(--md-on-surface);padding:0 8px;font:500 14px var(--font)}
+.fwst{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--md-on-surface-variant)}
+#fwSend{flex:1;min-width:160px;height:40px;border-radius:10px;border:1px solid var(--md-outline);background:var(--md-surface);color:var(--md-on-surface);padding:0 12px;font:400 14px var(--mono)}
+.fwhelp{font-size:12.5px;line-height:17px;color:var(--md-on-surface-variant)}
+.publim{background:var(--md-secondary-container);color:var(--md-on-secondary-container)!important;border-radius:12px;padding:10px 12px;font-size:13.5px}
+@media (max-width:760px){#ws[data-mode=firmware][data-view=code] #fwPane{display:none}}

@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="app.css?v=4">
-<link rel="stylesheet" href="modes.css?v=1">
+<link rel="stylesheet" href="modes.css?v=2">
 <link rel="stylesheet" href="ai-helper.css?v=2">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Site from Scratch","description":"Free in-browser code editor for websites and programs in many languages, with live preview, console, versions and publishing.","url":"https://yathinlooops.pages.dev/sitefromscratch/","applicationCategory":"DeveloperApplication","operatingSystem":"Web browser","image":"https://yathinlooops.pages.dev/sitefromscratch/icon-512.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"Yathin Pedamallu"},"publisher":{"@type":"Organization","name":"Yathin Looops","url":"https://yathinlooops.pages.dev/"}}</script>
 <script>try{var t=localStorage.getItem("sfs-theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.dataset.theme="dark"}catch(e){}</script>
@@ -83,6 +83,7 @@
   <div class="split" id="split" title="Drag to resize" aria-hidden="true"></div>
   <section id="side">
     <div id="robotPane" aria-label="Robot"></div>
+    <div id="fwPane" aria-label="Board"></div>
     <div id="previewPane" aria-label="Preview">
       <div class="ph">
         <b>Preview</b>
@@ -99,6 +100,7 @@
     <div id="consolePane" aria-label="Console">
       <div class="ph"><b>Console</b><span id="cStatus" class="cstat"></span><span class="sp"></span>
         <button class="chip rp" id="inBtn" type="button" title="Typing input for your program (like input() in Python)">⌨️ Input</button>
+        <button class="ib rp" id="saveOutBtn" type="button" title="Save all the output (.txt)" aria-label="Save all the output">⬇</button>
         <button class="ib rp" id="clearBtn" type="button" title="Clear" aria-label="Clear console">🧹</button>
       </div>
       <div id="stdinBox" hidden><label for="stdin">Input for your program (one answer per line):</label><textarea id="stdin" rows="2" spellcheck="false" placeholder="Like: Yathin"></textarea></div>
@@ -128,6 +130,6 @@
 <script src="/yathinai/robot/studio/robot-link.js?v=1"></script>
 <script src="/yathinai/robot/studio/robots.js?v=3"></script>
 <script src="/yathinai/robot/studio/firmware.js?v=3"></script>
-<script type="module" src="app.js?v=4"></script>
+<script type="module" src="app.js?v=5"></script>
 </body>
 </html>

@@ -116,10 +116,10 @@ async function runProlog(code) {
     var shown = 0;
     await new Promise(function (res) {
       function next() {
-        if (shown >= 20) return res();
+        
         session.answer({
           success: function (a) { shown++; var t = session.format_answer(a); if (t !== "true." && t !== "true") out(t + "\n"); next() },
-          fail: function () { if (!shown) out("false.\n"); res() }, error: function (e) { err("Error: " + pl.format_answer(e) + "\n"); res() }, limit: function () { err("Stopped: the query took too many steps.\n"); res() }
+          fail: function () { if (!shown) out("false.\n"); res() }, error: function (e) { err("Error: " + pl.format_answer(e) + "\n"); res() }, limit: function () { setTimeout(next, 0) }   // no step limit: keep going (Stop ends it)
         });
       }
       next();

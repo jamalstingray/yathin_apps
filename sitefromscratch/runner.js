@@ -6,7 +6,8 @@
 import { createRunner } from "./vendor/sandrun/index.js";
 
 let sr = null;
-function sandrun() { return sr || (sr = createRunner({ timeoutMs: 120000, loadTimeoutMs: 300000, maxOutputBytes: 400000 })) }
+// no time or output limit: Stop ends any program
+function sandrun() { return sr || (sr = createRunner({ timeoutMs: 2147483647, loadTimeoutMs: 600000, maxOutputBytes: Number.MAX_SAFE_INTEGER })) }
 
 /* ---------- the xrun frame ---------- */
 let frame = null, frameReady = null, nextId = 1;
@@ -31,7 +32,7 @@ function frameMain(src) {
 async function ensureFrame() {
   if (frameReady) return frameReady;
   frameReady = (async () => {
-    const src = await (await fetch(new URL("xrun-worker.js?v=1", import.meta.url))).text();
+    const src = await (await fetch(new URL("xrun-worker.js?v=2", import.meta.url))).text();
     const el = document.createElement("iframe");
     el.setAttribute("sandbox", "allow-scripts");
     el.setAttribute("aria-hidden", "true"); el.tabIndex = -1; el.title = "program runner";
@@ -66,7 +67,6 @@ export async function run(L, opt) {
     opt.onStatus && opt.onStatus(firstRunNote(lang, big));
     const r = await sandrun().run({ language: lang, files, stdin: opt.stdin || "", onOutput: (s, t) => opt.onOutput(s, t) });
     if (r.error && !r.stderr) opt.onOutput("stderr", r.error + "\n");
-    if (r.timedOut) opt.onOutput("stderr", "Stopped: it ran for more than 2 minutes.\n");
     return { exitCode: r.exitCode, durationMs: r.durationMs, engine: r.engine };
   }
   await ensureFrame();
