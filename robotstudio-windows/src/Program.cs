@@ -3,7 +3,7 @@
 // Opens https://yathinlooops.pages.dev/yathinai/robot/studio/ as its own app window in Microsoft Edge
 // (always part of Windows 10/11) or Google Chrome, using the browser's "app" mode with its own profile in
 // %LOCALAPPDATA%\RobotStudio\browser. That's on purpose: USB (Web Serial) and Bluetooth (Web Bluetooth)
-// need the browser's device picker, which Edge and Chrome have and the built-in WebView2 engine doesn't.
+// need the browser's own device picker, which Edge and Chrome show (a WebView2 window would have to build its own).
 // No installer and no admin:
 //   first run   copies itself to %LOCALAPPDATA%\RobotStudio\RobotStudio.exe and adds Start menu + desktop
 //               shortcuts (once; delete one and it stays deleted)

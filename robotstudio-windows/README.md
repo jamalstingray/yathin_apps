@@ -10,7 +10,8 @@ Open it, click **More info**, then **Run anyway**.
   "Robot Studio" to the Start menu and the desktop (once; delete a shortcut and it stays deleted).
 - The window is Microsoft Edge (part of Windows 10/11) or Google Chrome in app mode, with its own profile in
   `%LOCALAPPDATA%\RobotStudio\browser`. That's what makes **USB (Web Serial)** and **Bluetooth (Web Bluetooth)**
-  robots work: those need the browser's device picker, which the WebView2 engine used by YathinAI.exe doesn't have.
+  robots work: those need the browser's own device picker. Every build is tested on a Windows runner: Edge opens its
+  USB port picker from the app window (the runner has no Bluetooth radio, so Bluetooth answers "adapter not available").
 - Nothing to update: it always opens the live Robot Studio.
 - No Edge or Chrome? It opens Robot Studio in your normal browser and tells you USB/Bluetooth need Edge or Chrome.
 - Log: `%LOCALAPPDATA%\RobotStudio\app.log`.

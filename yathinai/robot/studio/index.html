@@ -190,6 +190,7 @@ dialog input[type=checkbox]{accent-color:var(--md-primary);width:18px;height:18p
     <button class="b rp" id="openBtn" title="Open"><span class="i" aria-hidden="true">📂</span><span class="hide-s">Open</span></button>
     <button class="b rp" id="saveBtn" title="Save (Ctrl+S)"><span class="i" aria-hidden="true">💾</span><span class="hide-s">Save</span></button>
     <button class="b rp" id="pyBtn" title="Download Python"><span class="i" aria-hidden="true">⬇</span><span class="hide-s">Python</span></button>
+    <button class="b tonal rp" id="getAppBtn" type="button" title="Download Robot Studio for Windows, or install it as an app"><span class="i" aria-hidden="true">💻</span><span class="hide-s">Download</span></button>
     <button class="b tonal rp" id="installBtn" style="display:none"><span class="i" aria-hidden="true">📲</span>Install app</button>
     <span id="acct"></span>
   </div>
@@ -272,6 +273,51 @@ dialog input[type=checkbox]{accent-color:var(--md-primary);width:18px;height:18p
   <label style="display:flex;gap:10px;align-items:center;margin-top:14px;font-size:14px"><input type="checkbox" id="saveFile" checked> Also download a file</label>
   <div class="row"><button class="db" id="saveCancel">Cancel</button><button class="db pri" id="saveOk">Save</button></div>
 </dialog>
+<!-- Get the app: Windows download (RobotStudio.exe from release robotstudio-windows) + install as an app (PWA) -->
+<dialog id="getApp">
+  <h3>💻 Get Robot Studio as an app</h3>
+  <div class="ga-card">
+    <b>Robot Studio for Windows</b>
+    <p>One small file, no installer. It opens Robot Studio in its own window, with a Start menu and desktop shortcut. <b>USB and Bluetooth robots work</b> (it uses Microsoft Edge, which comes with Windows, or Chrome).</p>
+    <a class="db pri ga-dl" id="gaWin" href="https://github.com/yathinapps/yathin_apps/releases/download/robotstudio-windows/RobotStudio.exe">⬇ Download RobotStudio.exe <span class="ga-size" data-rs-size>(69 KB)</span></a>
+    <p class="ga-note">Windows may show “Windows protected your PC”. Click <b>More info → Run anyway</b>. It's safe: made by Yathin Pedamallu (a 10-year-old).</p>
+  </div>
+  <div class="ga-card">
+    <b>Install on this device</b>
+    <p>Works on Windows, Mac, Chromebook and Android. It works offline too.</p>
+    <button class="db pri" id="gaPwa" type="button">📲 Install Robot Studio</button>
+    <p class="ga-note" id="gaPwaHelp" hidden>In Chrome or Edge, open the browser menu <b>⋮</b> and choose <b>Install Robot Studio</b> (or <b>Apps → Install this site as an app</b>). On iPhone or iPad: <b>Share → Add to Home Screen</b> (USB and Bluetooth don't work there).</p>
+  </div>
+  <div class="row"><button class="db" id="gaClose" type="button">Close</button></div>
+</dialog>
+<style>
+.ga-card{background:var(--md-surface);border-radius:16px;padding:14px 16px;margin:0 0 12px}
+.ga-card p{margin:6px 0 10px;font-size:14px;line-height:20px;color:var(--md-on-surface-variant)}
+.ga-card .db{display:inline-flex;align-items:center;gap:6px;text-decoration:none;height:auto;min-height:40px;padding:8px 18px}
+.ga-card .ga-note{font-size:13px;margin:10px 0 0}
+.ga-size{opacity:.85;font-weight:400}
+</style>
+<script>/* Get the app dialog (Windows download + install) */
+(function(){
+  var q=new URLSearchParams(location.search),inApp=q.get("app")==="win"||matchMedia("(display-mode: standalone)").matches;
+  var btn=document.getElementById("getAppBtn"),dlg=document.getElementById("getApp"),ev=null;
+  if(inApp&&btn)btn.style.display="none";
+  addEventListener("beforeinstallprompt",function(e){ev=e});
+  addEventListener("appinstalled",function(){ev=null;var b=document.getElementById("gaPwa");if(b){b.textContent="✅ Installed";b.disabled=true}});
+  if(btn)btn.onclick=function(){dlg.showModal()};
+  document.getElementById("gaClose").onclick=function(){dlg.close()};
+  document.getElementById("gaPwa").onclick=function(){
+    var help=document.getElementById("gaPwaHelp");
+    if(ev){try{ev.prompt();ev.userChoice.then(function(c){if(c.outcome==="accepted")dlg.close()}).catch(function(){});ev=null;return}catch(e){}}
+    help.hidden=false;
+  };
+  fetch("https://api.github.com/repos/yathinapps/yathin_apps/releases/tags/robotstudio-windows").then(function(r){return r.ok?r.json():null}).then(function(j){
+    var a=j&&j.assets&&j.assets.filter(function(x){return x.name==="RobotStudio.exe"})[0];if(!a)return;
+    var t=a.size>=1048576?(a.size/1048576).toFixed(1)+" MB":Math.round(a.size/1024)+" KB";
+    document.querySelectorAll("[data-rs-size]").forEach(function(s){s.textContent="("+t+")"});
+  }).catch(function(){});
+})();
+</script>
 <div class="rfab"><button class="fab st rp" type="button" onclick="document.getElementById('stop').click()" aria-label="Stop"><span class="i" aria-hidden="true">■</span></button><button class="fab go rp" type="button" id="runFab" aria-label="Run"><span class="i" aria-hidden="true">▶</span>Run</button></div>
 <nav class="bnav" aria-label="Views">
   <button type="button" data-v="blocks" class="on"><span class="ind" aria-hidden="true">🧩</span>Blocks</button>
