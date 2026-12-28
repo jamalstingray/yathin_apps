@@ -120,3 +120,4 @@ dialog.yp[open]{display:flex}
  .yp-side{overflow:visible}
  .yp-pal{grid-template-columns:repeat(8,1fr)}
 }
+.ys-pick > p{grid-column:1/-1}

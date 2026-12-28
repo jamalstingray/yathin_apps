@@ -367,7 +367,7 @@
   pane.querySelectorAll(".ys-tabs button").forEach(b => b.onclick = () => { tab = b.dataset.t; drawPanel() });
   let panelT = null; function drawPanelSoon() { clearTimeout(panelT); panelT = setTimeout(drawPanel, 120) }
   function cards(list, cur, kind) {
-    return `<div class="ys-grid">${list.map((c, i) => `<div class="ys-card${i === cur ? " on" : ""}" data-i="${i}"><span class="n">${i + 1}</span>${thumb(c)}<input value="${esc(c.name)}" maxlength="30" aria-label="Name" data-name="${i}"><div class="act"><button data-edit="${i}" title="Edit in the paint editor">✏️</button><button data-dup="${i}" title="Duplicate">📑</button><button data-del="${i}" title="Delete">✕</button></div>${c.credit ? `<small class="cr" title="${esc(c.credit)}">ⓘ</small>` : ""}</div>`).join("")}</div>`;
+    return `<div class="ys-grid">${list.map((c, i) => `<div class="ys-card${i === cur ? " on" : ""}" data-i="${i}"><span class="n">${i + 1}</span>${thumb(c)}<input value="${esc(c.name)}" maxlength="30" aria-label="Name" data-name="${i}"><div class="act"><button data-edit="${i}" title="Edit in the paint editor">✏️</button><button data-dup="${i}" title="Duplicate">📑</button><button data-del="${i}" title="Delete">✕</button></div>${c.credit ? `<small class="cr" title="${esc(c.credit)}">ℹ️</small>` : ""}</div>`).join("")}</div>`;
   }
   function bindCards(list, getCur, setCur, onEdit, kind) {
     const P = $("#ysPanel");
@@ -464,7 +464,7 @@
   function icoFind(q, all) { return fetch(ICO + "search?limit=" + (all ? 48 : 64) + (all ? "" : "&prefixes=fluent-emoji-flat,ph,noto,material-symbols,game-icons,twemoji,streamline-emojis,openmoji,mdi,tabler,lucide") + "&query=" + encodeURIComponent(q)).then(r => r.json()).then(j => ({ icons: (j.icons || []).filter(n => !/^ph:/.test(n) || /-fill$/.test(n)).filter(n => !/^fluent-emoji:/.test(n)), sets: j.collections || {} })).catch(() => ({ icons: [], sets: {} })) }
   const icoUrl = (n, h) => ICO + n.replace(":", "/") + ".svg?height=" + (h || 96) + (/^(ph|mdi|tabler|lucide|material-symbols):/.test(n) ? "&color=%231d1b20" : "");
   function search(kind) {
-    const d = dialog("🔍 Search pictures", `<p class="ys-muted">Same search as Maker 2.0: stickers and icons (Iconify), plus free pictures from Wikimedia Commons. Check the credit (ⓘ) before sharing.</p>
+    const d = dialog("🔍 Search pictures", `<p class="ys-muted">Same search as Maker 2.0: stickers and icons (Iconify), plus free pictures from Wikimedia Commons. Check the credit (ℹ️) before sharing.</p>
       <div class="ys-srow"><input id="ysQ" type="text" placeholder="${kind === "backdrop" ? "Try: forest, city, space, beach" : "Try: cat, car, robot, star"}" aria-label="Search"><button class="db pri" id="ysGo">Search</button></div><div id="ysRes" class="ys-res"></div>`, true);
     const go = async () => {
       const q = d.querySelector("#ysQ").value.trim(), R = d.querySelector("#ysRes"); if (!q) return; R.innerHTML = '<p class="ys-muted">Searching…</p>';
