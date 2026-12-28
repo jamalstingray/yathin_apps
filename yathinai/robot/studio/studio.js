@@ -318,13 +318,23 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
   const QCOL = { red: [255, 0, 0], orange: [255, 90, 0], yellow: [255, 200, 0], green: [0, 255, 0], blue: [0, 0, 255], purple: [160, 0, 255], pink: [255, 40, 140], white: [255, 255, 255] };
   const QEMO = { happy: 1, angry: 2, basic: 3, sad: 4, crying: 4, disco: 5, giggle: 6, super_angry: 7, love: 8, heart: 8, nerd: 9, no: 10, reject: 10, surprised: 11, wave: 12 };
   const QANIM = { happy: 1, nerdy: 2, curious: 3, thinking: 3, angry: 4, contempt: 5, blink: 6, fear: 7, scared: 7, surprised: 8, wink: 9, wave: 10, look: 3, sleepy: 6, heartbeat: 1, sad: 5 };
+  const QLET = { white: "a", red: "b", green: "c", blue: "d", orange: "e", cyan: "f", purple: "g", magenta: "g", pink: "g", yellow: "h", darkgreen: "i", off: "j" };
+  const qLetter = c => QLET[String(c).toLowerCase()] || "a";
+  const qLetters = str => [...str].map(ch => ch.charCodeAt(0));
   function qPacket(action, device, data) { const a = [255, 85, 0, 0, action, device]; (data || []).forEach(d => Array.isArray(d) ? a.push(...d) : a.push(+d & 255)); a[2] = a.length - 3; return new Uint8Array(a) }
   const f32 = v => Array.from(new Uint8Array(new Float32Array([v]).buffer));
   function quarkyLink(writeBytes) {
     let buf = [], waiters = [], dead = false;
     const link = {
-      quarky: true, speed: 100,
+      quarky: true, speed: 100, textSpeed: 1, textColor: "blue",
       packets: 0,
+      // the stock firmware streams its sensors (PictoBlox 'VM pre-store'): FF 55 idx 08 [buttons/IR bits] [IR L 2B] [IR R 2B] [touch bits] [analog1..3 2B] [ultrasonic1..2 2B] 0D 0A
+      sensors: { buttonL: 0, buttonR: 0, buttonB: 0, irL: 0, irR: 0, irLA: 0, irRA: 0, touch: [0, 0, 0, 0, 0], ultrasonic: 0, at: 0 },
+      readSensors(p) {
+        const n = 4, w = i => p[i] | (p[i + 1] << 8), S = link.sensors;
+        S.buttonL = p[n] & 1; S.buttonR = (p[n] >> 1) & 1; S.buttonB = (p[n] >> 2) & 1; S.irL = (p[n] >> 3) & 1; S.irR = (p[n] >> 4) & 1;
+        S.irLA = w(n + 1); S.irRA = w(n + 3); for (let k = 0; k < 5; k++) S.touch[k] = (p[n + 5] >> k) & 1; S.ultrasonic = w(n + 12); S.at = performance.now();
+      },
       // replies are FF 55 … 0D 0A; anything before FF 55 is skipped so the stream re-syncs by itself
       feed(bytes) {
         rawLog(bytes);
@@ -332,7 +342,7 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
           buf.push(b);
           if (buf.length === 1 && b !== 255) { buf = []; continue }
           if (buf.length === 2 && b !== 85) { buf = b === 255 ? [255] : []; continue }
-          const n = buf.length; if (n >= 4 && buf[n - 2] === 13 && buf[n - 1] === 10) { const pkt = buf; buf = []; link.packets++; const now = performance.now(), i = waiters.findIndex(w => pkt.length === 4 || w.after <= now); if (i >= 0) waiters.splice(i, 1)[0](pkt) }   // "done" is FF 55 0D 0A; other packets (status) only count once the command's own time has passed
+          const n = buf.length; if (n >= 4 && buf[n - 2] === 13 && buf[n - 1] === 10) { const pkt = buf; buf = []; link.packets++; const type = pkt[3]; if (type === 8 && pkt.length >= 21) { link.readSensors(pkt); continue } const now = performance.now(), i = waiters.findIndex(w => pkt.length === 4 || (type >= 1 && type <= 6) || w.after <= now); if (i >= 0) waiters.splice(i, 1)[0](pkt) }   // replies (types 1-6, like PictoBlox) end a command; type 8 is the sensor stream
           if (buf.length > 512) buf = [];
         }
       },
@@ -357,27 +367,40 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
         if (C === "PING") { await link.write(2, 145, []); return "OK Quarky" }
         if (C === "M") return run(a.toUpperCase() === "B" ? 2 : 1, Math.max(0, +b || 1000) / 1000);
         if (C === "T") return run(a.toUpperCase() === "L" ? 3 : 4, Math.max(0, +b || 90) / 90 * 0.5);   // about 0.5 s per quarter turn at full speed
+        if (C === "GO") { await link.write(2, 147, [{ F: 1, B: 2, L: 3, R: 4 }[a.toUpperCase()] || 1, Math.max(0, Math.min(100, +b || link.speed))]); return "OK" }   // keep going until stop
         if (C === "S") { await link.write(2, 145, []); return "OK" }
         if (C === "V") { link.speed = Math.max(10, Math.min(100, +a || 100)); return "OK" }
-        if (C === "LED") { const col = a === "0" || a.toUpperCase() === "OFF" ? [0, 0, 0] : (QCOL[(b || "white").toLowerCase()] || QCOL.white); await link.write(2, 136, [4, 3, col[1], col[0], col[2], 100]); return "OK" }
+        // the 7x5 screen: one packet with 35 color letters (PictoBlox 'display matrix'): a white b red c green d blue e orange f cyan g magenta h yellow i dark green j off
+        if (C === "LED") { if (a === "0" || a.toUpperCase() === "OFF") { await link.write(2, 138, []); return "OK" } await link.write(2, 143, [qLetters(qLetter(b || "white").repeat(35))]); return "OK" }
         if (C === "CLR") { await link.write(2, 138, []); return "OK" }
-        if (C === "PX") { const x = +a, y = +rest[0], col = QCOL[(rest[1] || "red").toLowerCase()] || [0, 0, 0]; await link.write(2, 136, [x, y, col[1], col[0], col[2], 100]); return "OK" }
-        if (C === "MX") {   // MX <rows of 0/1 joined by ","> <color>: clear, then light the "1" pixels
-          const rows = a.split(","), col = QCOL[(b || "red").toLowerCase()] || QCOL.red;
-          await link.write(2, 138, []);
-          for (let y = 0; y < rows.length && y < 5; y++) for (let x = 0; x < rows[y].length && x < 7; x++) if (rows[y][x] === "1") await link.write(2, 136, [x + 1, y + 1, col[1], col[0], col[2], 100]);
-          return "OK";
+        if (C === "FRAME") { await link.write(2, 143, [qLetters(String(a).padEnd(35, "j").slice(0, 35))]); return "OK" }   // FRAME <35 letters>
+        if (C === "PX") { const x = +a, y = +rest[0], col = QCOL[(rest[1] || "red").toLowerCase()] || [0, 0, 0]; await link.write(2, 136, [x, y, col[1], col[0], col[2]]); return "OK" }
+        if (C === "MX") {   // MX <5 rows of 7 "0/1" joined by ","> <color>
+          const rows = a.split(","), L = qLetter(b || "red"); let f = "";
+          for (let y = 0; y < 5; y++) for (let x = 0; x < 7; x++) f += (rows[y] || "")[x] === "1" ? L : "j";
+          await link.write(2, 143, [qLetters(f)]); return "OK";
         }
         if (C === "EMO") { const n = QEMO[a.toLowerCase()]; if (n) await link.write(2, 152, [n]); return n ? "OK" : "ERR no such emotion" }
         if (C === "ANIM") { const n = QANIM[a.toLowerCase()] || 6; await link.write(1, 153, [n], 6000, 300); return "OK" }
+        if (C === "PATTERN") { const n = Math.max(1, Math.min(7, +a || 1)), ms = Math.max(50, Math.min(60000, +b || 1000)); await link.write(1, 142, [n, ms & 255, ms >> 8], ms + 4000, 100); return "OK" }
         if (C === "SAY" || C === "TXT") {
-          const text = (a + (b ? " " + b : "")).replace(/[^\x20-\x7e]/g, "").slice(0, 60) || " ", col = QCOL.blue;
+          const text = (a + (b ? " " + b : "")).replace(/[^\x20-\x7e]/g, "").slice(0, 60) || " ", col = QCOL[link.textColor] || QCOL.blue;
           if (text.length === 1) { await link.write(2, 158, [col[0], col[1], col[2], text.charCodeAt(0)]); return "OK" }
-          await link.write(1, 156, [100, col[0], col[1], col[2], [...text].map(ch => ch.charCodeAt(0))], 3000 + text.length * 700, text.length * 300); return "OK";
+          // speed is in tenths of a second per column (PictoBlox sends 3 in its easy blocks); 100 would scroll for minutes
+          await link.write(1, 156, [link.textSpeed, col[0], col[1], col[2], [...text].map(ch => ch.charCodeAt(0))], 3000 + (text.length * 6 + 8) * link.textSpeed * 110, 0); return "OK";
         }
-        if (C === "D?") return "D 999";
-        if (C === "BEEP" || C === "TONE") return "OK";   // the speaker's stage-mode command isn't known yet
-        if (C === "CAPS?") return "CAPS wheels,matrix,speaker,touch,line";
+        // speaker: 35 = play frequencies [count, Hz (2 bytes)…, ms (2 bytes)], 34 = note ["C4", length 1/2/4/8/16], 148 = built-in sound name, 150 = stop sound
+        if (C === "BEEP") { const ms = Math.max(20, Math.min(5000, +a || 200)); await link.write(2, 35, [1, 880 & 255, 880 >> 8, ms & 255, ms >> 8]); await sleepRaw(ms); return "OK" }
+        if (C === "TONE") { const hz = Math.max(31, Math.min(8000, Math.round(+a || 440))), ms = Math.max(20, Math.min(5000, +b || 200)); await link.write(2, 35, [1, hz & 255, hz >> 8, ms & 255, ms >> 8]); await sleepRaw(ms); return "OK" }
+        if (C === "SND") { const name = String(a || "QuarkyIntro").replace(/[^A-Za-z]/g, ""); await link.write(2, 148, [[...name].map(ch => ch.charCodeAt(0))]); return "OK" }
+        if (C === "SNDSTOP") { await link.write(2, 150, []); return "OK" }
+        // sensors come from the stream
+        if (C === "D?") return "D " + (link.sensors.ultrasonic > 0 && link.sensors.ultrasonic < 400 ? link.sensors.ultrasonic : 999);
+        if (C === "TOUCH?") { const k = Math.max(1, Math.min(5, +a || 1)) - 1; return "D " + (a === "" ? (link.sensors.touch.some(Boolean) ? 1 : 0) : link.sensors.touch[k]) }
+        if (C === "IR?") return "D " + (a.toUpperCase() === "R" ? link.sensors.irR : link.sensors.irL);
+        if (C === "IRA?") return "D " + (a.toUpperCase() === "R" ? link.sensors.irRA : link.sensors.irLA);
+        if (C === "BTN?") return "D " + (a.toUpperCase() === "R" ? link.sensors.buttonR : link.sensors.buttonL);
+        if (C === "CAPS?") return "CAPS wheels,matrix,speaker,touch,ir,buttons";
         return "ERR not on Quarky";
       }
     };
@@ -427,7 +450,7 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
     if (!hello) {   // maybe a quiet Quarky: ask it for a pin reading (harmless) in its own packets
       let got = false; const q = quarkyLink(b => writer.write(b)); const seen = [];
       rawTap = bytes => { for (const b of bytes) seen.push(b); q.feed(bytes); if (ff55(seen)) got = true };
-      try { await q.write(1, 30, [15, 0], 1500) } catch (e) { }
+      try { await q.write(1, 130, [], 1500) } catch (e) { }   // PictoBlox's firmware check: FF 55 03 00 01 82
       if (got) return asQuarky(q);
       rawTap = null;
     }
@@ -731,7 +754,7 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
   let deferred = null; addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; $("#installBtn").style.display = "" });
   $("#installBtn").onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $("#installBtn").style.display = "none" };
   /* updates: the service worker always checks the network; when a newer version takes over, offer a Reload */
-  const BUILD = "rs-2026-12-28-7"; window.yrsBuild = BUILD;
+  const BUILD = "rs-2026-12-28-8"; window.yrsBuild = BUILD;
   function newVersionBar() {
     if ($("#yrsUpd")) return;
     const d = document.createElement("div"); d.id = "yrsUpd"; d.setAttribute("role", "status");
