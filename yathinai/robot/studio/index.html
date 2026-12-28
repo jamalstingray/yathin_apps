@@ -209,7 +209,7 @@ dialog input[type=checkbox]{accent-color:var(--md-primary);width:18px;height:18p
     </div>
     <div class="pane on" id="simP">
       <div id="simWrap"><canvas id="sim" width="1000" height="700" aria-label="Robot simulator"></canvas></div>
-      <div class="simbar"><button class="sb rp" id="testBtn" title="Light, beep and a small wiggle to check the robot answers"><span class="i" aria-hidden="true">🧪</span>Test robot</button><button class="sb rp" id="simReset"><span class="i" aria-hidden="true">↺</span>Reset robot</button><button class="sb rp" id="simClear"><span class="i" aria-hidden="true">🧽</span>Clear trail</button><button class="sb rp" id="simBox"><span class="i" aria-hidden="true">📦</span>Move the box</button><label class="sb" title="Show bytes from the robot as hex in the log (for fixing connections)" style="padding:0 10px"><input type="checkbox" id="rawChk" style="accent-color:var(--md-primary)"> Show TX/RX bytes</label><span id="simInfo"></span></div>
+      <div class="simbar"><button class="sb rp" id="testBtn" title="Light, beep and a small wiggle to check the robot answers"><span class="i" aria-hidden="true">🧪</span>Test robot</button><button class="sb rp" id="simReset"><span class="i" aria-hidden="true">↺</span>Reset robot</button><button class="sb rp" id="simClear"><span class="i" aria-hidden="true">🧽</span>Clear trail</button><button class="sb rp" id="simBox"><span class="i" aria-hidden="true">📦</span>Move the box</button><label class="sb" title="Show bytes from the robot as hex in the log (for fixing connections)" style="padding:0 10px"><input type="checkbox" id="rawChk" style="accent-color:var(--md-primary)"> Show TX/RX bytes</label><span class="sensors" title="Simulator sensors"><label class="sb" title="Light level the light sensor sees">☀️ <input type="range" id="simLight" min="0" max="100" value="60" style="width:70px;accent-color:var(--md-primary)"></label><select id="simTilt" class="sb" title="Tilt the simulated robot"><option value="none">📐 flat</option><option value="left">tilt left</option><option value="right">tilt right</option><option value="forward">tilt forward</option><option value="back">tilt back</option></select><button class="sb rp" data-simbtn="a" title="Hold for button A (or press the A key)">A</button><button class="sb rp" data-simbtn="b" title="Hold for button B (or press the B key)">B</button><label class="sb" title="Show the dark line for line-following"><input type="checkbox" id="simTrack" style="accent-color:var(--md-primary)"> line</label></span><span id="simInfo"></span></div>
       <div id="log" aria-live="polite"></div>
     </div>
     <div class="pane" id="stageP"></div>
@@ -338,9 +338,12 @@ dialog input[type=checkbox]{accent-color:var(--md-primary);width:18px;height:18p
 <script src="blockly/python_compressed.js"></script>
 <script src="blockly/en.js"></script>
 <script src="../../yai-signin.js?v=1"></script>
+<script src="parts.js?v=1"></script>
+<script src="blocks.js?v=1"></script>
 <script src="stage-blocks.js?v=1"></script>
-<script src="studio.js?v=8"></script>
-<script src="codegen.js?v=1"></script>
+<script src="studio.js?v=9"></script>
+<script src="robots.js?v=1"></script>
+<script src="codegen.js?v=2"></script>
 <script src="stage-art.js?v=1"></script><script src="stage-sounds.js?v=1"></script><script src="stage-paint.js?v=1"></script><script src="stage.js?v=1"></script>
 <link rel="stylesheet" href="ai-helper.css?v=1"><script src="ai-helper.js?v=1"></script>
 <script>/* Material touches: ripples, phone bottom navigation, Run FAB */

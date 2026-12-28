@@ -93,6 +93,10 @@
     mpy: b => `robot.alarm(${q(f(b, "TIME"))}, ${q(f(b, "TEXT"))})\n`
   });
 
+  // every block in blocks.js (and blocks other files register) brings its own code for each language
+  if (window.YRS_BLOCKS) window.YRS_BLOCKS.specs.forEach(sp => add(sp.json.type, { js: sp.js, cpp: sp.cpp, mpy: sp.mpy }));
+  const usesOf = () => { const u = new Set(), specs = window.YRS_BLOCKS ? window.YRS_BLOCKS.specs : []; ws().getAllBlocks(false).forEach(b => { const sp = specs.find(x => x.json.type === b.type); if (sp && sp.uses) u.add(sp.uses) }); return u };
+
   /* ---------- whole programs ---------- */
   const ws = () => RS.workspace || window.yrsWorkspace;
   const title = () => (RS.name ? RS.name() : "My robot").replace(/\n/g, " ");
@@ -121,7 +125,7 @@ ${(body || "// add some blocks").replace(/^/gm, "  ")}
     const defs = Object.keys(CPP.definitions_).filter(k => k[0] === "%").map(k => CPP.definitions_[k]);
     const decl = vars.map(x => { const n = CPP.nameDB_.getName(x.getId(), Blockly.Names.NameType.VARIABLE); return strVar.has(x.getId()) ? `String ${n} = "";` : `double ${n} = 0;` });
     CPP.nameDB_.reset();
-    const body = cppTidy(parts.join("\n").trim());
+    const body = cppTidy(parts.join("\n").trim()), scr = usesOf().has("screen");
     return `// ${title()}: made with Robot Studio (${SITE}) · made by Yathin Pedamallu
 // Arduino C++ for an Arduino Uno/Nano or ESP32 robot. Open it in the Arduino IDE and press Upload.
 ${PIN_NOTE}
@@ -132,12 +136,32 @@ const int PIN_ENA = 5, PIN_IN1 = 7, PIN_IN2 = 8, PIN_IN3 = 9, PIN_IN4 = 10, PIN_
 #endif
 int MS_PER_90 = 600;   // how long a 90° spin takes: tune this for your robot
 int SPEED = 200;       // motor speed 0-255
-
+const int PIN_LINE_L = A0, PIN_LINE_R = A1, PIN_LIGHT = A2, PIN_TOUCH = 2, PIN_BTN_A = 3, PIN_BTN_B = A3;   // optional sensors
+double TEMPO = 120;
+unsigned long timerStart = 0;
+${scr ? `#include <Adafruit_NeoPixel.h>   // Library Manager: "Adafruit NeoPixel"
+const int PIN_MATRIX = ${"A4"}, MATRIX_W = 7, MATRIX_H = 5;   // a 7×5 NeoPixel (WS2812) grid, wired row by row
+Adafruit_NeoPixel screen(MATRIX_W * MATRIX_H, PIN_MATRIX, NEO_GRB + NEO_KHZ800);
+void screenClear() { screen.clear(); screen.show(); }
+void screenBrightness(double pct) { screen.setBrightness(constrain((int)(pct * 2.55), 1, 255)); screen.show(); }
+void screenPixel(int x, int y, unsigned long rgb) { if (x < 1 || y < 1 || x > MATRIX_W || y > MATRIX_H) return; screen.setPixelColor((y - 1) * MATRIX_W + (x - 1), rgb >> 16, (rgb >> 8) & 255, rgb & 255); screen.show(); }
+void screenShow(const char* bits, unsigned long rgb) { for (int i = 0; i < MATRIX_W * MATRIX_H; i++) screen.setPixelColor(i, bits[i] == '1' ? screen.Color(rgb >> 16, (rgb >> 8) & 255, rgb & 255) : 0); screen.show(); }
+` : ""}
 void motors(int l, int r) {
   digitalWrite(PIN_IN1, l > 0); digitalWrite(PIN_IN2, l < 0); digitalWrite(PIN_IN3, r > 0); digitalWrite(PIN_IN4, r < 0);
   analogWrite(PIN_ENA, l ? SPEED : 0); analogWrite(PIN_ENB, r ? SPEED : 0);
 }
 void robotStop() { motors(0, 0); }
+void robotSetSpeed(double pct) { SPEED = constrain((int)(pct * 2.55), 0, 255); }
+void robotWheels(double l, double r) {   // -100..100 each
+  digitalWrite(PIN_IN1, l > 0); digitalWrite(PIN_IN2, l < 0); digitalWrite(PIN_IN3, r > 0); digitalWrite(PIN_IN4, r < 0);
+  analogWrite(PIN_ENA, constrain((int)(fabs(l) * 2.55), 0, 255)); analogWrite(PIN_ENB, constrain((int)(fabs(r) * 2.55), 0, 255));
+}
+void robotSweep(int f1, int f2, int ms) { for (int t = 0; t < ms; t += 10) { tone(PIN_BUZZ, f1 + (long)(f2 - f1) * t / ms, 12); delay(10); } noTone(PIN_BUZZ); }
+bool robotLine(int side) { return analogRead(side ? PIN_LINE_R : PIN_LINE_L) > 600; }   // dark line = high reading on most IR modules
+double robotLight() { return analogRead(PIN_LIGHT) * 100.0 / 1023; }
+bool robotTouched() { return digitalRead(PIN_TOUCH) == HIGH; }
+bool robotButton(int b) { return digitalRead(b ? PIN_BTN_B : PIN_BTN_A) == LOW; }
 void robotWait(double secs) { delay((unsigned long)(secs * 1000)); }
 void robotMove(int dir, double secs) { motors(dir, dir); robotWait(secs); robotStop(); }
 void robotTurn(int dir, double secs) { motors(dir, -dir); robotWait(secs); robotStop(); }
@@ -153,8 +177,9 @@ void setup() {
   Serial.begin(115200);
   int outs[] = { PIN_ENA, PIN_IN1, PIN_IN2, PIN_IN3, PIN_IN4, PIN_ENB, PIN_LED, PIN_TRIG, PIN_BUZZ };
   for (int p : outs) pinMode(p, OUTPUT);
-  pinMode(PIN_ECHO, INPUT);
-  randomSeed(analogRead(0));
+  pinMode(PIN_ECHO, INPUT); pinMode(PIN_TOUCH, INPUT); pinMode(PIN_BTN_A, INPUT_PULLUP); pinMode(PIN_BTN_B, INPUT_PULLUP);
+  randomSeed(analogRead(0));${scr ? "\n  screen.begin(); screen.setBrightness(60); screen.show();" : ""}
+  timerStart = millis();
 ${(body || "// add some blocks").replace(/^/gm, "  ")}
 }
 
@@ -176,6 +201,10 @@ ESP32 = sys.platform == "esp32"
 PINS = dict(ena=14, in1=27, in2=26, in3=25, in4=33, enb=32, led=2, trig=5, echo=18, buzz=4) if ESP32 else \\
        dict(ena=2, in1=3, in2=4, in3=5, in4=6, enb=7, led=25, trig=14, echo=15, buzz=16)   # Raspberry Pi Pico
 SECONDS_PER_90 = 0.6   # how long a 90 degree spin takes: tune this for your robot
+TEMPO = 120
+TIMER0 = time.ticks_ms()
+# optional parts: set a pin to use it (None = not fitted)
+EXTRA = dict(line_l=None, line_r=None, light=None, touch=None, btn_a=None, btn_b=None, matrix=None)   # matrix = pin of a 7x5 NeoPixel grid
 
 class Robot:
     def __init__(self, p):
@@ -189,6 +218,57 @@ class Robot:
             pin.value(1 if on else 0)
         self.ena.duty_u16(self.speed if l else 0); self.enb.duty_u16(self.speed if r else 0)
     def stop(self): self.motors(0, 0)
+    def set_speed(self, pct): self.speed = int(max(0, min(100, pct)) * 655)
+    def wheels(self, l, r):
+        for pin, on in zip(self.ins, (l > 0, l < 0, r > 0, r < 0)):
+            pin.value(1 if on else 0)
+        self.ena.duty_u16(int(min(100, abs(l)) * 655)); self.enb.duty_u16(int(min(100, abs(r)) * 655))
+    def go(self, d, speed=60):
+        self.set_speed(speed); s = {"forward": (1, 1), "back": (-1, -1), "left": (-1, 1), "right": (1, -1)}.get(d, (1, 1)); self.motors(*s)
+    def led_brightness(self, pct):
+        try:
+            self._ledpwm = getattr(self, "_ledpwm", None) or PWM(self.led_pin, freq=1000); self._ledpwm.duty_u16(int(max(0, min(100, pct)) * 655))
+        except Exception: self.led_pin.value(1 if pct > 0 else 0)
+    def blink(self, n):
+        for _ in range(int(n)):
+            self.led_pin.value(1); time.sleep(0.2); self.led_pin.value(0); time.sleep(0.2)
+    def sweep(self, f1, f2, ms):
+        for t in range(0, ms, 10):
+            self.buzz.freq(int(f1 + (f2 - f1) * t / ms)); self.buzz.duty_u16(20000); time.sleep_ms(10)
+        self.buzz.duty_u16(0)
+    def _pin(self, k, mode=Pin.IN):
+        return Pin(EXTRA[k], mode) if EXTRA.get(k) is not None else None
+    def line(self, side):
+        p = self._pin("line_l" if side == "left" else "line_r"); return bool(p and p.value())
+    def light(self):
+        from machine import ADC
+        return round(ADC(Pin(EXTRA["light"])).read_u16() * 100 / 65535) if EXTRA.get("light") is not None else 50
+    def touched(self, pad=0):
+        p = self._pin("touch"); return bool(p and p.value())
+    def button(self, b):
+        p = self._pin("btn_a" if b == "A" else "btn_b", Pin.IN); return bool(p and not p.value())
+    def tilted(self, d): return False
+    # the 7x5 LED screen (a NeoPixel grid wired row by row)
+    brightness = 0.6
+    def _np(self):
+        if EXTRA.get("matrix") is None: return None
+        if not hasattr(self, "_npx"):
+            import neopixel
+            self._npx = neopixel.NeoPixel(Pin(EXTRA["matrix"]), 35)
+        return self._npx
+    def show(self, bits, rgb=(255, 0, 0)):
+        n = self._np()
+        if not n:
+            print("[screen]", bits); return
+        c = tuple(int(v * self.brightness) for v in rgb)
+        for i in range(35): n[i] = c if bits[i] == "1" else (0, 0, 0)
+        n.write()
+    def pixel(self, x, y, rgb):
+        n = self._np()
+        if n and 1 <= x <= 7 and 1 <= y <= 5:
+            n[(int(y) - 1) * 7 + int(x) - 1] = tuple(int(v * self.brightness) for v in rgb); n.write()
+    def clear(self): self.show("0" * 35)
+    def scroll(self, text): print("[scroll]", text)
     def wait(self, secs): time.sleep(secs)
     def move(self, d, secs):
         s = -1 if d == "back" else 1

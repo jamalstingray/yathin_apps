@@ -129,7 +129,7 @@
 
   /* ---------- workspace ---------- */
   const ws = Blockly.inject("blocklyDiv", {
-    toolbox, media: "blockly/media/", renderer: "zelos", trashcan: true, sounds: true,
+    toolbox: window.YRS_BLOCKS ? window.YRS_BLOCKS.toolbox(null) : toolbox, media: "blockly/media/", renderer: "zelos", trashcan: true, sounds: true,
     theme: Blockly.Theme.defineTheme("yrs-m3", { base: Blockly.Themes.Classic, fontStyle: { family: "Roboto, 'Google Sans', system-ui, sans-serif", weight: "500", size: 12 }, componentStyles: { workspaceBackgroundColour: "#fef7ff", toolboxBackgroundColour: "#f7f2fa", flyoutBackgroundColour: "#f3edf7", flyoutOpacity: 0.98, scrollbarColour: "#cac4d0", insertionMarkerColour: "#6750a4" } }),
     grid: { spacing: 24, length: 2, colour: "#e7e0ec", snap: true },
     zoom: { controls: true, wheel: true, startScale: innerWidth < 600 ? 0.62 : 0.85, maxScale: 2, minScale: 0.35, scaleSpeed: 1.15 },
@@ -156,6 +156,25 @@
   let curName = (cur && cur.name) || "My robot";
   addEventListener("resize", () => Blockly.svgResize(ws));
 
+  // fallbacks so blocks yathin_robot.py doesn't know yet still run (they print what the robot would do)
+  const PY_SHIM = {
+    move_speed: "def move_speed(d, speed, s): move(d, s)", go: "def go(d, speed=60): print('[go]', d, speed)", spin: "def spin(d, s): turn(d, s * 150)", arc: "def arc(d, s): move('forward', s)",
+    wheels: "def wheels(l, r): print('[wheels]', l, r)", set_speed: "def set_speed(n): print('[speed]', n)", wiggle: "def wiggle(n):\n    for _ in range(int(n)): turn('left', 20); turn('right', 20)",
+    go_to: "def go_to(x, y): print('[go to]', x, y)", position: "def position(w): return 0", led_brightness: "def led_brightness(n): led(n > 0)",
+    blink: "def blink(n):\n    for _ in range(int(n)): led(True); wait(0.2); led(False); wait(0.2)", rainbow: "def rainbow(s): blink(int(s * 2))",
+    show_icon: "def show_icon(name, color='red'): print('[screen]', name)", show_grid: "def show_grid(g, color='red'): print('[screen]', g)", set_pixel: "def set_pixel(x, y, on): print('[pixel]', x, y, on)",
+    scroll: "def scroll(t): print('[scroll]', t)", animate: "def animate(name, n=1): print('[animation]', name, n)", clear_screen: "def clear_screen(): print('[screen] clear')", screen_brightness: "def screen_brightness(n): pass",
+    tone: "def tone(hz, s): beep(); wait(s)", note: "def note(n, beats): beep(); wait(beats * 60 / tempo_bpm)", melody: "def melody(name): beep()", sound: "def sound(name): beep()",
+    line_sensor: "def line_sensor(side): return False", light_level: "def light_level(): return 50", touched: "def touched(pad=0): return False", button_pressed: "def button_pressed(b): return False", tilted: "def tilted(d): return False",
+    timer: "_t0 = __import__('time').time()\ndef timer(): return round(__import__('time').time() - _t0, 2)", reset_timer: "def reset_timer():\n    global _t0\n    _t0 = __import__('time').time()"
+  };
+  function pyShim(body) {
+    const need = Object.keys(PY_SHIM).filter(k => new RegExp("\\b" + k + "\\(").test(body));
+    if (/\btempo_bpm\b|\bnote\(/.test(body) && !need.includes("tempo")) need.unshift("_tempo");
+    if (need.includes("reset_timer") && !need.includes("timer")) need.unshift("timer");
+    if (!need.length) return "";
+    return "\n# blocks yathin_robot.py may not have yet\n" + need.map(k => k === "_tempo" ? "tempo_bpm = 120" : "try:\n    " + k + "\nexcept NameError:\n" + PY_SHIM[k].split("\n").map(l => "    " + l).join("\n")).join("\n") + "\n";
+  }
   function pyCode() {
     let body = P.workspaceToCode(ws).trim();
     const hasAlarm = ws.getAllBlocks(false).some(b => b.type === "robot_alarm");
@@ -167,7 +186,7 @@
 #   python ${fileBase()}.py --serial /dev/ttyUSB0    an Arduino/ESP32 running robot_firmware.ino (COM3 on Windows)
 # "ask" needs a free key: export YATHIN_API_KEY=yai_...  (https://yathinlooops.pages.dev/yathinai/api/)
 from yathin_robot import *
-
+${pyShim(body)}
 robot_start()
 ${hasAnswer ? 'answer = ""\n' : ""}
 ${body || "pass"}
@@ -186,8 +205,12 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
   const cv = $("#sim"), g = cv.getContext("2d");
   const ROOM = { w: 300, h: 210 };   // cm
   const R = 9;                        // robot radius, cm
-  const sim = { x: 150, y: 150, a: -90, led: null, trail: [], bubble: "", bubbleUntil: 0, bump: 0, box: { x: 225, y: 35, w: 40, h: 32 } };
-  function simReset() { Object.assign(sim, { x: 150, y: 150, a: -90, led: null, trail: [[150, 150]], bubble: "", bump: 0 }) }
+  const PX = window.YRS_PARTS;
+  const MW = 7, MH = 5;               // the simulator's LED screen (Quarky size)
+  // wheels: left/right speed in cm/s; the robot drives itself from them every frame (differential drive)
+  const sim = { x: 150, y: 150, a: -90, led: null, ledBright: 1, trail: [], bubble: "", bubbleUntil: 0, bump: 0, box: { x: 225, y: 35, w: 40, h: 32 },
+    wl: 0, wr: 0, speed: 100, matrix: new Array(MW * MH).fill(null), screenBright: 1, touchUntil: 0, keys: {}, tilt: "none", lightLevel: 60, track: true };
+  function simReset() { Object.assign(sim, { x: 150, y: 150, a: -90, led: null, ledBright: 1, trail: [[150, 150]], bubble: "", bump: 0, wl: 0, wr: 0, speed: 100 }); sim.matrix.fill(null) }
   simReset();
   const rad = d => d * Math.PI / 180;
   function blocked(x, y) {
@@ -203,7 +226,40 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
     }
     return 999;
   }
+  // a dark oval line on the floor for line-following
+  const TRACK = { cx: 110, cy: 115, rx: 75, ry: 55, w: 4 };
+  function onTrack(x, y) { const dx = (x - TRACK.cx) / TRACK.rx, dy = (y - TRACK.cy) / TRACK.ry, d = Math.sqrt(dx * dx + dy * dy); return Math.abs(d - 1) * Math.min(TRACK.rx, TRACK.ry) < TRACK.w / 2 + 0.5 }
+  function lineSensor(side) {   // two sensors under the front of the robot, 3.5 cm apart
+    const f = R - 3, o = side === "left" ? -3.5 : 3.5, a = rad(sim.a);
+    return sim.track && onTrack(sim.x + Math.cos(a) * f - Math.sin(a) * o, sim.y + Math.sin(a) * f + Math.cos(a) * o);
+  }
+  let lastStep = performance.now();
+  function step() {   // move the robot from its wheel speeds
+    const now = performance.now(), dt = Math.min(0.05, (now - lastStep) / 1000); lastStep = now;
+    if (!sim.wl && !sim.wr) return;
+    const v = (sim.wl + sim.wr) / 2, w = (sim.wr - sim.wl) / (2 * R);   // cm/s, rad/s (right turn = positive angle on screen)
+    const na = sim.a - w * dt * 180 / Math.PI;
+    const nx = sim.x + Math.cos(rad(na)) * v * dt, ny = sim.y + Math.sin(rad(na)) * v * dt;
+    sim.a = na;
+    if (Math.abs(v) > 0.01) {
+      if (blocked(nx, ny)) { if (sim.bump < now) log("💥 Bump! The robot hit something.", "e"); sim.bump = now + 600; return }
+      sim.x = nx; sim.y = ny; const t = sim.trail[sim.trail.length - 1]; if (!t || Math.hypot(t[0] - nx, t[1] - ny) > 0.6) { sim.trail.push([nx, ny]); if (sim.trail.length > 6000) sim.trail.splice(0, 1500) }
+    }
+  }
+  function drawMatrix(x0, y0, cell) {   // the LED screen panel in the corner of the room
+    const gap = cell * 0.22, w = MW * cell + (MW + 1) * gap, h = MH * cell + (MH + 1) * gap;
+    g.fillStyle = "rgba(29,27,32,.92)"; roundRect(x0, y0, w, h, 4); g.fill();
+    for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
+      const c = sim.matrix[y * MW + x];
+      g.fillStyle = c || "#3a3541"; g.globalAlpha = c ? 0.35 + 0.65 * sim.screenBright : 1;
+      g.beginPath(); g.arc(x0 + gap + x * (cell + gap) + cell / 2, y0 + gap + y * (cell + gap) + cell / 2, cell / 2, 0, 7); g.fill();
+      if (c) { g.globalAlpha = 0.25 * sim.screenBright; g.beginPath(); g.arc(x0 + gap + x * (cell + gap) + cell / 2, y0 + gap + y * (cell + gap) + cell / 2, cell * 0.85, 0, 7); g.fill() }
+      g.globalAlpha = 1;
+    }
+    return { w, h };
+  }
   function draw() {
+    step();
     const W = cv.width, H = cv.height, s = Math.min(W / ROOM.w, H / ROOM.h), ox = (W - ROOM.w * s) / 2, oy = (H - ROOM.h * s) / 2;
     g.clearRect(0, 0, W, H);
     g.save(); g.translate(ox, oy); g.scale(s, s);
@@ -211,16 +267,20 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
     g.strokeStyle = "#efe7fb"; g.lineWidth = 0.6;
     for (let x = 0; x <= ROOM.w; x += 20) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, ROOM.h); g.stroke() }
     for (let y = 0; y <= ROOM.h; y += 20) { g.beginPath(); g.moveTo(0, y); g.lineTo(ROOM.w, y); g.stroke() }
+    if (sim.track) { g.strokeStyle = "#2b2930"; g.lineWidth = TRACK.w; g.beginPath(); g.ellipse(TRACK.cx, TRACK.cy, TRACK.rx, TRACK.ry, 0, 0, 7); g.stroke() }
     g.strokeStyle = "#c4b5fd"; g.lineWidth = 3; g.strokeRect(0, 0, ROOM.w, ROOM.h);
     const b = sim.box; g.fillStyle = "#fde68a"; g.strokeStyle = "#d97706"; g.lineWidth = 1.5; g.fillRect(b.x, b.y, b.w, b.h); g.strokeRect(b.x, b.y, b.w, b.h);
     g.fillStyle = "#92400e"; g.font = "9px system-ui"; g.textAlign = "center"; g.fillText("📦 box", b.x + b.w / 2, b.y + b.h / 2 + 3);
     if (sim.trail.length > 1) { g.strokeStyle = "rgba(124,58,237,.55)"; g.lineWidth = 1.6; g.lineJoin = "round"; g.beginPath(); sim.trail.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke() }
     g.save(); g.translate(sim.x, sim.y); g.rotate(rad(sim.a));
-    if (sim.led) { g.fillStyle = sim.led; g.globalAlpha = .28; g.beginPath(); g.arc(0, 0, R * 2.1, 0, 7); g.fill(); g.globalAlpha = 1 }
+    const touched = sim.touchUntil > performance.now();
+    if (sim.led) { g.fillStyle = sim.led; g.globalAlpha = .28 * sim.ledBright; g.beginPath(); g.arc(0, 0, R * 2.1, 0, 7); g.fill(); g.globalAlpha = 1 }
     g.fillStyle = "#1f2937"; g.fillRect(-R * .7, -R - 2.5, R * 1.4, 3.5); g.fillRect(-R * .7, R - 1, R * 1.4, 3.5);   // wheels
-    g.fillStyle = sim.bump > performance.now() ? "#fecaca" : "#ede9fe"; g.strokeStyle = "#7c3aed"; g.lineWidth = 1.8; g.beginPath(); g.arc(0, 0, R, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = sim.bump > performance.now() ? "#fecaca" : touched ? "#bbf7d0" : "#ede9fe"; g.strokeStyle = "#7c3aed"; g.lineWidth = 1.8; g.beginPath(); g.arc(0, 0, R, 0, 7); g.fill(); g.stroke();
     g.fillStyle = "#7c3aed"; g.beginPath(); g.moveTo(R + 4, 0); g.lineTo(R - 2, -4); g.lineTo(R - 2, 4); g.closePath(); g.fill();   // nose
-    g.fillStyle = sim.led || "#d4d4d8"; g.strokeStyle = "#555"; g.lineWidth = .6; g.beginPath(); g.arc(-2, 0, 3, 0, 7); g.fill(); g.stroke();   // LED
+    // a tiny copy of the screen on the robot's back
+    if (sim.matrix.some(Boolean)) { for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const c = sim.matrix[y * MW + x]; if (!c) continue; g.fillStyle = c; g.fillRect(-4.5 + (MH - 1 - y) * 1.6 - 1.6, -5.6 + x * 1.6, 1.3, 1.3) } }
+    else { g.fillStyle = sim.led || "#d4d4d8"; g.globalAlpha = sim.led ? 0.4 + 0.6 * sim.ledBright : 1; g.strokeStyle = "#555"; g.lineWidth = .6; g.beginPath(); g.arc(-2, 0, 3, 0, 7); g.fill(); g.stroke(); g.globalAlpha = 1 }
     g.restore();
     if (sim.bubble && performance.now() < sim.bubbleUntil) {
       const t = sim.bubble.length > 70 ? sim.bubble.slice(0, 68) + "…" : sim.bubble;
@@ -229,41 +289,42 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
       g.fillStyle = "#fff"; g.strokeStyle = "#a78bfa"; g.lineWidth = 1; roundRect(bx, by, w, h, 6); g.fill(); g.stroke();
       g.fillStyle = "#1d1d1f"; g.textAlign = "left"; lines.forEach((l, i) => g.fillText(l, bx + 6, by + 12 + i * 10));
     }
+    if (showScreen()) drawMatrix(4, ROOM.h - 4 - (MH * 8 + (MH + 1) * 1.76), 8);
     g.restore();
-    $("#simInfo").textContent = `x ${Math.round(sim.x)} cm · y ${Math.round(sim.y)} cm · heading ${(((Math.round(sim.a) + 90) % 360) + 360) % 360}° · distance ${simDistance()} cm`;
+    const parts = [`x ${Math.round(sim.x)} cm`, `y ${Math.round(sim.y)} cm`, `heading ${(((Math.round(sim.a) + 90) % 360) + 360) % 360}°`, `distance ${simDistance()} cm`];
+    if (sim.track) parts.push(`line ${lineSensor("left") ? "●" : "○"}${lineSensor("right") ? "●" : "○"}`);
+    $("#simInfo").textContent = parts.join(" · ");
   }
+  const showScreen = () => { const p = window.robotStudio && window.robotStudio.profile; return !p || !p.parts || p.parts.includes("matrix") || sim.matrix.some(Boolean) };
   function wrap(t, w) { const words = t.split(" "), out = []; let line = ""; for (const x of words) { const n = line ? line + " " + x : x; if (g.measureText(n).width > w && line) { out.push(line); line = x } else line = n } if (line) out.push(line); return out.slice(0, 4) }
   function roundRect(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath() }
   (function frame() { draw(); requestAnimationFrame(frame) })();
-  setInterval(() => { if (document.hidden) draw() }, 500);
+  setInterval(() => { if (document.hidden) draw() }, 100);
   // Reset always works: it stops a running program first. (Stop alone never moves the robot.)
   $("#simReset").onclick = () => { if (running) stopProgram(); simReset(); log("Robot back at the start.") };
   $("#simClear").onclick = () => { sim.trail = [[sim.x, sim.y]] };
   $("#simBox").onclick = () => { const b = sim.box; for (let i = 0; i < 40; i++) { b.x = 20 + Math.random() * (ROOM.w - 90); b.y = 20 + Math.random() * (ROOM.h - 80); if (Math.hypot(sim.x - (b.x + b.w / 2), sim.y - (b.y + b.h / 2)) > 60) break } };
-
-  // simulator motions (time-based, stop-aware)
-  async function simMove(dir, secs) {
-    const sign = dir === "forward" ? 1 : -1, end = performance.now() + secs * 1000; let last = performance.now();
-    while (performance.now() < end) {
-      await sleepRaw(16); if (stopped) return;
-      const now = Math.min(performance.now(), end), dt = (now - last) / 1000; last = now;
-      const nx = sim.x + Math.cos(rad(sim.a)) * SIM_CM_PER_SEC * dt * sign, ny = sim.y + Math.sin(rad(sim.a)) * SIM_CM_PER_SEC * dt * sign;
-      if (blocked(nx, ny)) { if (sim.bump < performance.now()) log("💥 Bump! The robot hit something and stopped.", "e"); sim.bump = performance.now() + 600; return "bump" }
-      sim.x = nx; sim.y = ny; sim.trail.push([nx, ny]); if (sim.trail.length > 4000) sim.trail.splice(0, 1000);
-    }
-  }
-  async function simTurn(dir, secs) {
-    const sign = dir === "right" ? 1 : -1, end = performance.now() + secs * 1000; let last = performance.now();
-    while (performance.now() < end) { await sleepRaw(16); if (stopped) return; const now = Math.min(performance.now(), end); sim.a += sign * TURN_DEG_PER_SEC * (now - last) / 1000; last = now }
-  }
+  // touch: click (or tap) the robot; buttons A/B: hold the A or B key, or the chips under the room
+  function canvasCm(e) { const r = cv.getBoundingClientRect(), W = cv.width, H = cv.height, s = Math.min(W / ROOM.w, H / ROOM.h), ox = (W - ROOM.w * s) / 2, oy = (H - ROOM.h * s) / 2; return { x: ((e.clientX - r.left) * W / r.width - ox) / s, y: ((e.clientY - r.top) * H / r.height - oy) / s } }
+  cv.addEventListener("pointerdown", e => { const p = canvasCm(e); if (Math.hypot(p.x - sim.x, p.y - sim.y) < R * 2.2) { sim.touchUntil = performance.now() + 900; log("✋ touched!") } });
+  addEventListener("keydown", e => { if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; const k = e.key.toLowerCase(); if (k === "a" || k === "b") sim.keys[k] = true });
+  addEventListener("keyup", e => { const k = e.key.toLowerCase(); if (k === "a" || k === "b") sim.keys[k] = false });
+  document.querySelectorAll("[data-simbtn]").forEach(btn => { const k = btn.dataset.simbtn; btn.addEventListener("pointerdown", () => sim.keys[k] = true); ["pointerup", "pointerleave", "pointercancel"].forEach(ev => btn.addEventListener(ev, () => sim.keys[k] = false)) });
+  if ($("#simLight")) $("#simLight").oninput = e => sim.lightLevel = +e.target.value;
+  if ($("#simTilt")) $("#simTilt").onchange = e => sim.tilt = e.target.value;
+  if ($("#simTrack")) { $("#simTrack").checked = sim.track; $("#simTrack").onchange = e => sim.track = e.target.checked }
+  // the screen: pictures, pixels, scrolling text
+  function gridToMatrix(rows, color) { sim.matrix.fill(null); const c = PX.COLORS[color] || color || PX.COLORS.red; for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if ((rows[y] || "")[x] === "1") sim.matrix[y * MW + x] = c }
+  const rowsOf = str => { const s = String(str || ""); if (s.length === 35 && /^[01]+$/.test(s)) { const r = []; for (let i = 0; i < 5; i++) r.push(s.slice(i * 7, i * 7 + 7)); return r } return PX.ICONS[s] || PX.ICONS.happy };
 
   /* ================= sound + speech in the browser ================= */
-  let ac = null;
-  function tone(f, dur) { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); const o = ac.createOscillator(), gn = ac.createGain(); o.frequency.value = f; o.type = "square"; gn.gain.setValueAtTime(.12, ac.currentTime); gn.gain.exponentialRampToValueAtTime(.001, ac.currentTime + dur); o.connect(gn); gn.connect(ac.destination); o.start(); o.stop(ac.currentTime + dur + .02) } catch (e) { } }
+  let ac = null, vol = 0.6;
+  const audio = () => { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); return ac };
+  function tone(f, dur, wave, f2) { try { const a = audio(), o = a.createOscillator(), gn = a.createGain(), t = a.currentTime; o.type = wave || "square"; o.frequency.setValueAtTime(Math.max(20, f), t); if (f2) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur); gn.gain.setValueAtTime(0.0001, t); gn.gain.linearRampToValueAtTime(0.16 * vol, t + 0.01); gn.gain.setValueAtTime(0.16 * vol, t + Math.max(0.02, dur - 0.04)); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(gn); gn.connect(a.destination); o.start(t); o.stop(t + dur + .02) } catch (e) { } }
   function speak(text) {
     return new Promise(res => {
       if (!window.speechSynthesis || !text) return res();
-      speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = 1.02; u.pitch = 1.15;
+      speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = 1.02; u.pitch = 1.15; u.volume = Math.max(0.05, vol);
       let done = false; const end = () => { if (!done) { done = true; clearInterval(chk); res() } };
       u.onend = end; u.onerror = end; speechSynthesis.speak(u);
       const t0 = Date.now(), chk = setInterval(() => { if (stopped || (Date.now() - t0 > 600 && !speechSynthesis.speaking) || Date.now() - t0 > 4000 + text.length * 110) { end() } }, 150);
@@ -399,7 +460,7 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
         if (C === "TOUCH?") { const k = Math.max(1, Math.min(5, +a || 1)) - 1; return "D " + (a === "" ? (link.sensors.touch.some(Boolean) ? 1 : 0) : link.sensors.touch[k]) }
         if (C === "IR?") return "D " + (a.toUpperCase() === "R" ? link.sensors.irR : link.sensors.irL);
         if (C === "IRA?") return "D " + (a.toUpperCase() === "R" ? link.sensors.irRA : link.sensors.irLA);
-        if (C === "BTN?") return "D " + (a.toUpperCase() === "R" ? link.sensors.buttonR : link.sensors.buttonL);
+        if (C === "BTN?") return "D " + (/^(R|B)$/i.test(a) ? link.sensors.buttonR : link.sensors.buttonL);
         if (C === "CAPS?") return "CAPS wheels,matrix,speaker,touch,ir,buttons";
         return "ERR not on Quarky";
       }
@@ -499,7 +560,7 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
     try { await tx.startNotifications() } catch (e) { log("Couldn't turn on replies from the robot: " + e.message, "e") }
     const onGoneQ = () => { if (hw && hw.dev === dev) lost("Quarky disconnected (turned off or too far away)") };
     if (isQuarky) dev.addEventListener("gattserverdisconnected", onGoneQ);
-    if (isQuarky) { if (window.yrsSetProfile) window.yrsSetProfile("quarky"); log("🤖 Quarky found: moves, 5×7 screen, scrolling text, faces and animations work with the stock PictoBlox firmware. Speaker sounds and sensors aren't supported over Bluetooth yet.", "s"); return { kind: "quarky", dev, link, label: (dev.name || "Quarky") + " connected (Bluetooth)", send: (l, t) => link.send(l, t), close: async () => { dev.removeEventListener("gattserverdisconnected", onGoneQ); link.kill(); try { dev.gatt.disconnect() } catch (e) { } } } }
+    if (isQuarky) { if (window.yrsSetProfile) window.yrsSetProfile("quarky"); log("🤖 Quarky connected over Bluetooth (its own PictoBlox firmware): moves, 7×5 screen, text, sounds, touch pads and IR sensors.", "s"); return { kind: "quarky", dev, link, label: (dev.name || "Quarky") + " connected (Bluetooth)", send: (l, t) => link.send(l, t), close: async () => { dev.removeEventListener("gattserverdisconnected", onGoneQ); link.kill(); try { dev.gatt.disconnect() } catch (e) { } } } }
     const onGone = () => { if (hw && hw.dev === dev) lost("Bluetooth robot disconnected (turned off or too far away)") };
     dev.addEventListener("gattserverdisconnected", onGone);
     let hello = ""; try { hello = await link.send("PING", 2500) } catch (e) { }
@@ -541,7 +602,7 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
       h = m === "serial" ? await serialConnect(auto) : m === "ble" ? await bleConnect(auto) : await wifiConnect($("#host").value);
     } catch (e) { h = null; if (!auto) log("Couldn't connect: " + (e.message || e.name), "e"); if (!auto && m !== "wifi") showHelp(m === "ble" ? "noble" : "nodevice") }
     if (my !== connecting || m !== mode) { if (h && typeof h === "object") try { await h.close() } catch (e) { } return }   // switched mode or pressed again meanwhile
-    if (h && typeof h === "object") { hw = h; modeUI(); log("✅ " + h.label + ". The simulator copies what the robot does.", "s") }
+    if (h && typeof h === "object") { hw = h; hwNo.clear(); modeUI(); log("✅ " + h.label + ". The simulator copies what the robot does.", "s") }
     else { modeUI(); if (h === "cancel") log("No robot picked.") }
   }
   async function autoConnect() { if ((mode === "serial" || mode === "ble") && !hw) await doConnect(true) }
@@ -568,10 +629,15 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
   $("#host").onkeydown = e => { if (e.key === "Enter") $("#connect").click() };
 
   let stopWake = null;   // resolves when Stop is pressed, so nothing waits on a robot that won't answer
+  const hwNo = new Set();   // commands this robot answered ERR to: not sent again (no log flood in loops)
   async function hwSend(line, timeout) {
     if (!hw) return null;
-    const h = hw;
-    try { const r = await Promise.race([h.send(line, timeout), new Promise(res => { stopWake = stopWake || []; stopWake.push(() => res(null)) })]); if (r && r.startsWith("ERR")) log("robot: " + r, "e"); return r }
+    const h = hw, key = String(line).trim().split(/\s+/)[0].toUpperCase(); if (hwNo.has(key)) return null;
+    try {
+      const r = await Promise.race([h.send(line, timeout), new Promise(res => { stopWake = stopWake || []; stopWake.push(() => res(null)) })]);
+      if (r && r.startsWith("ERR")) { hwNo.add(key); log("robot: " + r + " (this robot can't do “" + key + "”, so it only happens in the simulator)", "e"); return null }
+      return r;
+    }
     catch (e) { if (hw === h) log("Robot didn't answer “" + line + "”: " + e.message, "e"); return null }
   }
 
@@ -585,24 +651,75 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
 
   /* ================= the robot API used by generated code ================= */
   const STOP = new Error("stopped");
-  let running = false, stopped = false, runId = 0;
+  let running = false, stopped = false, runId = 0, timer0 = performance.now(), tempoBpm = 120, lastYield = performance.now();
   const check = () => { if (stopped) throw STOP };
-  async function wait(secs) { const end = Date.now() + secs * 1000; while (Date.now() < end) { check(); await sleepRaw(Math.min(50, end - Date.now())) } check() }
-  const clampS = s => { s = Number(s); return isFinite(s) ? Math.max(0, Math.min(s, 60)) : 0 };
+  async function wait(secs) { const end = Date.now() + secs * 1000; while (Date.now() < end) { check(); await sleepRaw(Math.min(50, end - Date.now())) } check(); lastYield = performance.now() }
+  const clampS = s => { s = Number(s); return isFinite(s) ? Math.max(0, Math.min(s, 600)) : 0 };
+  const pct = n => { n = Number(n); return isFinite(n) ? Math.max(-100, Math.min(100, n)) : 0 };
+  const TURN_PCT = rad(TURN_DEG_PER_SEC) * R / SIM_CM_PER_SEC * 100;   // wheel speed that turns at TURN_DEG_PER_SEC
+  const logT = (() => { const last = {}; return (k, msg, cls) => { const n = performance.now(); if (!last[k] || n - last[k] > 1500) { last[k] = n; log(msg, cls) } } })();
+  const setWheels = (l, r) => { sim.wl = pct(l) / 100 * SIM_CM_PER_SEC; sim.wr = pct(r) / 100 * SIM_CM_PER_SEC };
+  async function drive(l, r, secs) { setWheels(l, r); try { await wait(secs) } finally { sim.wl = sim.wr = 0 } }
+  async function hwNum(cmd) { if (!hw) return null; const r = await hwSend(cmd, 2500); const m = r && String(r).match(/^D\s+(-?\d+(?:\.\d+)?)/); return m ? +m[1] : null }
+  const hwBg = (cmd, t) => { if (hw) hwSend(cmd, t) };   // fire and forget (the simulator keeps time)
+  const colorName = c => Object.keys(COLORS).find(k => COLORS[k] === c) || "red";
+  const rowsCmd = rows => rows.map(r => (r + "0000000").slice(0, 7)).join(",");
+  async function scrollSim(text, color) {
+    const strip = PX.textStrip(" " + text + " "), c = PX.COLORS[color] || PX.COLORS.blue, len = strip[0].length;
+    for (let o = 0; o <= len - MW; o++) { check(); sim.matrix.fill(null); for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (strip[y][o + x] === "1") sim.matrix[y * MW + x] = c; await wait(0.08) }
+    sim.matrix.fill(null);
+  }
   const robot = {
     answer: "",
     async move(dir, secs) {
       check(); secs = clampS(secs); log(`➡️ move ${dir} ${secs} s`);
+      const sp = sim.speed, s = dir === "forward" ? sp : -sp;
       const hwPart = (async () => { let left = secs; while (hw && left > 0 && !stopped) { const s = Math.min(left, 10); await hwSend(`M ${dir === "forward" ? "F" : "B"} ${Math.round(s * 1000)}`, s * 1000 + 5000); left -= s } })();
-      await Promise.all([simMove(dir, secs), hwPart]); check();
+      await Promise.all([drive(s, s, secs), hwPart]); check();
     },
+    async moveSpeed(dir, speed, secs) { check(); await robot.setSpeed(speed); await robot.move(dir === "back" ? "back" : "forward", secs) },
     async turn(dir, secs) {
       check(); secs = clampS(secs); const deg = Math.round(secs * TURN_DEG_PER_SEC); log(`🔄 turn ${dir} ${secs} s (about ${deg}°)`);
       const hwPart = (async () => { let left = deg; while (hw && left > 0 && !stopped) { const d = Math.min(left, 360); await hwSend(`T ${dir === "left" ? "L" : "R"} ${d}`, d / TURN_DEG_PER_SEC * 1000 + 5000); left -= d } })();
-      await Promise.all([simTurn(dir, secs), hwPart]); check();
+      const k = dir === "left" ? -1 : 1;
+      await Promise.all([drive(k * TURN_PCT, -k * TURN_PCT, secs), hwPart]); check();
     },
-    async stop() { check(); log("✋ stop"); await hwSend("S") },
+    async turnDeg(dir, deg) { deg = Math.abs(Number(deg) || 0); await robot.turn(dir === "left" ? "left" : "right", deg / TURN_DEG_PER_SEC) },
+    async spin(dir, secs) { check(); secs = clampS(secs); const k = dir === "left" ? -1 : 1, deg = Math.round(100 / TURN_PCT * TURN_DEG_PER_SEC * secs); log(`🌀 spin ${dir} ${secs} s`); if (hw) hwBg(`T ${k < 0 ? "L" : "R"} ${Math.min(deg, 720)}`, secs * 1000 + 5000); await drive(k * 100, -k * 100, secs) },
+    async arc(dir, secs) { check(); secs = clampS(secs); const sp = sim.speed, [l, r] = dir === "left" ? [sp * 0.3, sp] : [sp, sp * 0.3]; log(`↪️ curve ${dir} ${secs} s`); if (hw) hwBg(hw.kind === "quarky" ? `M F ${Math.round(secs * 1000)}` : `W ${Math.round(l)} ${Math.round(r)}`); try { await drive(l, r, secs) } finally { if (hw && hw.kind !== "quarky") hwBg("S") } },
+    async go(dir, speed) { check(); const s = Math.abs(pct(speed == null ? sim.speed : speed)); const m = { forward: [s, s], back: [-s, -s], left: [-s * 0.9, s * 0.9], right: [s * 0.9, -s * 0.9] }[dir] || [s, s]; setWheels(m[0], m[1]); log(`🚗 go ${dir} at ${s}%`); await hwSend(`GO ${dir[0].toUpperCase()} ${Math.round(s)}`) },
+    async wheels(l, r) { check(); setWheels(l, r); log(`🛞 wheels ${pct(l)}% / ${pct(r)}%`); await hwSend(`W ${Math.round(pct(l))} ${Math.round(pct(r))}`) },
+    async setSpeed(n) { check(); n = Math.max(0, Math.min(100, Number(n) || 0)); sim.speed = n; await hwSend(`V ${Math.round(n)}`) },
+    async wiggle(n) { n = Math.max(1, Math.min(50, Math.round(Number(n) || 1))); for (let i = 0; i < n; i++) { await robot.turn("left", 0.12); await robot.turn("right", 0.12) } },
+    async goTo(x, y) {
+      check(); x = Number(x) || 0; y = Number(y) || 0; const dx = x - sim.x, dy = y - sim.y, d = Math.hypot(dx, dy); if (d < 1) return;
+      let diff = (Math.atan2(dy, dx) * 180 / Math.PI - sim.a) % 360; if (diff > 180) diff -= 360; if (diff < -180) diff += 360;
+      if (Math.abs(diff) > 1) await robot.turn(diff < 0 ? "left" : "right", Math.abs(diff) / TURN_DEG_PER_SEC);
+      await robot.move("forward", d / (SIM_CM_PER_SEC * Math.max(0.1, sim.speed / 100)));
+    },
+    pos(what) { return what === "x" ? Math.round(sim.x) : what === "y" ? Math.round(sim.y) : (((Math.round(sim.a) + 90) % 360) + 360) % 360 },
+    async stop() { check(); sim.wl = sim.wr = 0; log("✋ stop"); await hwSend("S") },
     async led(color) { check(); sim.led = COLORS[color] || null; log(color === "off" ? "💡 LED off" : "💡 LED " + color); await hwSend(color === "off" ? "LED 0" : "LED 1 " + color) },
+    async ledBrightness(n) { check(); sim.ledBright = Math.max(0, Math.min(100, Number(n) || 0)) / 100; await hwSend("LB " + Math.round(sim.ledBright * 100)) },
+    async blink(color, n) { n = Math.max(1, Math.min(100, Math.round(Number(n) || 1))); for (let i = 0; i < n; i++) { check(); sim.led = COLORS[color] || COLORS.red; hwBg("LED 1 " + color); await wait(0.22); sim.led = null; hwBg("LED 0"); await wait(0.22) } },
+    async rainbow(secs) { check(); const cs = ["red", "orange", "yellow", "green", "cyan", "blue", "purple", "pink"], end = performance.now() + clampS(secs) * 1000; let i = 0, lastHw = 0; while (performance.now() < end) { const c = cs[i++ % cs.length]; sim.led = COLORS[c]; if (hw && performance.now() - lastHw > 350) { lastHw = performance.now(); hwBg("LED 1 " + c) } await wait(0.15) } },
+    async icon(name, color) { check(); const rows = rowsOf(name); gridToMatrix(rows, color); logT("icon", "🟩 picture " + name); await hwSend("MX " + rowsCmd(rows) + " " + (color || "red")) },
+    async grid(str, color) { check(); const rows = rowsOf(str); gridToMatrix(rows, color); await hwSend("MX " + rowsCmd(rows) + " " + (color || "red")) },
+    async pixel(x, y, on, color) { check(); x = Math.round(Number(x) || 1); y = Math.round(Number(y) || 1); if (x < 1 || y < 1 || x > MW || y > MH) return; sim.matrix[(y - 1) * MW + (x - 1)] = on ? (PX.COLORS[color] || PX.COLORS.red) : null; await hwSend(`PX ${x} ${y} ${on ? color || "red" : "off"}`) },
+    async clearScreen() { check(); sim.matrix.fill(null); await hwSend("CLR") },
+    async screenBrightness(n) { check(); sim.screenBright = Math.max(5, Math.min(100, Number(n) || 0)) / 100; await hwSend("SB " + Math.round(sim.screenBright * 100)) },
+    async scroll(text, color) { check(); text = String(text ?? ""); log("🔤 scroll " + text); await Promise.all([scrollSim(text, color), hw ? hwSend("TXT " + text, 60000) : null]); check() },
+    async animate(name, n) {
+      const a = PX.ANIMS[name] || PX.ANIMS.blink; n = Math.max(1, Math.min(100, Math.round(Number(n) || 1)));
+      for (let k = 0; k < n; k++) for (let i = 0; i < a.frames.length; i++) { check(); const rows = PX.ICONS[a.frames[i]]; gridToMatrix(rows, "red"); hwBg("MX " + rowsCmd(rows) + " red"); await wait(Array.isArray(a.secs) ? a.secs[i] : a.secs) }
+    },
+    async tone(hz, secs) { check(); hz = Math.max(20, Math.min(10000, Number(hz) || 440)); secs = clampS(secs); tone(hz, secs, "square"); if (hw) hwBg(`TONE ${Math.round(hz)} ${Math.round(secs * 1000)}`); await wait(secs) },
+    async note(n, beats) { check(); const secs = Math.max(0, Number(beats) || 0) * 60 / tempoBpm; logT("note", "🎵 note " + n); await robot.tone(PX.noteHz(n), secs * 0.92); await wait(secs * 0.08) },
+    async rest(beats) { await wait(Math.max(0, Number(beats) || 0) * 60 / tempoBpm) },
+    async melody(name) { check(); log("🎶 melody " + name); for (const [n, b] of PX.melodyNotes(name)) { if (n === "R") await robot.rest(b); else await robot.note(n, b) } },
+    async sound(name) { check(); log("🔊 sound " + name); for (const [f1, f2, s, w] of (PX.SOUNDS[name] || PX.SOUNDS.ding)) { tone(f1, s, w, f2); if (hw) hwBg(`TONE ${Math.round((f1 + f2) / 2)} ${Math.round(s * 1000)}`); await wait(s) } },
+    async tempo(bpm) { tempoBpm = Math.max(20, Math.min(400, Number(bpm) || 120)) },
+    async volume(n) { vol = Math.max(0, Math.min(100, Number(n) || 0)) / 100 },
     async beep() { check(); log("🔔 beep"); tone(880, .18); await Promise.all([hw ? hwSend("BEEP 200") : null, wait(.25)]) },
     async say(text) {
       check(); text = String(text ?? ""); log("🗣️ " + text, "a");
@@ -629,11 +746,20 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
         if (a === "move") await robot.move(d === "back" || d === "backward" ? "back" : "forward", isFinite(n) ? Math.min(n, 5) : 1);
         else if (a === "turn") await robot.turn(d === "right" ? "right" : "left", (isFinite(n) ? Math.min(n, 360) : 90) / TURN_DEG_PER_SEC);
         else if (a === "stop") await robot.stop();
-        else if (a === "led") await robot.led(d === "off" ? "off" : (sim.led ? Object.keys(COLORS).find(k => COLORS[k] === sim.led) : "white"));
+        else if (a === "led") await robot.led(d === "off" ? "off" : (sim.led ? colorName(sim.led) : "white"));
       }
     },
-    async distance() { check(); let d = simDistance(); if (hw) { const r = await hwSend("D?"); const m = r && r.match(/^D\s+(-?\d+)/); if (m) d = +m[1] } log("📏 distance " + d + " cm"); return d },
-    wait: async secs => { check(); secs = clampS(secs); log(`⏳ wait ${secs} s`); await wait(secs) },
+    /* sensors: the real robot's reading when connected, otherwise the simulator's */
+    async distance() { check(); let d = simDistance(); const h = await hwNum("D?"); if (h != null) d = h; logT("dist", "📏 distance " + d + " cm"); return d },
+    async line(side) { check(); const h = await hwNum("IR? " + (side === "right" ? "R" : "L")); return h != null ? h > 0 : lineSensor(side) },
+    async light() { check(); const h = await hwNum("LIGHT?"); return h != null ? h : sim.lightLevel },
+    async touched(pad) { check(); const h = await hwNum("TOUCH?" + (+pad ? " " + pad : "")); return h != null ? h > 0 : sim.touchUntil > performance.now() },
+    async button(b) { check(); const h = await hwNum("BTN? " + (b === "B" ? "B" : "A")); return h != null ? h > 0 : !!sim.keys[b === "B" ? "b" : "a"] },
+    async tilted(dir) { check(); const h = await hwNum("TILT? " + dir); return h != null ? h > 0 : sim.tilt === dir },
+    wait: async secs => { check(); secs = clampS(secs); logT("wait", `⏳ wait ${secs} s`); await wait(secs) },
+    timer() { return Math.round((performance.now() - timer0) / 10) / 100 },
+    resetTimer() { timer0 = performance.now() },
+    print(x) { log("💬 " + (typeof x === "object" ? JSON.stringify(x) : String(x))) },
     async alarm(hhmm, text) {
       check(); const t = timeOk(hhmm); if (!t) { log("⏰ “" + hhmm + "” isn't a time like 07:30", "e"); return }
       if (hw && hw.kind === "pi") { await hwSend(("ALARM " + t + " " + (text || "")).trim()); log("⏰ alarm set on the robot for " + t); return }
@@ -643,7 +769,9 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
       L.setItem("yv-alarms", JSON.stringify(a));
       log(`⏰ alarm set for ${d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}${d.getDate() !== new Date().getDate() ? " tomorrow" : ""}. It rings in Yathin AI Voice (keep it open).`, "s");
     },
-    async tick() { check(); if (++robot._ticks % 50 === 0) await sleepRaw(0) },
+    // loops: give the page a moment often enough that it never freezes, however big or fast the program is
+    async tick() { check(); const n = performance.now(); if (n - lastYield > 12) { lastYield = n; await sleepRaw(0) } },
+    async frame() { await robot.tick() },
     _ticks: 0,
     hl(id) { if (running) try { ws.highlightBlock(id) } catch (e) { } }
   };
@@ -666,7 +794,7 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
     if (mode !== "sim" && !hw) { toast("Not connected to a robot, so this runs in the simulator. Press Connect first to run it on the robot.", 4000) }
     const AsyncFunction = Object.getPrototypeOf(async function () { }).constructor;
     let fn; try { fn = new AsyncFunction("robot", code) } catch (e) { $("#run").disabled = false; log("This program has a problem: " + e.message, "e"); return }
-    running = true; stopped = false; stopWake = null; const my = ++runId; robot.answer = ""; robot._ticks = 0;
+    running = true; stopped = false; stopWake = null; const my = ++runId; robot.answer = ""; robot._ticks = 0; timer0 = performance.now(); tempoBpm = 120; sim.speed = 100;
     tone(660, .08);
     log("▶ Running " + curName + (hw ? " on " + hw.label : " in the simulator"), "s");
     let fin; runDone = new Promise(r => fin = r);
@@ -675,7 +803,7 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
     finally { if (my === runId) { running = false; try { ws.highlightBlock(null) } catch (e) { } if (hw && !stopped) await hwSend("S") } runDone = null; fin() }
   }
   function stopProgram() {
-    stopped = true; try { speechSynthesis.cancel() } catch (e) { }
+    stopped = true; sim.wl = sim.wr = 0; try { speechSynthesis.cancel() } catch (e) { }
     const w = stopWake; stopWake = null; if (w) w.forEach(f => f());
     if (hw) hw.send("S", 3000).catch(() => { });
     if (!running) log("■ Stop sent.");
@@ -694,20 +822,15 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
     else log("🧪 Testing " + hw.label + ": light, beep, wiggle…", "s");
     stopped = false;
     sim.led = COLORS.red; tone(880, .15); await hwSend("LED 1 red"); await hwSend("BEEP 200");
-    await Promise.all([simTurn("left", 0.2), hwSend("T L 30", 4000)]); await Promise.all([simTurn("right", 0.4), hwSend("T R 60", 4000)]); await Promise.all([simTurn("left", 0.2), hwSend("T L 30", 4000)]);
+    try { await Promise.all([drive(-TURN_PCT, TURN_PCT, 0.2), hwSend("T L 30", 4000)]); await Promise.all([drive(TURN_PCT, -TURN_PCT, 0.4), hwSend("T R 60", 4000)]); await Promise.all([drive(-TURN_PCT, TURN_PCT, 0.2), hwSend("T L 30", 4000)]) } catch (e) { }
     sim.led = null; await hwSend("LED 0");
     if (hw) log(hw.kind === "quarky" ? "🧪 Done. Did Quarky's light turn red and did it wiggle? If not: switch Quarky ON (motors need its battery, USB alone can't turn the wheels), turn on “Show TX/RX bytes” and press Test again." : "🧪 Done. Did the robot's light blink and did it wiggle?", "s");
   }
   if ($("#testBtn")) $("#testBtn").onclick = testRobot;
   /* shared hooks for the stage and the AI helper: window.robotStudio.profile says which robot and parts are in use */
-  const PROFILE_INFO = {
-    sim: { id: "sim", name: "Simulator", board: "simulator", parts: ["wheels", "led", "buzzer", "speaker", "distance", "voice"] },
-    quarky: { id: "quarky", name: "STEMpedia Quarky", board: "esp32", parts: ["wheels", "matrix7x5", "speaker", "touch", "ir"], matrix: { w: 7, h: 5 } },
-    yathin: { id: "yathin", name: "Yathin Robot firmware (Arduino/ESP32/Pi)", board: "arduino", parts: ["wheels", "led", "buzzer", "distance"] }
-  };
   window.robotStudio = window.robotStudio || {};
-  Object.assign(window.robotStudio, { pyCode, name: () => curName, fileBase, profile: PROFILE_INFO.sim, workspace: ws, sim, robot, run: runProgram, stop: stopProgram, isRunning: () => running, connection: () => hw ? { kind: hw.kind, label: hw.label } : null });
-  window.yrsSetProfile = id => { const p = PROFILE_INFO[id] || PROFILE_INFO.sim; window.robotStudio.profile = p; try { window.dispatchEvent(new CustomEvent("robotstudio:profile", { detail: p })) } catch (e) { } };
+  window.robotStudio.refreshToolbox = () => { if (!window.YRS_BLOCKS) return; try { ws.updateToolbox(window.YRS_BLOCKS.toolbox(window.robotStudio.profile)); catDots(); setTimeout(catDots, 50); window.YRS_BLOCKS.markUnsupported(ws) } catch (e) { console.error(e) } };
+  Object.assign(window.robotStudio, { pyCode, name: () => curName, fileBase, log, workspace: ws, sim, robot, run: runProgram, stop: stopProgram, isRunning: () => running, connection: () => hw ? { kind: hw.kind, label: hw.label } : null });
   window.yrsRun = runProgram; window.yrsStop = stopProgram; window.yrsSim = sim; window.yrsRunning = () => running;
 
   /* ================= save / open / new / download ================= */
@@ -754,7 +877,7 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
   let deferred = null; addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; $("#installBtn").style.display = "" });
   $("#installBtn").onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $("#installBtn").style.display = "none" };
   /* updates: the service worker always checks the network; when a newer version takes over, offer a Reload */
-  const BUILD = "rs-2026-12-28-8"; window.yrsBuild = BUILD;
+  const BUILD = "rs-2026-12-28-9"; window.yrsBuild = BUILD;
   function newVersionBar() {
     if ($("#yrsUpd")) return;
     const d = document.createElement("div"); d.id = "yrsUpd"; d.setAttribute("role", "status");
