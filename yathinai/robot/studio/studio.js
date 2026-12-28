@@ -174,7 +174,7 @@ ${body || "pass"}
 ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit)\n" : ""}`.replace(/\n{3,}/g, "\n\n");
   }
   const fileBase = () => (curName.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "my_robot");
-  function refreshPy() { $("#py").textContent = pyCode() }
+  function refreshPy() { if (window.robotStudio && window.robotStudio.renderCode) window.robotStudio.renderCode(); else $("#py").textContent = pyCode() }
   let saveT = null;
   ws.addChangeListener(e => {
     if (e.isUiEvent) return;
@@ -683,7 +683,7 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
     yathin: { id: "yathin", name: "Yathin Robot firmware (Arduino/ESP32/Pi)", board: "arduino", parts: ["wheels", "led", "buzzer", "distance"] }
   };
   window.robotStudio = window.robotStudio || {};
-  Object.assign(window.robotStudio, { profile: PROFILE_INFO.sim, workspace: ws, sim, robot, run: runProgram, stop: stopProgram, isRunning: () => running, connection: () => hw ? { kind: hw.kind, label: hw.label } : null });
+  Object.assign(window.robotStudio, { pyCode, name: () => curName, fileBase, profile: PROFILE_INFO.sim, workspace: ws, sim, robot, run: runProgram, stop: stopProgram, isRunning: () => running, connection: () => hw ? { kind: hw.kind, label: hw.label } : null });
   window.yrsSetProfile = id => { const p = PROFILE_INFO[id] || PROFILE_INFO.sim; window.robotStudio.profile = p; try { window.dispatchEvent(new CustomEvent("robotstudio:profile", { detail: p })) } catch (e) { } };
   window.yrsRun = runProgram; window.yrsStop = stopProgram; window.yrsSim = sim; window.yrsRunning = () => running;
 
@@ -731,7 +731,7 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
   let deferred = null; addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; $("#installBtn").style.display = "" });
   $("#installBtn").onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $("#installBtn").style.display = "none" };
   /* updates: the service worker always checks the network; when a newer version takes over, offer a Reload */
-  const BUILD = "rs-2026-12-28-6"; window.yrsBuild = BUILD;
+  const BUILD = "rs-2026-12-28-7"; window.yrsBuild = BUILD;
   function newVersionBar() {
     if ($("#yrsUpd")) return;
     const d = document.createElement("div"); d.id = "yrsUpd"; d.setAttribute("role", "status");

@@ -86,6 +86,7 @@ aside{display:flex;flex-direction:column;background:var(--md-surface);min-height
 #log .e{color:#ffb4ab}#log .s{color:#9ce0b0}#log .a{color:#ffd8e4}
 #py{flex:1;margin:12px;padding:14px;background:var(--md-inverse-surface);color:var(--md-inverse-on-surface);border-radius:16px;font:12.5px/1.55 var(--mono);overflow:auto;white-space:pre}
 .pyhd{display:flex;gap:8px;align-items:center;padding:12px 12px 0;font-size:13px;color:var(--md-on-surface-variant);flex-wrap:wrap}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chip{border:1px solid var(--md-outline-variant);background:transparent;color:var(--md-on-surface-variant);border-radius:8px;height:32px;padding:0 12px;cursor:pointer;font-size:13px}.chip.on{background:var(--md-secondary-container);color:var(--md-on-secondary-container);border-color:transparent}
 .help{padding:12px 20px;font-size:14px;line-height:1.55;overflow:auto;color:var(--md-on-surface)}
 .help h3{margin:16px 0 4px;font:500 16px/24px var(--font)}
 .help code{background:var(--md-sch);border-radius:6px;padding:1px 6px;font-family:var(--mono);font-size:12.5px}
@@ -200,7 +201,7 @@ dialog input[type=checkbox]{accent-color:var(--md-primary);width:18px;height:18p
   <aside>
     <div class="tabs" role="tablist">
       <button class="on rp" data-p="simP">🤖 Robot</button>
-      <button class="rp" data-p="pyP">🐍 Python</button>
+      <button class="rp" data-p="pyP">&lt;/&gt; Code</button>
       <button class="rp" data-p="helpP">❓ Help</button>
     </div>
     <div class="pane on" id="simP">
@@ -209,7 +210,7 @@ dialog input[type=checkbox]{accent-color:var(--md-primary);width:18px;height:18p
       <div id="log" aria-live="polite"></div>
     </div>
     <div class="pane" id="pyP">
-      <div class="pyhd">This is your program in Python. It runs on a Raspberry Pi or computer next to <a href="https://yathinlooops.pages.dev/yathinai/robot/yathin_robot.py" download>yathin_robot.py</a>.<span class="sp" style="flex:1"></span><button class="sb rp" id="pyCopy"><span class="i" aria-hidden="true">⧉</span>Copy</button></div>
+      <div class="pyhd"><div class="chips" id="langChips" role="tablist" aria-label="Language"><button class="chip rp" data-lang="py">🐍 Python</button><button class="chip rp" data-lang="js">🟨 JavaScript</button><button class="chip rp" data-lang="cpp">♾️ Arduino C++</button><button class="chip rp" data-lang="mpy">🔌 MicroPython</button></div><span id="codeNote" style="flex-basis:100%"></span><span class="sp" style="flex:1"></span><button class="sb rp" id="pyCopy"><span class="i" aria-hidden="true">⧉</span>Copy</button><button class="sb rp" id="codeDl"><span class="i" aria-hidden="true">⬇</span><span>.py</span></button></div>
       <pre id="py"></pre>
     </div>
     <div class="pane" id="helpP">
@@ -332,7 +333,8 @@ dialog input[type=checkbox]{accent-color:var(--md-primary);width:18px;height:18p
 <script src="blockly/python_compressed.js"></script>
 <script src="blockly/en.js"></script>
 <script src="../../yai-signin.js?v=1"></script>
-<script src="studio.js?v=6"></script>
+<script src="studio.js?v=7"></script>
+<script src="codegen.js?v=1"></script>
 <script>/* Material touches: ripples, phone bottom navigation, Run FAB */
 (function(){
   document.addEventListener("pointerdown",function(e){var b=e.target.closest&&e.target.closest(".rp");if(!b||b.disabled)return;var r=b.getBoundingClientRect(),d=Math.max(r.width,r.height)*2,s=document.createElement("span");s.className="ripple";s.style.cssText="width:"+d+"px;height:"+d+"px;left:"+(e.clientX-r.left-d/2)+"px;top:"+(e.clientY-r.top-d/2)+"px";b.appendChild(s);setTimeout(function(){s.remove()},550)});
