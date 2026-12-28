@@ -21,6 +21,7 @@
     async autosave(data) { try { await put("autosave", Object.assign({ saved: Date.now() }, data)); return true } catch (e) { return false } },
     async loadAutosave() { try { return await get("autosave") } catch (e) { return null } },
     async save(p) { await put("p:" + p.name, p) },
+    async get(name) { try { return await get("p:" + name) } catch (e) { return null } },
     async remove(name) { await del("p:" + name) },
     async list() {
       try { const keys = await tx("readonly", s => s.getAllKeys()); const out = {}; for (const k of keys || []) if (String(k).startsWith("p:")) { const p = await get(k); if (p) out[p.name] = p } return out }

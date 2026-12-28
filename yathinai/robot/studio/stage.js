@@ -646,18 +646,20 @@
   } catch (e) { console.warn("Stage code tab", e) }
 
   /* ================= save / open / new (the studio's buttons) ================= */
+  // The stage is a part of every project (robotStudio.addProjectPart): Save, the .yrobot file, 🐙 GitHub, the 🧰 zip
+  // and the autosave all carry it as project.extras.stage. Older saves kept it in this IndexedDB as "p:<name>" or in the file as "stage".
+  const RS = window.robotStudio || {};
+  if (RS.addProjectPart) RS.addProjectPart("stage", {
+    save: () => S ? ser() : null,
+    load: d => { if (RS._restoringAutosave) return; if (d && Array.isArray(d.sprites)) loadProject(d) }   // the stage keeps its own newer autosave
+  });
   const sv = $("#saveOk"); if (sv) sv.addEventListener("click", () => { if (S) DB.put("p:" + (($("#saveName").value || "").trim() || "My robot"), ser()) });
-  document.addEventListener("click", e => {     // the downloaded .yrobot file also carries the stage (sprites, costumes, sounds)
-    const a = e.target; if (!(a instanceof HTMLAnchorElement) || !a.download || !/\.yrobot$/i.test(a.download) || a.dataset.ys || !S) return;
-    e.preventDefault(); const nm = a.download;
-    fetch(a.href).then(r => r.text()).then(t => { const d = JSON.parse(t); d.stage = ser(); const x = document.createElement("a"); x.href = URL.createObjectURL(new Blob([JSON.stringify(d)], { type: "application/json" })); x.download = nm; x.dataset.ys = "1"; document.body.append(x); x.click(); setTimeout(() => { URL.revokeObjectURL(x.href); x.remove() }, 3000) }).catch(() => toast("Couldn't add the stage to the file."));
-  }, true);
-  document.addEventListener("change", e => {
+  document.addEventListener("change", e => {    // an older .yrobot file keeps the stage at the top level
     if (!e.target || e.target.id !== "fileIn") return; const f = e.target.files && e.target.files[0]; if (!f) return;
-    f.text().then(t => { const d = JSON.parse(t); if (d && d.workspace) setTimeout(() => loadProject(d.stage || null), 30) }).catch(() => { });
+    f.text().then(t => { const d = JSON.parse(t); if (d && d.workspace && !(d.extras && d.extras.stage)) setTimeout(() => loadProject(d.stage || null), 30) }).catch(() => { });
   }, true);
   const pl = $("#plist"); if (pl) pl.addEventListener("click", e => {
-    const o = e.target.closest("[data-o]"); if (o) { const n = o.dataset.o; DB.get("p:" + n).then(p => loadProject(p || null)) }
+    const o = e.target.closest("[data-o]"); if (o) { const n = o.dataset.o; Promise.resolve(RS.store && RS.store.get ? RS.store.get(n) : null).catch(() => null).then(p => { if (p && p.extras && p.extras.stage) return; DB.get("p:" + n).then(st => loadProject(st || null)) }) }
     const d = e.target.closest("[data-d]"); if (d) { const n = d.dataset.d; setTimeout(() => { try { if (!JSON.parse(L.getItem("yrs-projects") || "{}")[n]) DB.del("p:" + n) } catch (x) { } }, 0) }
   });
   const nw = $("#newBtn"); if (nw) nw.addEventListener("click", () => setTimeout(() => { if (ws.getAllBlocks(false).length === 0) loadProject(null) }, 0));

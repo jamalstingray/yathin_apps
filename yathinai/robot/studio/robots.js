@@ -12,9 +12,9 @@
   const PART_NAMES = {
     wheels: "🛞 2 wheels (motors)", led: "💡 LED light", matrix: "🟩 LED screen", buzzer: "🔔 buzzer (tones)", speaker: "🔊 speaker (tones + sounds)",
     voice: "🗣️ talks out loud", distance: "📏 distance sensor", line: "〰️ line / IR sensors", light: "🌞 light sensor", touch: "✋ touch sensor",
-    tilt: "📐 tilt sensor", buttons: "🔘 buttons", servo: "🦾 servo motor", neopixel: "🌈 RGB LED strip"
+    tilt: "📐 tilt sensor", buttons: "🔘 buttons", servo: "🦾 servo motor", neopixel: "🌈 RGB LED strip", oled: "🖥️ OLED screen"
   };
-  const ALL = Object.keys(PART_NAMES);
+  const ALL = Object.keys(PART_NAMES).filter(k => k !== "oled");   // the simulator has every part but an OLED (it shows "say" in its own bubble)
   /* the robots. status: "works" = tested protocol, "beta" = written to the robot's documented protocol, not yet tried on the real robot here */
   const PROFILES = {
     sim: { id: "sim", icon: "🖥️", name: "Simulator", sub: "Every part, right here in the browser", parts: ALL, matrix: { w: 7, h: 5 }, conn: ["sim"], status: "works",
@@ -65,6 +65,7 @@
   RS.capsProfile = function (caps) {
     const parts = String(caps).replace(/^CAPS\s*/i, "").split(/[,\s]+/).map(s => s.trim().toLowerCase()).filter(s => PART_NAMES[s]);
     if (!parts.length) return;
+    if (!parts.includes("voice")) parts.push("voice");   // "say" and "ask" also work through the computer's speaker
     const cur = RS.profile || get("sim");
     if (cur.id === "sim" || cur.id === "custom") { const c = Object.assign({ name: "My own robot" }, cur.builder || {}, { parts }); L.setItem("yrs-custom", JSON.stringify(c)); apply("custom", "auto") }
   };

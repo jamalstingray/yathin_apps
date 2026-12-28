@@ -132,6 +132,7 @@ dialog input[type=checkbox]{accent-color:var(--md-primary);width:18px;height:18p
  header .runbar{display:none}
  header .tools{order:5;flex-basis:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px 4px 2px}
  header .tools::-webkit-scrollbar{display:none}
+ header .tools{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);padding-right:32px}   /* fades at the edge: more buttons when you swipe */
  .hide-s{display:none}
  .b{height:36px;padding:0 12px;min-width:44px;justify-content:center;flex:none}
  header select,header input{height:36px}
@@ -345,14 +346,14 @@ dialog input[type=checkbox]{accent-color:var(--md-primary);width:18px;height:18p
 <script src="blockly/en.js"></script>
 <script src="../../yai-signin.js?v=1"></script>
 <script src="parts.js?v=1"></script>
-<script src="store.js?v=1"></script>
-<script src="blocks.js?v=1"></script>
-<script src="stage-blocks.js?v=1"></script>
-<script src="studio.js?v=11"></script>
-<script src="robots.js?v=1"></script>
-<script src="firmware.js?v=1"></script>
-<script src="codegen.js?v=2"></script>
-<script src="stage-art.js?v=1"></script><script src="stage-sounds.js?v=1"></script><script src="stage-paint.js?v=1"></script><script src="stage.js?v=1"></script>
+<script src="store.js?v=2"></script>
+<script src="blocks.js?v=2"></script>
+<script src="stage-blocks.js?v=2"></script>
+<script src="studio.js?v=12"></script>
+<script src="robots.js?v=2"></script>
+<script src="firmware.js?v=2"></script>
+<script src="codegen.js?v=3"></script>
+<script src="stage-art.js?v=1"></script><script src="stage-sounds.js?v=1"></script><script src="stage-paint.js?v=1"></script><script src="stage.js?v=2"></script>
 <link rel="stylesheet" href="ai-helper.css?v=2"><script src="ai-helper.js?v=2"></script>
 <script>/* Material touches: ripples, phone bottom navigation, Run FAB */
 (function(){

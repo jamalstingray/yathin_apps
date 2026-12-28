@@ -33,6 +33,17 @@
   }
   RS.gen = { add, JS, CPP, MPY, v, f, q, uses: {} };
 
+  /* ---------- JavaScript: robot commands are awaited, so "My Blocks" functions are async and their calls awaited ---------- */
+  ["procedures_defreturn", "procedures_defnoreturn"].forEach(t => {
+    JS.forBlock[t] = function (b, G) {
+      const r = J0.forBlock[t].call(G || JS, b, G || JS), name = JS.getProcedureName(b.getFieldValue("NAME")), k = "%" + name;
+      if (JS.definitions_[k]) JS.definitions_[k] = JS.definitions_[k].replace(/^((?:\/\/.*\n)*)function /, "$1async function ");
+      return r;
+    };
+  });
+  JS.forBlock.procedures_callreturn = function (b, G) { const r = J0.forBlock.procedures_callreturn.call(G || JS, b, G || JS); return ["(await " + r[0] + ")", JO.ATOMIC] };
+  JS.forBlock.procedures_callnoreturn = function (b, G) { return "await " + J0.forBlock.procedures_callreturn.call(G || JS, b, G || JS)[0] + ";\n" };
+
   /* ---------- Arduino C++ differences from JavaScript ---------- */
   CPP.quote_ = s => '"' + String(s).replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n") + '"';
   CPP.forBlock.text = b => [CPP.quote_(b.getFieldValue("TEXT")), JO.ATOMIC];
@@ -50,7 +61,85 @@
     CPP.definitions_["%" + name] = `${ret ? "double" : "void"} ${name}(${args.join(", ")}) {\n${body}${ret ? "  return " + ret + ";\n" : ""}}`;
     return null;
   };
-  CPP.forBlock.lists_create_with = b => { const n = b.itemCount_ || 0, it = []; for (let i = 0; i < n; i++) it.push(CPP.valueToCode(b, "ADD" + i, JO.NONE) || "0"); return ["{" + it.join(", ") + "}", JO.ATOMIC] };
+  /* text, lists and number helpers for Arduino C++: lists hold numbers (RList), text is Arduino's String */
+  const cppVarType = {};   // variable id -> "String" | "RList" | "double" (set by genCPP before it makes code)
+  const outType = t => { if (!t || !t.outputConnection) return "double"; const c = t.outputConnection.getCheck() || []; if (t.type === "variables_get") return cppVarType[t.getFieldValue("VAR")] || "double"; return c.includes("Array") ? "RList" : c.includes("String") ? "String" : "double" };
+  const S = (b, name) => "String(" + (CPP.valueToCode(b, name, JO.NONE) || '""') + ")";
+  const N = (b, name, d) => "rsNum(" + ((b.getInput(name) && CPP.valueToCode(b, name, JO.NONE)) || String(d == null ? 0 : d)) + ")";
+  const LST = (b, name) => CPP.valueToCode(b, name, JO.NONE) || "RList()";
+  const isVar = (b, name) => { const t = b.getInputTargetBlock(name); return t && t.type === "variables_get" };
+  const WH = { FROM_START: 0, FROM_END: 1, FIRST: 2, LAST: 3, RANDOM: 4 };
+  const at = (b, name) => (b.getInput(name) && CPP.valueToCode(b, name, JO.NONE)) || "1";
+  CPP.forBlock.variables_set = b => {
+    const id = b.getFieldValue("VAR"), name = CPP.getVariableName(id), want = cppVarType[id] || "double", t = b.getInputTargetBlock("VALUE"), got = outType(t);
+    let val = CPP.valueToCode(b, "VALUE", JO.ASSIGNMENT) || (want === "String" ? '""' : want === "RList" ? "RList()" : "0");
+    if (t && want !== got) val = want === "String" ? `String(${val})` : want === "RList" ? `rlOf(1, rsNum(${val}))` : got === "RList" ? `${val}.n` : `rsNum(${val})`;
+    return `${name} = ${val};\n`;
+  };
+  CPP.forBlock.math_change = b => { const name = CPP.getVariableName(b.getFieldValue("VAR")); return (cppVarType[b.getFieldValue("VAR")] === "String" ? `${name} = String(rsNum(${name}) + ${N(b, "DELTA", 1)});\n` : `${name} += ${N(b, "DELTA", 1)};\n`) };
+  CPP.forBlock.text = b => [CPP.quote_(b.getFieldValue("TEXT")), JO.ATOMIC];
+  CPP.forBlock.text_changeCase = b => [`rsCase(${S(b, "TEXT")}, ${{ UPPERCASE: 0, LOWERCASE: 1, TITLECASE: 2 }[b.getFieldValue("CASE")] || 0})`, JO.FUNCTION_CALL];
+  CPP.forBlock.text_indexOf = b => [`(${S(b, "VALUE")}.${b.getFieldValue("END") === "LAST" ? "lastIndexOf" : "indexOf"}(${S(b, "FIND")}) + 1)`, JO.ADDITION];
+  CPP.forBlock.text_charAt = b => [`rsCharAt(${S(b, "VALUE")}, ${WH[b.getFieldValue("WHERE")] || 0}, ${at(b, "AT")})`, JO.FUNCTION_CALL];
+  CPP.forBlock.text_isEmpty = b => [`(${S(b, "VALUE")}.length() == 0)`, JO.EQUALITY];
+  CPP.forBlock.math_number_property = b => {
+    const n = N(b, "NUMBER_TO_CHECK", 0), p = b.getFieldValue("PROPERTY");
+    const m = { EVEN: `(fmod(${n}, 2) == 0)`, ODD: `(fabs(fmod(${n}, 2)) == 1)`, PRIME: `rsIsPrime(${n})`, WHOLE: `(fmod(${n}, 1) == 0)`, POSITIVE: `(${n} > 0)`, NEGATIVE: `(${n} < 0)`, DIVISIBLE_BY: () => `(fmod(${n}, ${N(b, "DIVISOR", 1)}) == 0)` };
+    const r = m[p]; return [typeof r === "function" ? r() : r || "false", JO.EQUALITY];
+  };
+  CPP.forBlock.math_modulo = b => [`fmod(${N(b, "DIVIDEND", 0)}, ${N(b, "DIVISOR", 1)})`, JO.FUNCTION_CALL];
+  CPP.forBlock.math_constrain = b => [`rsClamp(${N(b, "VALUE", 0)}, ${N(b, "LOW", 0)}, ${N(b, "HIGH", 100)})`, JO.FUNCTION_CALL];
+  CPP.forBlock.logic_null = () => ["0", JO.ATOMIC];
+  CPP.forBlock.logic_ternary = b => [`(${CPP.valueToCode(b, "IF", JO.CONDITIONAL) || "false"} ? ${CPP.valueToCode(b, "THEN", JO.CONDITIONAL) || "0"} : ${CPP.valueToCode(b, "ELSE", JO.CONDITIONAL) || "0"})`, JO.CONDITIONAL];
+  CPP.forBlock.lists_create_empty = () => ["RList()", JO.FUNCTION_CALL];
+  CPP.forBlock.lists_create_with = b => { const n = b.itemCount_ || 0, it = []; for (let i = 0; i < n; i++) it.push(N(b, "ADD" + i, 0)); return [`rlOf(${it.length}${it.length ? ", " + it.join(", ") : ""})`, JO.FUNCTION_CALL] };
+  CPP.forBlock.lists_repeat = b => [`rlRepeat(${N(b, "ITEM", 0)}, ${N(b, "NUM", 1)})`, JO.FUNCTION_CALL];
+  CPP.forBlock.lists_length = b => [`rlLen(${LST(b, "VALUE")})`, JO.FUNCTION_CALL];
+  CPP.forBlock.lists_isEmpty = b => [`(rlLen(${LST(b, "VALUE")}) == 0)`, JO.EQUALITY];
+  CPP.forBlock.lists_indexOf = b => [`rlIndexOf(${LST(b, "VALUE")}, ${N(b, "FIND", 0)}, ${b.getFieldValue("END") === "LAST" ? 1 : 0})`, JO.FUNCTION_CALL];
+  CPP.forBlock.lists_getIndex = b => {
+    const mode = b.getFieldValue("MODE") || "GET", w = WH[b.getFieldValue("WHERE")] || 0, list = LST(b, "VALUE"), a = at(b, "AT");
+    if (mode === "GET") return [`rlGet(${list}, ${w}, ${a})`, JO.FUNCTION_CALL];
+    const call = l => `rlTake(${l}, ${w}, ${a})`, ref = isVar(b, "VALUE");
+    if (mode === "GET_REMOVE") return [ref ? call(list) : `rlGet(${list}, ${w}, ${a})`, JO.FUNCTION_CALL];
+    return ref ? call(list) + ";\n" : "";   // removing from a list that isn't in a variable changes nothing
+  };
+  CPP.forBlock.lists_setIndex = b => {
+    const w = WH[b.getFieldValue("WHERE")] || 0, list = LST(b, "LIST"), ins = b.getFieldValue("MODE") === "INSERT" ? 1 : 0;
+    return isVar(b, "LIST") ? `rlSet(${list}, ${w}, ${at(b, "AT")}, ${N(b, "TO", 0)}, ${ins});\n` : "";
+  };
+  CPP.forBlock.lists_getSublist = b => [`rlSub(${LST(b, "LIST")}, ${WH[b.getFieldValue("WHERE1")] || 0}, ${at(b, "AT1")}, ${WH[b.getFieldValue("WHERE2")] || 0}, ${at(b, "AT2")})`, JO.FUNCTION_CALL];
+  CPP.forBlock.lists_sort = b => [`rlSort(${LST(b, "LIST")}, ${b.getFieldValue("DIRECTION") === "-1" ? -1 : 1})`, JO.FUNCTION_CALL];
+  CPP.forBlock.lists_reverse = b => [`rlReverse(${LST(b, "LIST")})`, JO.FUNCTION_CALL];
+  CPP.forBlock.controls_forEach = b => {
+    const v = CPP.getVariableName(b.getFieldValue("VAR")), i = CPP.nameDB_.getDistinctName(v + "_i", Blockly.Names.NameType.VARIABLE), l = CPP.nameDB_.getDistinctName(v + "_list", Blockly.Names.NameType.VARIABLE);
+    const set = cppVarType[b.getFieldValue("VAR")] === "String" ? `String(${l}.v[${i}])` : `${l}.v[${i}]`;
+    return `{ RList ${l} = ${LST(b, "LIST")};\nfor (int ${i} = 0; ${i} < ${l}.n; ${i}++) {\n  ${v} = ${set};\n${CPP.statementToCode(b, "DO")}}\n}\n`;
+  };
+  const CPP_RUNTIME = `
+// ---- helpers for text and lists (Arduino lists hold numbers) ----
+double rsNum(double x) { return x; }
+double rsNum(int x) { return x; }
+double rsNum(long x) { return x; }
+double rsNum(unsigned long x) { return x; }
+double rsNum(const String& s) { return s.toDouble(); }
+double rsNum(const char* s) { return atof(s); }
+double rsClamp(double x, double lo, double hi) { return x < lo ? lo : x > hi ? hi : x; }
+bool rsIsPrime(double d) { long n = (long)d; if (n != d || n < 2) return false; for (long k = 2; k * k <= n; k++) if (n % k == 0) return false; return true; }
+String rsCase(String s, int how) { if (how == 0) s.toUpperCase(); else if (how == 1) s.toLowerCase(); else { s.toLowerCase(); bool up = true; for (unsigned int i = 0; i < s.length(); i++) { if (up && isalpha(s[i])) s[i] = toupper(s[i]); up = s[i] == ' '; } } return s; }
+int rsWhere(int n, int where, double at) { int i = where == 0 ? (int)at - 1 : where == 1 ? n - (int)at : where == 2 ? 0 : where == 3 ? n - 1 : (n ? random(n) : 0); return i; }
+String rsCharAt(String s, int where, double at) { int i = rsWhere(s.length(), where, at); return i >= 0 && i < (int)s.length() ? String(s[i]) : String(""); }
+RList rlOf(int count, ...) { RList l; va_list ap; va_start(ap, count); for (int i = 0; i < count; i++) { double x = va_arg(ap, double); if (l.n < RL_MAX) l.v[l.n++] = x; } va_end(ap); return l; }
+RList rlRepeat(double x, double times) { RList l; for (int i = 0; i < (int)times && l.n < RL_MAX; i++) l.v[l.n++] = x; return l; }
+int rlLen(const RList& l) { return l.n; }
+int rlIndexOf(const RList& l, double x, int last) { if (last) { for (int i = l.n - 1; i >= 0; i--) if (l.v[i] == x) return i + 1; } else { for (int i = 0; i < l.n; i++) if (l.v[i] == x) return i + 1; } return 0; }
+double rlGet(const RList& l, int where, double at) { int i = rsWhere(l.n, where, at); return i >= 0 && i < l.n ? l.v[i] : 0; }
+double rlTake(RList& l, int where, double at) { int i = rsWhere(l.n, where, at); if (i < 0 || i >= l.n) return 0; double x = l.v[i]; for (int k = i; k < l.n - 1; k++) l.v[k] = l.v[k + 1]; l.n--; return x; }
+void rlSet(RList& l, int where, double at, double x, int insert) { int i = rsWhere(l.n + (insert && where == 3 ? 1 : 0), where, at); if (i < 0) return; if (insert) { if (l.n >= RL_MAX || i > l.n) return; for (int k = l.n; k > i; k--) l.v[k] = l.v[k - 1]; l.v[i] = x; l.n++; } else if (i < l.n) l.v[i] = x; }
+RList rlSub(const RList& l, int w1, double a1, int w2, double a2) { RList r; int i = rsWhere(l.n, w1, a1), j = rsWhere(l.n, w2, a2); for (int k = max(i, 0); k <= j && k < l.n; k++) r.v[r.n++] = l.v[k]; return r; }
+RList rlSort(RList l, int dir) { for (int i = 1; i < l.n; i++) { double x = l.v[i]; int k = i - 1; while (k >= 0 && (dir > 0 ? l.v[k] > x : l.v[k] < x)) { l.v[k + 1] = l.v[k]; k--; } l.v[k + 1] = x; } return l; }
+RList rlReverse(RList l) { for (int i = 0; i < l.n / 2; i++) { double t = l.v[i]; l.v[i] = l.v[l.n - 1 - i]; l.v[l.n - 1 - i] = t; } return l; }
+`;
   function cppTidy(code) {
     return code.replace(/\bMath\.(round|abs|floor|ceil|sqrt|pow|sin|cos|tan|log|exp|min|max)\(/g, "$1(").replace(/\bfor \(var /g, "for (int ").replace(/\bvar ([a-zA-Z_]\w*) = /g, "double $1 = ").replace(/\bwindow\.alert\(/g, "Serial.println(").replace(/ === /g, " == ").replace(/ !== /g, " != ");
   }
@@ -116,14 +205,17 @@ ${(body || "// add some blocks").replace(/^/gm, "  ")}
   function genCPP() {
     const w = ws(); const vars = w.getAllVariables ? w.getAllVariables() : w.getVariableMap().getAllVariables();
     // a variable that is ever set to text becomes a String, every other one a double
-    const strVar = new Set();
-    w.getAllBlocks(false).forEach(b => { if (b.type === "variables_set") { const t = b.getInputTargetBlock("VALUE"); if (t && /^(text|text_join|robot_answer)/.test(t.type)) strVar.add(b.getFieldValue("VAR")) } });
+    // a variable that is ever set to a list becomes a list (RList), one set to text a String, every other one a double
+    for (const k in cppVarType) delete cppVarType[k];
+    const rank = { double: 0, String: 1, RList: 2 }, setType = (id, t) => { if (!cppVarType[id] || rank[t] > rank[cppVarType[id]]) cppVarType[id] = t };
+    for (let pass = 0; pass < 3; pass++) w.getAllBlocks(false).forEach(b => { if (b.type === "variables_set") { const t = b.getInputTargetBlock("VALUE"); if (t && t.type !== "variables_get") setType(b.getFieldValue("VAR"), outType(t)); else if (t) setType(b.getFieldValue("VAR"), cppVarType[t.getFieldValue("VAR")] || "double") } });
+    const uses = new Set(w.getAllBlocks(false).map(b => b.type)), lists = [...uses].some(t => /^lists_|^controls_forEach$/.test(t)) || Object.values(cppVarType).includes("RList");
     CPP.init(w);
     const tops = w.getTopBlocks(true), parts = [];
     for (const b of tops) { let c = CPP.blockToCode(b); if (Array.isArray(c)) c = c[0] + ";\n"; if (c) parts.push(c) }
     delete CPP.definitions_.variables;
     const defs = Object.keys(CPP.definitions_).filter(k => k[0] === "%").map(k => CPP.definitions_[k]);
-    const decl = vars.map(x => { const n = CPP.nameDB_.getName(x.getId(), Blockly.Names.NameType.VARIABLE); return strVar.has(x.getId()) ? `String ${n} = "";` : `double ${n} = 0;` });
+    const decl = vars.map(x => { const n = CPP.nameDB_.getName(x.getId(), Blockly.Names.NameType.VARIABLE); const t = cppVarType[x.getId()] || "double"; return t === "String" ? `String ${n} = "";` : t === "RList" ? `RList ${n};` : `double ${n} = 0;` });
     CPP.nameDB_.reset();
     const body = cppTidy(parts.join("\n").trim()), scr = usesOf().has("screen");
     return `// ${title()}: made with Robot Studio (${SITE}) · made by Yathin Pedamallu
@@ -136,9 +228,22 @@ const int PIN_ENA = 5, PIN_IN1 = 7, PIN_IN2 = 8, PIN_IN3 = 9, PIN_IN4 = 10, PIN_
 #endif
 int MS_PER_90 = 600;   // how long a 90° spin takes: tune this for your robot
 int SPEED = 200;       // motor speed 0-255
+#if defined(ESP32)
+const int PIN_LINE_L = 34, PIN_LINE_R = 35, PIN_LIGHT = 36, PIN_TOUCH = 13, PIN_BTN_A = 0, PIN_BTN_B = 15;   // optional sensors
+const double ADC_MAX = 4095;
+#else
 const int PIN_LINE_L = A0, PIN_LINE_R = A1, PIN_LIGHT = A2, PIN_TOUCH = 2, PIN_BTN_A = 3, PIN_BTN_B = A3;   // optional sensors
+const double ADC_MAX = 1023;
+#endif
 double TEMPO = 120;
-unsigned long timerStart = 0;
+unsigned long rsTimerStart = 0;
+#include <stdarg.h>
+#if defined(ESP32)
+const int RL_MAX = 64;
+#else
+const int RL_MAX = 16;   // an Uno has little memory: a list keeps up to 16 numbers
+#endif
+struct RList { double v[RL_MAX]; int n; RList() : n(0) {} };
 ${scr ? `#include <Adafruit_NeoPixel.h>   // Library Manager: "Adafruit NeoPixel"
 const int PIN_MATRIX = ${"A4"}, MATRIX_W = 7, MATRIX_H = 5;   // a 7×5 NeoPixel (WS2812) grid, wired row by row
 Adafruit_NeoPixel screen(MATRIX_W * MATRIX_H, PIN_MATRIX, NEO_GRB + NEO_KHZ800);
@@ -158,8 +263,8 @@ void robotWheels(double l, double r) {   // -100..100 each
   analogWrite(PIN_ENA, constrain((int)(fabs(l) * 2.55), 0, 255)); analogWrite(PIN_ENB, constrain((int)(fabs(r) * 2.55), 0, 255));
 }
 void robotSweep(int f1, int f2, int ms) { for (int t = 0; t < ms; t += 10) { tone(PIN_BUZZ, f1 + (long)(f2 - f1) * t / ms, 12); delay(10); } noTone(PIN_BUZZ); }
-bool robotLine(int side) { return analogRead(side ? PIN_LINE_R : PIN_LINE_L) > 600; }   // dark line = high reading on most IR modules
-double robotLight() { return analogRead(PIN_LIGHT) * 100.0 / 1023; }
+bool robotLine(int side) { return analogRead(side ? PIN_LINE_R : PIN_LINE_L) > ADC_MAX * 0.6; }   // dark line = high reading on most IR modules
+double robotLight() { return analogRead(PIN_LIGHT) * 100.0 / ADC_MAX; }
 bool robotTouched() { return digitalRead(PIN_TOUCH) == HIGH; }
 bool robotButton(int b) { return digitalRead(b ? PIN_BTN_B : PIN_BTN_A) == LOW; }
 void robotWait(double secs) { delay((unsigned long)(secs * 1000)); }
@@ -172,14 +277,14 @@ double robotDistance() {
   digitalWrite(PIN_TRIG, LOW); delayMicroseconds(2); digitalWrite(PIN_TRIG, HIGH); delayMicroseconds(10); digitalWrite(PIN_TRIG, LOW);
   unsigned long us = pulseIn(PIN_ECHO, HIGH, 30000); return us ? us / 58.0 : 999;
 }
-${decl.length ? "\n" + decl.join("\n") + "\n" : ""}${defs.length ? "\n" + defs.join("\n\n") + "\n" : ""}
+${CPP_RUNTIME}${decl.length ? "\n" + decl.join("\n") + "\n" : ""}${defs.length ? "\n" + defs.join("\n\n") + "\n" : ""}
 void setup() {
   Serial.begin(115200);
   int outs[] = { PIN_ENA, PIN_IN1, PIN_IN2, PIN_IN3, PIN_IN4, PIN_ENB, PIN_LED, PIN_TRIG, PIN_BUZZ };
   for (int p : outs) pinMode(p, OUTPUT);
   pinMode(PIN_ECHO, INPUT); pinMode(PIN_TOUCH, INPUT); pinMode(PIN_BTN_A, INPUT_PULLUP); pinMode(PIN_BTN_B, INPUT_PULLUP);
   randomSeed(analogRead(0));${scr ? "\n  screen.begin(); screen.setBrightness(60); screen.show();" : ""}
-  timerStart = millis();
+  rsTimerStart = millis();
 ${(body || "// add some blocks").replace(/^/gm, "  ")}
 }
 

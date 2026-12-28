@@ -162,7 +162,7 @@
   }
   loadState(cur && cur.workspace ? cur.workspace : STARTER);
   let curName = (cur && cur.name) || "My robot";
-  if (RSX.store) RSX.store.loadAutosave().then(d => { if (d && d.workspace && (!cur || (d.saved || 0) > (cur.saved || 0) + 1000)) { curName = d.name || curName; loadState(d.workspace); if (RSX.loadProjectExtras && d.extras) RSX.loadProjectExtras(d.extras); refreshPy() } });
+  if (RSX.store) RSX.store.loadAutosave().then(d => { if (d && d.workspace && (!cur || (d.saved || 0) > (cur.saved || 0) + 1000)) { curName = d.name || curName; loadState(d.workspace); if (RSX.loadProjectExtras && d.extras) { RSX._restoringAutosave = true; try { RSX.loadProjectExtras(d.extras) } finally { RSX._restoringAutosave = false } } refreshPy() } });
   addEventListener("resize", () => Blockly.svgResize(ws));
 
   // fallbacks so blocks yathin_robot.py doesn't know yet still run (they print what the robot would do)

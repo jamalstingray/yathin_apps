@@ -184,9 +184,9 @@
     js: (b, G, O) => `while (!(${G.valueToCode(b, "COND", O.LOGICAL_NOT) || "false"})) { await robot.frame(); }\n`, py: (b, G, O) => `while not (${G.valueToCode(b, "COND", PO.LOGICAL_NOT) || "False"}):\n    wait(0.02)\n`,
     cpp: (b, G, O) => `while (!(${G.valueToCode(b, "COND", O.LOGICAL_NOT) || "false"})) { delay(10); }\n`, mpy: (b, G, O) => `while not (${G.valueToCode(b, "COND", PO.LOGICAL_NOT) || "False"}):\n    time.sleep_ms(10)\n` });
   spec({ json: rep("rs_timer", "timer (seconds)", [], C.time, "Seconds since Run (or since reset timer)."),
-    js: () => ["robot.timer()", JO.FUNCTION_CALL], py: () => ["timer()", PO.FUNCTION_CALL], cpp: () => ["((millis() - timerStart) / 1000.0)", JO.DIVISION], mpy: () => ["(time.ticks_diff(time.ticks_ms(), TIMER0) / 1000)", PO.MULTIPLICATIVE], uses: "timer" });
+    js: () => ["robot.timer()", JO.FUNCTION_CALL], py: () => ["timer()", PO.FUNCTION_CALL], cpp: () => ["((millis() - rsTimerStart) / 1000.0)", JO.DIVISION], mpy: () => ["(time.ticks_diff(time.ticks_ms(), TIMER0) / 1000)", PO.MULTIPLICATIVE], uses: "timer" });
   spec({ json: stmt("rs_reset_timer", "reset timer", [], C.time, "Start the timer from 0 again."),
-    js: () => "robot.resetTimer();\n", py: () => "reset_timer()\n", cpp: () => "timerStart = millis();\n", mpy: () => "TIMER0 = time.ticks_ms()\n", uses: "timer" });
+    js: () => "robot.resetTimer();\n", py: () => "reset_timer()\n", cpp: () => "rsTimerStart = millis();\n", mpy: () => "TIMER0 = time.ticks_ms()\n", uses: "timer" });
   spec({ json: stmt("rs_log", "print %1", [val("TEXT")], C.time, "Write a message in the log (Serial Monitor on a board)."),
     js: (b, G, O) => `robot.print(${G.valueToCode(b, "TEXT", O.NONE) || '""'});\n`, py: (b, G, O) => `print(${G.valueToCode(b, "TEXT", PO.NONE) || "''"})\n`,
     cpp: (b, G, O) => `Serial.println(String(${G.valueToCode(b, "TEXT", O.NONE) || '""'}));\n`, mpy: (b, G, O) => `print(${G.valueToCode(b, "TEXT", PO.NONE) || "''"})\n` });
