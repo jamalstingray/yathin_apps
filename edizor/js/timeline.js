@@ -25,7 +25,7 @@ export class Timeline {
   }
   get hw() { return this.compact ? 64 : HW }
   redraw() { this.need = true }
-  resize() { const r = this.c.parentElement.getBoundingClientRect(), d = window.devicePixelRatio || 1; this.W = r.width; this.H = r.height; this.c.width = Math.round(r.width * d); this.c.height = Math.round(r.height * d); this.c.style.width = r.width + 'px'; this.c.style.height = r.height + 'px'; this.dpr = d; this.compact = r.width < 600; this.redraw() }
+  resize() { const r = this.c.parentElement.getBoundingClientRect(), d = window.devicePixelRatio || 1; this.W = r.width; this.H = r.height; this.c.width = Math.round(r.width * d); this.c.height = Math.round(r.height * d); this.c.style.width = r.width + 'px'; this.c.style.height = r.height + 'px'; this.dpr = d; this.compact = r.width < 600; this.clampY(); this.redraw() }
   rows() { let y = RH - this.sy; return S.p.tracks.map(t => { const h = ROWH[t.kind] * (this.compact ? .8 : 1), r = { t, y, h }; y += h + 2; return r }) }
   tx(t) { return this.hw + (t - this.sx) * this.pps }
   xt(x) { return (x - this.hw) / this.pps + this.sx }
@@ -59,6 +59,8 @@ export class Timeline {
     if (h.fxDel) { e.preventDefault(); this.ui.removeFx(h.fxDel.c, h.fxDel.e); return }
     if (h.joinBtn) { e.preventDefault(); const b = h.joinBtn; if (b.kind === 'del') this.ui.removeTr(b.join.c); else this.ui.pickTr(b.join, e.clientX, e.clientY); return }
     if (e.pointerType === 'touch') { const j = this.joinNear(h.x, h.y, 14); this.selJoin = j || null; clearTimeout(this.lp); this.lp = setTimeout(() => { if (this.drag && !this.drag.moved) { const d = this.drag; this.drag = null; if (d.kind === 'trim') { Object.assign(d.c, JSON.parse(d.orig)); } this.ui.context && this.ui.context(this.hit(e), e) } }, 550) } else this.selJoin = null;
+    { const vb = this.vBar(); if (vb && h.x >= this.W - 16 && h.y > RH) { e.preventDefault(); this.c.setPointerCapture && this.c.setPointerCapture(e.pointerId); const onThumb = h.y >= vb.y && h.y <= vb.y + vb.h; if (!onThumb) { this.sy = (h.y - RH - vb.h / 2) / (vb.area - vb.h) * this.vMax(); this.clampY(); this.redraw() } this.drag = { kind: 'vscroll', y0: e.clientY, sy0: this.sy }; return } }
+    if (e.pointerType === 'touch' && h.head && this.vMax() > 0) { this.c.setPointerCapture && this.c.setPointerCapture(e.pointerId); this.drag = { kind: 'vpan', y0: e.clientY, sy0: this.sy, h }; return }
     this.c.setPointerCapture && this.c.setPointerCapture(e.pointerId); this.selGap = null;
     if (h.ruler || (!h.row && !h.head)) { this.drag = { kind: 'scrub' }; this.p.seek(Math.max(0, h.t)); this.redraw(); return }
     if (h.head && h.row) { this.headClick(h); return }
@@ -77,7 +79,10 @@ export class Timeline {
   }
   headIcons(row) { const k = row.t.kind, y = this.compact ? 4 : row.h / 2 - 2; const base = this.compact ? 4 : 64; const out = []; if (k !== 'audio') out.push({ k: 'hide', x: base, y, on: row.t.hide, ic: row.t.hide ? '🙈' : '👁' }); if (k !== 'text') out.push({ k: 'mute', x: base + 24, y, on: row.t.mute, ic: row.t.mute ? '🔇' : '🔊' }); out.push({ k: 'lock', x: base + (this.compact ? 0 : 48), y: this.compact ? y + 22 : y, on: row.t.lock, ic: row.t.lock ? '🔒' : '🔓' }); return out }
   move(e) {
-    const d = this.drag; if (!d) return; const h = this.hit(e);
+    const d = this.drag; if (!d) return;
+    if (d.kind === 'vscroll') { const vb = this.vBar(); if (vb) { this.sy = d.sy0 + (e.clientY - d.y0) / Math.max(1, vb.area - vb.h) * this.vMax(); this.clampY(); this.redraw() } return }
+    if (d.kind === 'vpan') { if (Math.abs(e.clientY - d.y0) > 6) d.moved = true; this.sy = d.sy0 - (e.clientY - d.y0); this.clampY(); this.redraw(); return }
+    const h = this.hit(e);
     if (d.kind === 'scrub') { this.p.seek(Math.max(0, this.snapT(h.t))); this.redraw(); return }
     if (track(d.c.track) && track(d.c.track).lock) return;
     if (Math.abs(h.x - (d.x0 == null ? h.x : d.x0)) > 6) clearTimeout(this.lp);
@@ -99,6 +104,8 @@ export class Timeline {
   }
   up(e) {
     clearTimeout(this.lp); const d = this.drag; if (!d) return; this.drag = null; this.snapLine = null;
+    if (d.kind === 'vscroll') { this.redraw(); return }
+    if (d.kind === 'vpan') { if (!d.moved && d.h.row) this.headClick(d.h); this.redraw(); return }
     if (d.kind === 'trim') { commit(); this.ui.inspect && this.ui.inspect() }
     if (d.kind === 'move' && d.moved) { const list = d.orig.map(o => o.c).sort((a, b) => a.start - b.start); for (const c of list) place(c, c.track, c.start); commit() }
     this.p.sync(true); this.p.dirty = true; this.redraw();
@@ -106,10 +113,16 @@ export class Timeline {
   wheel(e) {
     e.preventDefault();
     if (e.ctrlKey || e.metaKey) { const h = this.hit(e); this.zoom(Math.exp(-e.deltaY * .0025), h.t); return }
-    if (e.shiftKey && !e.deltaX) { this.sy = Math.max(0, this.sy + e.deltaY); this.clampY(); this.redraw(); return }
+    const vOver = this.vMax() > 0, vert = Math.abs(e.deltaY) >= Math.abs(e.deltaX);
+    if (vOver && vert && !e.shiftKey) { this.sy = this.sy + e.deltaY; this.clampY(); this.redraw(); return }
+    if (e.shiftKey && !e.deltaX && !vOver) { const dx2 = e.deltaY; this.sx = Math.max(0, this.sx + dx2 / this.pps); this.redraw(); return }
+    if (e.shiftKey && vOver && !e.deltaX) { this.sx = Math.max(0, this.sx + e.deltaY / this.pps); this.redraw(); return }
     const dx = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; this.sx = Math.max(0, this.sx + dx / this.pps); this.redraw();
   }
-  clampY() { const total = this.rows().reduce((a, r) => a + r.h + 2, 0); this.sy = Math.max(0, Math.min(this.sy, Math.max(0, total + RH - this.H + 10))) }
+  vTotal() { return S.p.tracks.reduce((a, t) => a + ROWH[t.kind] * (this.compact ? .8 : 1) + 2, 0) }
+  vMax() { return Math.max(0, this.vTotal() + RH - this.H + 10) }
+  clampY() { this.sy = Math.max(0, Math.min(this.sy, this.vMax())) }
+  vBar() { const m = this.vMax(); if (m <= 0) return null; const area = this.H - RH, th = Math.max(28, area * area / (area + m)), y = RH + (area - th) * (this.sy / m); return { x: this.W - 12, y, w: 10, h: th, area } }
   dbl(e) { const h = this.hit(e); if (h.clip && h.clip.text) this.ui.editText && this.ui.editText(h.clip) }
   drop(e) {
     e.preventDefault(); this.dropHint = null; const h = this.hit(e), dt = e.dataTransfer; const t = Math.max(0, this.snapT(h.t));
@@ -190,6 +203,7 @@ export class Timeline {
     x.fillStyle = C.head; x.fillRect(0, 0, this.hw, RH); x.fillStyle = C.dim; x.font = '600 11px system-ui, sans-serif'; x.fillText(fmt(this.p.t), 8, RH / 2);
     // playhead
     const px = this.tx(this.p.t); if (px >= this.hw - 1) { x.strokeStyle = C.acc; x.lineWidth = 2; x.beginPath(); x.moveTo(px, 0); x.lineTo(px, H); x.stroke(); x.fillStyle = C.acc; x.beginPath(); x.moveTo(px - 6, 0); x.lineTo(px + 6, 0); x.lineTo(px + 6, 8); x.lineTo(px, 14); x.lineTo(px - 6, 8); x.fill() }
+    const vb = this.vBar(); if (vb) { x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(vb.x, RH, vb.w, vb.area); x.fillStyle = 'rgba(255,255,255,.45)'; const rr = 5; x.beginPath(); x.roundRect ? x.roundRect(vb.x + 1, vb.y + 1, vb.w - 2, vb.h - 2, rr) : x.rect(vb.x + 1, vb.y + 1, vb.w - 2, vb.h - 2); x.fill() }
   }
   drawClip(c, r, C) {
     const x = this.x, m = c.media ? MEDIA.get(c.media) : null, x0 = this.tx(c.start), x1 = this.tx(end(c)), y = r.y + 1, h = r.h - 2, w = Math.max(2, x1 - x0), sel = S.sel.has(c.id);
