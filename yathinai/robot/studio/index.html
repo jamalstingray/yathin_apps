@@ -275,7 +275,9 @@ dialog input[type=checkbox]{accent-color:var(--md-primary);width:18px;height:18p
 <dialog id="saveDlg">
   <h3>💾 Save your program</h3>
   <input type="text" id="saveName" maxlength="60" aria-label="Program name">
-  <label style="display:flex;gap:10px;align-items:center;margin-top:14px;font-size:14px"><input type="checkbox" id="saveFile" checked> Also download a file</label>
+  <label style="display:flex;gap:10px;align-items:center;margin-top:14px;font-size:14px"><input type="checkbox" id="saveFile" checked> Also save a file on this computer (.yrobot)</label>
+  <p style="font-size:13px;color:var(--md-on-surface-variant);margin:10px 0 0">Programs can be as big as you like: they're kept in this browser's storage, not a small limit.</p>
+  <div class="row" style="justify-content:flex-start"><button class="db" id="saveGh">🐙 Save to GitHub</button><button class="db" id="saveZip">🧰 Export for coding tools (.zip)</button></div>
   <div class="row"><button class="db" id="saveCancel">Cancel</button><button class="db pri" id="saveOk">Save</button></div>
 </dialog>
 <!-- Get the app: Windows download (RobotStudio.exe from release robotstudio-windows) + install as an app (PWA) -->
@@ -339,9 +341,10 @@ dialog input[type=checkbox]{accent-color:var(--md-primary);width:18px;height:18p
 <script src="blockly/en.js"></script>
 <script src="../../yai-signin.js?v=1"></script>
 <script src="parts.js?v=1"></script>
+<script src="store.js?v=1"></script>
 <script src="blocks.js?v=1"></script>
 <script src="stage-blocks.js?v=1"></script>
-<script src="studio.js?v=10"></script>
+<script src="studio.js?v=11"></script>
 <script src="robots.js?v=1"></script>
 <script src="firmware.js?v=1"></script>
 <script src="codegen.js?v=2"></script>

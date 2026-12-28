@@ -150,10 +150,19 @@
     { type: "robot_led", fields: { COLOR: "purple" } },
     { type: "robot_say", inputs: { TEXT: tx("Ta-da!") } }
   ]), { x: 40, y: 40 })] } };
-  function loadState(st) { ws.clear(); try { Blockly.serialization.workspaces.load(st, ws) } catch (e) { toast("That program couldn't be opened."); Blockly.serialization.workspaces.load(STARTER, ws) } }
+  function loadState(st) { ws.clear(); try { if (window.robotStudio && window.robotStudio.loadWorkspace) window.robotStudio.loadWorkspace(st, ws); else Blockly.serialization.workspaces.load(st, ws) } catch (e) { toast("That program couldn't be opened."); Blockly.serialization.workspaces.load(STARTER, ws) } }
   let cur = null; try { cur = JSON.parse(L.getItem(AUTOSAVE) || "null") } catch (e) { }
+  /* autosave: IndexedDB holds programs of any size; localStorage keeps a copy only while it's small */
+  const RSX = window.robotStudio = window.robotStudio || {};
+  function projectData() { return { app: "yathin-robot-studio", v: 2, name: curName, saved: Date.now(), robot: RSX.profile ? RSX.profile.id : "sim", workspace: RSX.saveWorkspace ? RSX.saveWorkspace(ws) : Blockly.serialization.workspaces.save(ws), extras: RSX.projectExtras ? RSX.projectExtras() : {} } }
+  function autosave() {
+    const d = projectData(), txt = JSON.stringify({ name: d.name, saved: d.saved, workspace: d.workspace });
+    if (RSX.store) RSX.store.autosave(d);
+    try { if (txt.length < 400000) L.setItem(AUTOSAVE, txt); else L.removeItem(AUTOSAVE) } catch (e) { try { L.removeItem(AUTOSAVE) } catch (x) { } }
+  }
   loadState(cur && cur.workspace ? cur.workspace : STARTER);
   let curName = (cur && cur.name) || "My robot";
+  if (RSX.store) RSX.store.loadAutosave().then(d => { if (d && d.workspace && (!cur || (d.saved || 0) > (cur.saved || 0) + 1000)) { curName = d.name || curName; loadState(d.workspace); if (RSX.loadProjectExtras && d.extras) RSX.loadProjectExtras(d.extras); refreshPy() } });
   addEventListener("resize", () => Blockly.svgResize(ws));
 
   // fallbacks so blocks yathin_robot.py doesn't know yet still run (they print what the robot would do)
@@ -197,7 +206,7 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
   let saveT = null;
   ws.addChangeListener(e => {
     if (e.isUiEvent) return;
-    clearTimeout(saveT); saveT = setTimeout(() => { L.setItem(AUTOSAVE, JSON.stringify({ name: curName, workspace: Blockly.serialization.workspaces.save(ws) })); refreshPy() }, 250);
+    clearTimeout(saveT); saveT = setTimeout(() => { autosave(); refreshPy() }, 250);
   });
   refreshPy();
 
@@ -420,6 +429,8 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
         link._q = job.catch(() => { }); return job;
       },
       _q: Promise.resolve(), _last: 0,
+      // Stop jumps the queue: sent at once, and whatever was waiting for "done" gives up
+      async stopNow() { if (dead) return; const pk = qPacket(2, 145, []); rawLog(pk, true); waiters.splice(0).forEach(w => w(null)); try { await writeBytes(pk) } catch (e) { await sleepRaw(80); try { await writeBytes(pk) } catch (x) { } } link._last = performance.now() },   // a Bluetooth write may be busy for a moment: try once more
       kill() { dead = true; waiters.splice(0).forEach(w => w(null)) },
       // the text commands the rest of the Studio speaks, turned into Quarky packets
       async send(line, timeout) {
@@ -429,7 +440,7 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
         if (C === "M") return run(a.toUpperCase() === "B" ? 2 : 1, Math.max(0, +b || 1000) / 1000);
         if (C === "T") return run(a.toUpperCase() === "L" ? 3 : 4, Math.max(0, +b || 90) / 90 * 0.5);   // about 0.5 s per quarter turn at full speed
         if (C === "GO") { await link.write(2, 147, [{ F: 1, B: 2, L: 3, R: 4 }[a.toUpperCase()] || 1, Math.max(0, Math.min(100, +b || link.speed))]); return "OK" }   // keep going until stop
-        if (C === "S") { await link.write(2, 145, []); return "OK" }
+        if (C === "S") { await link.stopNow(); return "OK" }
         if (C === "V") { link.speed = Math.max(10, Math.min(100, +a || 100)); return "OK" }
         // the 7x5 screen: one packet with 35 color letters (PictoBlox 'display matrix'): a white b red c green d blue e orange f cyan g magenta h yellow i dark green j off
         if (C === "LED") { if (a === "0" || a.toUpperCase() === "OFF") { await link.write(2, 138, []); return "OK" } await link.write(2, 143, [qLetters(qLetter(b || "white").repeat(35))]); return "OK" }
@@ -836,38 +847,44 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
   /* shared hooks for the stage and the AI helper: window.robotStudio.profile says which robot and parts are in use */
   window.robotStudio = window.robotStudio || {};
   window.robotStudio.refreshToolbox = () => { if (!window.YRS_BLOCKS) return; try { ws.updateToolbox(window.YRS_BLOCKS.toolbox(window.robotStudio.profile)); catDots(); setTimeout(catDots, 50); window.YRS_BLOCKS.markUnsupported(ws) } catch (e) { console.error(e) } };
-  Object.assign(window.robotStudio, { pyCode, name: () => curName, fileBase, log, workspace: ws, sim, robot, run: runProgram, stop: stopProgram, isRunning: () => running, connection: () => hw ? { kind: hw.kind, label: hw.label } : null });
+  Object.assign(window.robotStudio, { pyCode, name: () => curName, fileBase, log, projectData, workspace: ws, sim, robot, run: runProgram, stop: stopProgram, isRunning: () => running, connection: () => hw ? { kind: hw.kind, label: hw.label } : null });
   window.yrsRun = runProgram; window.yrsStop = stopProgram; window.yrsSim = sim; window.yrsRunning = () => running;
 
   /* ================= save / open / new / download ================= */
-  const projects = () => { try { return JSON.parse(L.getItem(PROJECTS) || "{}") } catch (e) { return {} } };
+  const lsProjects = () => { try { return JSON.parse(L.getItem(PROJECTS) || "{}") } catch (e) { return {} } };
+  const projects = async () => (RSX.store && await RSX.store.list()) || lsProjects();
   function download(name, text, type) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove() }, 1000) }
   function openSave() { $("#saveName").value = curName; $("#saveDlg").showModal(); $("#saveName").select() }
   $("#saveBtn").onclick = openSave;
   $("#saveCancel").onclick = () => $("#saveDlg").close();
-  $("#saveOk").onclick = () => {
-    curName = $("#saveName").value.trim() || "My robot";
-    const data = { app: "yathin-robot-studio", v: 1, name: curName, saved: Date.now(), workspace: Blockly.serialization.workspaces.save(ws) };
-    const p = projects(); p[curName] = data; L.setItem(PROJECTS, JSON.stringify(p)); L.setItem(AUTOSAVE, JSON.stringify({ name: curName, workspace: data.workspace }));
-    if ($("#saveFile").checked) download(fileBase() + ".yrobot", JSON.stringify(data, null, 1), "application/json");
-    $("#saveDlg").close(); refreshPy(); toast("Saved “" + curName + "”");
+  $("#saveOk").onclick = async () => {
+    const newName = $("#saveName").value.trim() || "My robot"; if (newName !== curName && RSX.forgetFile) RSX.forgetFile();
+    curName = newName; const data = projectData();
+    try { if (RSX.store && RSX.store.ok) await RSX.store.save(data); else { const p = lsProjects(); p[curName] = data; L.setItem(PROJECTS, JSON.stringify(p)) } } catch (e) { log("Couldn't save in this browser: " + e.message, "e") }
+    autosave(); $("#saveDlg").close(); refreshPy();
+    let how = "";
+    if ($("#saveFile").checked) { const r = RSX.saveFile ? await RSX.saveFile(data, fileBase() + ".yrobot") : (download(fileBase() + ".yrobot", JSON.stringify(data, null, 1), "application/json"), "download"); how = r && r.startsWith("file:") ? " and in " + r.slice(5) : r === "download" ? " and downloaded " + fileBase() + ".yrobot" : "" }
+    toast("Saved “" + curName + "”" + how);
   };
+  if ($("#saveGh")) $("#saveGh").onclick = () => { curName = $("#saveName").value.trim() || curName; $("#saveDlg").close(); if (RSX.saveToGitHub) RSX.saveToGitHub() };
+  if ($("#saveZip")) $("#saveZip").onclick = () => { curName = $("#saveName").value.trim() || curName; $("#saveDlg").close(); if (RSX.exportZip) toast("Saved " + RSX.exportZip() + ": open the folder in VS Code, Antigravity or any coding tool", 4500) };
   $("#saveName").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); $("#saveOk").click() } };
-  function drawList() {
-    const p = projects(), names = Object.keys(p).sort((a, b) => p[b].saved - p[a].saved);
+  function openData(d, name) { stopProgram(); curName = d.name || name || "My robot"; loadState(d.workspace); if (RSX.loadProjectExtras && d.extras) RSX.loadProjectExtras(d.extras); if (d.robot && RSX.setProfile && RSX.profile && RSX.profile.id === "sim" && d.robot !== "sim") RSX.setProfile(d.robot); refreshPy(); autosave() }
+  async function drawList() {
+    const p = await projects(), names = Object.keys(p).sort((a, b) => (p[b].saved || 0) - (p[a].saved || 0));
     $("#plist").innerHTML = names.length ? names.map(n => `<div class="p"><span><b>${esc(n)}</b><br><small>${new Date(p[n].saved).toLocaleString()}</small></span><button class="db pri" data-o="${esc(n)}">Open</button><button class="db" data-d="${esc(n)}" aria-label="Delete">✕</button></div>`).join("") : '<p style="color:#777">No saved programs in this browser yet.</p>';
-    $("#plist").querySelectorAll("[data-o]").forEach(b => b.onclick = () => { const d = projects()[b.dataset.o]; if (d) { stopProgram(); curName = d.name; loadState(d.workspace); refreshPy(); $("#openDlg").close(); toast("Opened “" + d.name + "”") } });
-    $("#plist").querySelectorAll("[data-d]").forEach(b => b.onclick = () => { if (!confirm("Delete “" + b.dataset.d + "” from this browser?")) return; const q = projects(); delete q[b.dataset.d]; L.setItem(PROJECTS, JSON.stringify(q)); drawList() });
+    $("#plist").querySelectorAll("[data-o]").forEach(b => b.onclick = () => { const d = p[b.dataset.o]; if (d) { if (RSX.forgetFile) RSX.forgetFile(); openData(d); $("#openDlg").close(); toast("Opened “" + d.name + "”") } });
+    $("#plist").querySelectorAll("[data-d]").forEach(b => b.onclick = async () => { if (!confirm("Delete “" + b.dataset.d + "” from this browser?")) return; if (RSX.store && RSX.store.ok) await RSX.store.remove(b.dataset.d).catch(() => { }); const q = lsProjects(); delete q[b.dataset.d]; L.setItem(PROJECTS, JSON.stringify(q)); drawList() });
   }
   $("#openBtn").onclick = () => { drawList(); $("#openDlg").showModal() };
   $("#openClose").onclick = () => $("#openDlg").close();
   $("#fileBtn").onclick = () => $("#fileIn").click();
   $("#fileIn").onchange = async e => {
     const f = e.target.files[0]; e.target.value = ""; if (!f) return;
-    try { const d = JSON.parse(await f.text()); if (!d.workspace) throw 0; stopProgram(); curName = d.name || f.name.replace(/\.(yrobot|json)$/i, ""); loadState(d.workspace); refreshPy(); $("#openDlg").close(); toast("Opened “" + curName + "”") }
+    try { const d = JSON.parse(await f.text()); if (!d.workspace) throw 0; if (RSX.forgetFile) RSX.forgetFile(); openData(d, f.name.replace(/\.(yrobot|json)$/i, "")); $("#openDlg").close(); toast("Opened “" + curName + "”") }
     catch (x) { toast("That isn't a Robot Studio file.") }
   };
-  $("#newBtn").onclick = () => { if (ws.getAllBlocks(false).length > 1 && !confirm("Start a new program? Save first if you want to keep this one.")) return; stopProgram(); curName = "My robot"; ws.clear(); simReset(); refreshPy(); toast("New program") };
+  $("#newBtn").onclick = () => { if (ws.getAllBlocks(false).length > 1 && !confirm("Start a new program? Save first if you want to keep this one.")) return; stopProgram(); curName = "My robot"; if (RSX.forgetFile) RSX.forgetFile(); ws.clear(); simReset(); refreshPy(); toast("New program") };
   $("#pyBtn").onclick = () => { download(fileBase() + ".py", pyCode(), "text/x-python"); toast("Saved " + fileBase() + ".py. Run it next to yathin_robot.py.", 4000) };
   $("#pyCopy").onclick = async () => { try { await navigator.clipboard.writeText(pyCode()); toast("Copied") } catch (e) { toast("Select the code and copy it") } };
 
@@ -883,7 +900,7 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
   let deferred = null; addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; $("#installBtn").style.display = "" });
   $("#installBtn").onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $("#installBtn").style.display = "none" };
   /* updates: the service worker always checks the network; when a newer version takes over, offer a Reload */
-  const BUILD = "rs-2026-12-28-10"; window.yrsBuild = BUILD;
+  const BUILD = "rs-2026-12-28-11"; window.yrsBuild = BUILD;
   function newVersionBar() {
     if ($("#yrsUpd")) return;
     const d = document.createElement("div"); d.id = "yrsUpd"; d.setAttribute("role", "status");
