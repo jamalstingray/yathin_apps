@@ -54,7 +54,7 @@ h3{font-size:14px;margin:4px 0 10px}h4{font-size:12.5px;margin:14px 0 6px;color:
 .fx:hover{border-color:var(--acc)}
 .tgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tcard{min-height:64px;background:#1a1a22;color:var(--c);font-size:16px;font-weight:800;text-shadow:0 2px 0 #000,0 0 3px #000;border-radius:12px}
 [data-theme=light] .tcard{background:#2a2838}
-.stage{display:grid;grid-template-rows:minmax(0,1fr) 48px;min-width:0;min-height:0;background:var(--bg)}
+.stage{display:grid;grid-template-rows:auto minmax(0,1fr) 48px;min-width:0;min-height:0;background:var(--bg)}
 .view{position:relative;display:grid;place-items:center;background:var(--view);margin:10px 10px 0;border-radius:14px;overflow:hidden;min-height:0}
 .view.drop{outline:3px dashed var(--acc);outline-offset:-8px}
 #screen{display:block;background:#000;border-radius:4px;box-shadow:0 10px 40px rgba(0,0,0,.4)}
@@ -106,7 +106,7 @@ h3{font-size:14px;margin:4px 0 10px}h4{font-size:12.5px;margin:14px 0 6px;color:
   .panel,.insp{display:none;position:fixed;left:0;right:0;bottom:58px;height:min(62vh,520px);z-index:35;border:0;border-top:1px solid var(--line);border-radius:18px 18px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.4)}
   body[data-tab=media] .panel,body[data-tab=text] .panel,body[data-tab=effects] .panel,body[data-tab=transitions] .panel,body[data-tab=beats] .panel,body[data-tab=ai] .panel{display:block}
   body[data-tab=edit] .insp{display:block}.sheet-close{display:block;min-height:30px;padding:0 10px}
-  .stage{grid-template-rows:minmax(0,1fr) 46px}.view{margin:6px 6px 0}.transport{grid-template-columns:auto 1fr auto;padding:0 8px}.tp{justify-content:center}
+  .stage{grid-template-rows:auto minmax(0,1fr) 46px}.view{margin:6px 6px 0}.transport{grid-template-columns:auto 1fr auto;padding:0 8px}.tp{justify-content:center}
   .tl{grid-row:3}.grid{grid-template-columns:repeat(4,1fr)}#zoom{width:80px}.tlbar button span{display:none}
   #toast{bottom:calc(var(--tlh) + 70px)}
 }
@@ -129,8 +129,10 @@ h3{font-size:14px;margin:4px 0 10px}h4{font-size:12.5px;margin:14px 0 6px;color:
 @media (max-width:760px){.bar .brand span{display:none}#theme{display:none}#exportBtn{padding:6px 10px;white-space:nowrap}#ya-slot{min-width:0;overflow:hidden;flex:0 1 auto}}
 
 /* v3: reconnect banner, gaps */
-.missbar{position:absolute;left:10px;right:10px;top:10px;z-index:6;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;background:rgba(17,17,24,.94);color:#fff;border:1px solid #f59e0b;border-radius:14px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
-.missbar .mt{min-width:0;flex:1 1 260px}.missbar b{display:block;font-size:14px}.missbar small{display:block;font-size:12px;color:#d4d4dd;margin-top:2px}
-.missbar .mb{display:flex;flex-wrap:wrap;gap:6px}.missbar .mb button:not(.primary){background:#26262f;color:#fff;border-color:#3a3a46}
-@media (max-width:760px){.missbar{left:4px;right:4px;top:4px;padding:8px}.missbar small{font-size:11px}.missbar .mb button{min-height:30px;padding:3px 9px;font-size:12.5px}}
+.missbar{position:relative;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;background:var(--bg2);color:var(--txt);border:1px solid #f59e0b;border-radius:12px;margin:10px 10px 0;padding:6px 36px 6px 12px}
+.missbar[hidden]{display:none}.missbar .mt{min-width:0;flex:1 1 220px}.missbar b{font-size:13px}.missbar small{font-size:12px;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.missbar .mb{display:flex;flex-wrap:wrap;gap:6px}.missbar .mb button{min-height:30px;padding:3px 10px;font-size:12.5px}
+.missbar .mx{position:absolute;top:4px;right:4px;width:26px;height:26px;min-height:0;padding:0;border-radius:50%;border:0;background:transparent;color:inherit;font-size:14px;line-height:26px;cursor:pointer}.missbar .mx:hover{background:rgba(127,127,127,.2)}
+@media (max-width:760px){.missbar{margin:6px 6px 0;padding:5px 32px 5px 8px}.missbar small{font-size:11px}.missbar .mb button{min-height:28px;padding:2px 8px;font-size:12px}}
 .tcard{position:relative;overflow:hidden}.tcard canvas.fxprev{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}.tcard.prev>span{visibility:hidden}
+.stage>.missbar{grid-row:1}.stage>.view{grid-row:2}.stage>.transport{grid-row:3}

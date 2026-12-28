@@ -13,7 +13,7 @@
   <meta property="og:title" content="Edizor – free video editor in your browser">
   <meta property="og:description" content="Cut, beat-sync, 250+ effects, text animations and MP4 export. Free, made by Yathin Pedamallu (10) for Yathin Looops.">
   <meta property="og:image" content="https://yathinlooops.pages.dev/edizor/edizor_icon.png">
-  <link rel="stylesheet" href="edizor.css?v=4">
+  <link rel="stylesheet" href="edizor.css?v=5">
   <script type="importmap">{"imports":{"mediabunny":"./lib/mediabunny.min.mjs"}}</script>
 <script src="/looops-feedback.js" async></script>
 </head>
@@ -139,10 +139,10 @@
     </aside>
 
     <main class="stage">
+      <div id="missBar" class="missbar" hidden role="alert"><button id="missX" class="mx" title="Hide for now" aria-label="Hide this message">✕</button><div class="mt"><b>🔗 Some videos need reconnecting</b><small id="missText"></small></div><div class="mb"><button id="missGo" class="primary">🔗 Reconnect</button><button id="missDir" hidden>📁 Pick their folder</button><button id="missNew">🆕 New project</button></div></div>
       <div class="view" id="view">
         <canvas id="screen" aria-label="Video preview"></canvas>
         <div id="xfBox" class="xfbox" hidden title="Drag to move · drag the corner to resize"><i class="h"></i></div>
-        <div id="missBar" class="missbar" hidden role="alert"><div class="mt"><b>🔗 Reconnect your videos</b><small id="missText"></small></div><div class="mb"><button id="missGo" class="primary">🔗 Reconnect your videos</button><button id="missDir" hidden>📁 Pick their folder</button><button id="missNew">🆕 Start new project</button><button id="missX" class="ib" title="Hide" aria-label="Hide this message">✕</button></div></div>
         <div id="empty" class="empty"><div><div class="big">🎬</div><b>Drop a video or music here</b><p>or</p><button id="emptyImport" class="primary">+ Import media</button><p class="tiny">Free · no sign-up · your files stay on your device</p></div></div>
       </div>
       <div class="transport">
@@ -211,7 +211,7 @@
 <script src="../ya-safe.js"></script>
 <script>window.YA_ACCOUNT={css:"top:auto;right:auto;left:12px;bottom:12px"}</script>
 <script src="../ya-account.js" defer></script>
-<script type="module" src="js/app.js?v=4"></script>
+<script type="module" src="js/app.js?v=5"></script>
 <script>(function(){try{var b="https://abacus.jasoncameron.dev/hit/praveenp-edizor/";fetch(b+"visits",{mode:"cors"}).catch(function(){});if(!localStorage.getItem("edz_seen")){localStorage.setItem("edz_seen","1");fetch(b+"visitors",{mode:"cors"}).catch(function(){});}}catch(e){}})();</script>
 </body>
 </html>

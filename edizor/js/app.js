@@ -1,16 +1,16 @@
 /* Edizor app: panels, inspector, keyboard, autosave, beat sync, Yathin AI and export wiring. */
-import { EFFECTS, CATS, PRESETS, POPULAR, presetFromWords, getFx, FONTS, COUNTS, autoKeys } from './effects.js?v=4';
-import * as FXP from './fxpreview.js?v=4';
-import { analyzeRef } from './reference.js?v=4';
-import { check as exportCheck, exportMp4 } from './export.js?v=4';
-import { S, blank, commit, resetHistory, undo, redo, canUndo, canRedo, onChange, changed, clip, track, trackClips, end, duration, clipAt, appendMedia, newText, splitAt, deleteClips, duplicate, addEffect, addTrack, firstTrack, mainVideo, gapsOf, gapAt, closeGap, closeAllGaps, place, prevAdj, maxDur, srcTime, srcOffset, fmt, ASPECTS, trackFor, newClip } from './model.js?v=4';
-import { MEDIA, addFile, onMedia, kindOf, url, makeProxy, loadProxy, decodeMono, forget, meta, uid } from './media.js?v=4';
-import { Player } from './player.js?v=4';
-import { Timeline } from './timeline.js?v=4';
-import { detectBeats } from './beats.js?v=4';
-import * as store from './store.js?v=4';
-import * as AI from './ai.js?v=4';
-import * as YT from './youtube.js?v=4';
+import { EFFECTS, CATS, PRESETS, POPULAR, presetFromWords, getFx, FONTS, COUNTS, autoKeys } from './effects.js?v=5';
+import * as FXP from './fxpreview.js?v=5';
+import { analyzeRef } from './reference.js?v=5';
+import { check as exportCheck, exportMp4 } from './export.js?v=5';
+import { S, blank, commit, resetHistory, undo, redo, canUndo, canRedo, onChange, changed, clip, track, trackClips, end, duration, clipAt, appendMedia, newText, splitAt, deleteClips, duplicate, addEffect, addTrack, firstTrack, mainVideo, gapsOf, gapAt, closeGap, closeAllGaps, place, prevAdj, maxDur, srcTime, srcOffset, fmt, ASPECTS, trackFor, newClip } from './model.js?v=5';
+import { MEDIA, addFile, onMedia, kindOf, url, makeProxy, loadProxy, decodeMono, forget, meta, uid } from './media.js?v=5';
+import { Player } from './player.js?v=5';
+import { Timeline } from './timeline.js?v=5';
+import { detectBeats } from './beats.js?v=5';
+import * as store from './store.js?v=5';
+import * as AI from './ai.js?v=5';
+import * as YT from './youtube.js?v=5';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -903,12 +903,12 @@ async function saveMedia() { try { const list = [...MEDIA.values()].filter(m => 
 const MISS = () => window.__missing || (window.__missing = []);
 const low = s => String(s || '').toLowerCase(), stem = s => low(s).replace(/\.[^.]+$/, '').replace(/\s*\(\d+\)$|[\s_\-]*copy$/g, '').replace(/[^a-z0-9]+/g, '');
 function missFor(file) { return MISS().find(x => low(x.name) === low(file.name) && (!x.size || x.size === file.size)) || null }
-let missHidden = false;
+let missHidden = sessionStorage.getItem('edz-miss-x') === '1';
 function renderMiss() {
   // a missing file no clip uses any more is simply dropped
   const used = new Set(S.p.clips.map(c => c.media)); window.__missing = MISS().filter(x => used.has(x.id));
   const miss = MISS(), n = miss.length, bar = $('#missBar'); if (!bar) return;
-  bar.hidden = !n || missHidden; if (!n) return;
+  const was = bar.hidden; bar.hidden = !n || missHidden; if (was !== bar.hidden) requestAnimationFrame(() => player.resize()); if (!n) return;
   const ids = new Set(miss.map(x => x.id)), nc = S.p.clips.filter(c => ids.has(c.media)).length;
   $('#missText').textContent = `${nc} clip${nc > 1 ? 's' : ''} use${nc > 1 ? '' : 's'} ${n} file${n > 1 ? 's' : ''} this browser can’t open right now: ${miss.slice(0, 4).map(x => x.name).join(', ')}${n > 4 ? ' and ' + (n - 4) + ' more' : ''}. Pick ${n > 1 ? 'them' : 'it'} once and every clip comes back.`;
   $('#missDir').hidden = !window.showDirectoryPicker;
@@ -966,7 +966,7 @@ function armFirstClick() {
   document.addEventListener('pointerdown', h, true);
 }
 $('#relink').onclick = reconnectAll; $('#missGo').onclick = reconnectAll; $('#missDir').onclick = reconnectFolder;
-$('#missX').onclick = () => { missHidden = true; renderMiss() };
+$('#missX').onclick = () => { missHidden = true; try { sessionStorage.setItem('edz-miss-x', '1') } catch (e) { } renderMiss() };
 $('#missNew').onclick = () => newProject();
 function newProject(force) {
   if (!force && S.p.clips.length && !confirm('Start a new, empty project? The current one is replaced (your files stay on your disk).')) return false;
