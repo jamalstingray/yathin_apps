@@ -9,6 +9,7 @@
 <meta property="og:title" content="Robot Studio – Free block coding for robots" /><meta property="og:description" content="Robot Studio is free: code a homemade robot with blocks or Python, try it in the simulator, then send it over USB or Wi-Fi. Ask Yathin AI from your robot." /><meta property="og:image" content="https://yathinlooops.pages.dev/yathinai/robot/studio/icon-512.png" />
 <meta name="theme-color" content="#f3edf7">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="stage.css?v=1">
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-192.png" sizes="192x192"><link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap">
@@ -202,6 +203,7 @@ dialog input[type=checkbox]{accent-color:var(--md-primary);width:18px;height:18p
   <aside>
     <div class="tabs" role="tablist">
       <button class="on rp" data-p="simP">🤖 Robot</button>
+      <button class="rp" data-p="stageP">🎭 Stage</button>
       <button class="rp" data-p="pyP">&lt;/&gt; Code</button>
       <button class="rp" data-p="helpP">❓ Help</button>
     </div>
@@ -210,6 +212,7 @@ dialog input[type=checkbox]{accent-color:var(--md-primary);width:18px;height:18p
       <div class="simbar"><button class="sb rp" id="testBtn" title="Light, beep and a small wiggle to check the robot answers"><span class="i" aria-hidden="true">🧪</span>Test robot</button><button class="sb rp" id="simReset"><span class="i" aria-hidden="true">↺</span>Reset robot</button><button class="sb rp" id="simClear"><span class="i" aria-hidden="true">🧽</span>Clear trail</button><button class="sb rp" id="simBox"><span class="i" aria-hidden="true">📦</span>Move the box</button><label class="sb" title="Show bytes from the robot as hex in the log (for fixing connections)" style="padding:0 10px"><input type="checkbox" id="rawChk" style="accent-color:var(--md-primary)"> Show TX/RX bytes</label><span id="simInfo"></span></div>
       <div id="log" aria-live="polite"></div>
     </div>
+    <div class="pane" id="stageP"></div>
     <div class="pane" id="pyP">
       <div class="pyhd"><div class="chips" id="langChips" role="tablist" aria-label="Language"><button class="chip rp" data-lang="py">🐍 Python</button><button class="chip rp" data-lang="js">🟨 JavaScript</button><button class="chip rp" data-lang="cpp">♾️ Arduino C++</button><button class="chip rp" data-lang="mpy">🔌 MicroPython</button></div><span id="codeNote" style="flex-basis:100%"></span><span class="sp" style="flex:1"></span><button class="sb rp" id="pyCopy"><span class="i" aria-hidden="true">⧉</span>Copy</button><button class="sb rp" id="codeDl"><span class="i" aria-hidden="true">⬇</span><span>.py</span></button></div>
       <pre id="py"></pre>
@@ -324,6 +327,7 @@ dialog input[type=checkbox]{accent-color:var(--md-primary);width:18px;height:18p
 <nav class="bnav" aria-label="Views">
   <button type="button" data-v="blocks" class="on"><span class="ind" aria-hidden="true">🧩</span>Blocks</button>
   <button type="button" data-v="simP"><span class="ind" aria-hidden="true">🤖</span>Robot</button>
+  <button type="button" data-v="stageP"><span class="ind" aria-hidden="true">🎭</span>Stage</button>
   <button type="button" data-v="pyP"><span class="ind" aria-hidden="true">🐍</span>Code</button>
   <button type="button" data-v="helpP"><span class="ind" aria-hidden="true">❓</span>Help</button>
 </nav>
@@ -334,8 +338,10 @@ dialog input[type=checkbox]{accent-color:var(--md-primary);width:18px;height:18p
 <script src="blockly/python_compressed.js"></script>
 <script src="blockly/en.js"></script>
 <script src="../../yai-signin.js?v=1"></script>
+<script src="stage-blocks.js?v=1"></script>
 <script src="studio.js?v=8"></script>
 <script src="codegen.js?v=1"></script>
+<script src="stage-art.js?v=1"></script><script src="stage-sounds.js?v=1"></script><script src="stage-paint.js?v=1"></script><script src="stage.js?v=1"></script>
 <link rel="stylesheet" href="ai-helper.css?v=1"><script src="ai-helper.js?v=1"></script>
 <script>/* Material touches: ripples, phone bottom navigation, Run FAB */
 (function(){
