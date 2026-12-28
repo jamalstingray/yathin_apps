@@ -92,15 +92,18 @@
       return "- " + t + " (" + (s.kind === "value" ? "value: " + s.out : s.kind) + ")" + (parts.length ? ": " + parts.join(", ") : "") + (s.note ? " (" + s.note + ")" : "") + (s.tip && /^robot_|^quarky|^yrs/.test(t) ? " -- " + s.tip : "");
     }).join("\n");
   }
+  var PART_DESC = { wheels: "2 wheels (move forward/back, turn left/right; a 0.6 s turn is about 90 degrees)", led: "one RGB LED (colours)", buzzer: "buzzer (beep)", speaker: "speaker (beeps and sounds)", distance: "distance sensor in front (HC-SR04, cm)", voice: "voice (say speaks out loud)", matrix7x5: "7x5 RGB LED screen (faces, pixels, scrolling text)", touch: "touch sensors", ir: "IR sensors" };
   function robotInfo() {
-    var rs = window.robotStudio || {}, p = rs.profile || window.yrsProfile || window.yrsProfileName || "", name = "", parts = rs.parts || (p && p.parts) || null;
-    if (p && typeof p === "object") { name = p.name || p.id || ""; } else name = String(p || "");
+    var rs = window.robotStudio || {}, p = rs.profile || window.yrsProfile || "", name = "", parts = null;
+    if (p && typeof p === "object") { name = p.name || p.id || ""; parts = p.parts || null } else name = String(p || "");
+    if (!parts && rs.parts) parts = rs.parts;
     var conn = ($("#conn") || {}).textContent || "", mode = ($("#mode") || {}).value || "sim";
-    if (!name && /quarky/i.test(conn)) name = "quarky";
+    try { var c = rs.connection && rs.connection(); if (c && c.label) conn = c.label } catch (e) { }
+    if (!name && /quarky/i.test(conn)) name = "STEMpedia Quarky";
     var label = name || ({ sim: "Simulator robot", ble: "Bluetooth robot", serial: "USB robot", wifi: "Wi-Fi robot" }[mode] || "robot");
-    if (!parts) parts = /quarky/i.test(name) ? ["2 wheels (move, turn)", "5x7 RGB LED screen (the LED colour, and say scrolls text on it)", "no speaker sounds or sensors over Bluetooth"]
-      : ["2 wheels (move forward/back, turn left/right; 0.6 s turn is about 90 degrees)", "one RGB LED (colours)", "buzzer (beep)", "voice (say speaks in the simulator / on a Raspberry Pi)", "distance sensor in front (HC-SR04, cm)", "Yathin AI (ask)"];
-    return { name: label, connection: conn.trim() || mode, parts: Array.isArray(parts) ? parts : [String(parts)] };
+    if (!parts) parts = /quarky/i.test(name) ? ["wheels", "matrix7x5", "speaker"] : ["wheels", "led", "buzzer", "voice", "distance"];
+    parts = (Array.isArray(parts) ? parts : [String(parts)]).map(function (x) { return PART_DESC[x] || String(x) });
+    return { name: label, connection: conn.trim() || mode, parts: parts };
   }
   function robotText() { var r = robotInfo(); return "Robot: " + r.name + " (connection: " + r.connection + "). Parts: " + r.parts.join("; ") + "." }
 
@@ -128,7 +131,7 @@
   }
   function programText() { var p = currentProgram(); if (!p.length || !p.some(function (x) { return x.length })) return "(the workspace is empty)"; return JSON.stringify(p.length === 1 ? { program: p[0] } : { stacks: p }) }
   function jsCode() { try { return javascript.javascriptGenerator.workspaceToCode(W()) } catch (e) { return "" } }
-  function pyCode() { var t = ($("#py") || {}).textContent || ""; if (t.trim()) return t; try { return python.pythonGenerator.workspaceToCode(W()) } catch (e) { return "" } }
+  function pyCode() { try { if (window.robotStudio && window.robotStudio.pyCode) { var pc = window.robotStudio.pyCode(); if (pc) return pc } } catch (e) { } var t = ($("#py") || {}).textContent || ""; if (t.trim()) return t; try { return python.pythonGenerator.workspaceToCode(W()) } catch (e) { return "" } }
 
   /* ---------- AI JSON -> Blockly state, keeping only real block types and valid fields ---------- */
   function toState(nodes, warn) {
@@ -414,7 +417,7 @@
       agReq, go,
       el("div", { class: "note", html: 'Don\'t have it? <a href="' + AG_DOWNLOAD + '" target="_blank" rel="noopener">Get Antigravity</a> (free, for Windows, Mac and Linux). When it\'s done, open the new <code>program.yrobot</code> with 📂 Open.' }), out]);
   }
-  function projectName() { try { return (JSON.parse(L.getItem("yrs-autosave") || "{}").name || "my-robot") } catch (e) { return "my-robot" } }
+  function projectName() { try { if (window.robotStudio && window.robotStudio.name) { var nm = window.robotStudio.name(); if (nm) return nm } } catch (e) { } try { return (JSON.parse(L.getItem("yrs-autosave") || "{}").name || "my-robot") } catch (e) { return "my-robot" } }
   function promptMd(req) {
     var r = robotInfo();
     return "# Robot Studio project: " + projectName() + "\n\n" +
