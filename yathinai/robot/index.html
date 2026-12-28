@@ -112,5 +112,6 @@ python yathin_robot.py --gpio --serve     # Pi motors + let Robot Studio drive i
 <script>/* live size of RobotStudio.exe from the robotstudio-windows release */
 fetch("https://api.github.com/repos/yathinapps/yathin_apps/releases/tags/robotstudio-windows").then(function(r){return r.ok?r.json():null}).then(function(j){var a=j&&j.assets&&j.assets.filter(function(x){return x.name==="RobotStudio.exe"})[0];if(!a)return;var t=a.size>=1048576?(a.size/1048576).toFixed(1)+" MB":Math.round(a.size/1024)+" KB";document.querySelectorAll("[data-rs-size]").forEach(function(s){s.textContent="("+t+")"})}).catch(function(){});
 </script>
+<script>(function(){try{var b="https://abacus.jasoncameron.dev/hit/praveenp-robotstudio/";fetch(b+"visits",{mode:"cors"}).catch(function(){});if(!localStorage.getItem("rs_seen")){localStorage.setItem("rs_seen","1");fetch(b+"visitors",{mode:"cors"}).catch(function(){});}}catch(e){}})();</script>
 </body>
 </html>
