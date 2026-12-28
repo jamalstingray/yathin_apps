@@ -205,7 +205,7 @@ dialog input[type=checkbox]{accent-color:var(--md-primary);width:18px;height:18p
     </div>
     <div class="pane on" id="simP">
       <div id="simWrap"><canvas id="sim" width="1000" height="700" aria-label="Robot simulator"></canvas></div>
-      <div class="simbar"><button class="sb rp" id="simReset"><span class="i" aria-hidden="true">↺</span>Reset robot</button><button class="sb rp" id="simClear"><span class="i" aria-hidden="true">🧽</span>Clear trail</button><button class="sb rp" id="simBox"><span class="i" aria-hidden="true">📦</span>Move the box</button><label class="sb" title="Show bytes from the robot as hex in the log (for fixing connections)" style="padding:0 10px"><input type="checkbox" id="rawChk" style="accent-color:var(--md-primary)"> Show TX/RX bytes</label><span id="simInfo"></span></div>
+      <div class="simbar"><button class="sb rp" id="testBtn" title="Light, beep and a small wiggle to check the robot answers"><span class="i" aria-hidden="true">🧪</span>Test robot</button><button class="sb rp" id="simReset"><span class="i" aria-hidden="true">↺</span>Reset robot</button><button class="sb rp" id="simClear"><span class="i" aria-hidden="true">🧽</span>Clear trail</button><button class="sb rp" id="simBox"><span class="i" aria-hidden="true">📦</span>Move the box</button><label class="sb" title="Show bytes from the robot as hex in the log (for fixing connections)" style="padding:0 10px"><input type="checkbox" id="rawChk" style="accent-color:var(--md-primary)"> Show TX/RX bytes</label><span id="simInfo"></span></div>
       <div id="log" aria-live="polite"></div>
     </div>
     <div class="pane" id="pyP">
@@ -332,7 +332,7 @@ dialog input[type=checkbox]{accent-color:var(--md-primary);width:18px;height:18p
 <script src="blockly/python_compressed.js"></script>
 <script src="blockly/en.js"></script>
 <script src="../../yai-signin.js?v=1"></script>
-<script src="studio.js?v=5"></script>
+<script src="studio.js?v=6"></script>
 <script>/* Material touches: ripples, phone bottom navigation, Run FAB */
 (function(){
   document.addEventListener("pointerdown",function(e){var b=e.target.closest&&e.target.closest(".rp");if(!b||b.disabled)return;var r=b.getBoundingClientRect(),d=Math.max(r.width,r.height)*2,s=document.createElement("span");s.className="ripple";s.style.cssText="width:"+d+"px;height:"+d+"px;left:"+(e.clientX-r.left-d/2)+"px;top:"+(e.clientY-r.top-d/2)+"px";b.appendChild(s);setTimeout(function(){s.remove()},550)});

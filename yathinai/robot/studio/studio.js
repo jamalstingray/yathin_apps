@@ -230,13 +230,14 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
       g.fillStyle = "#1d1d1f"; g.textAlign = "left"; lines.forEach((l, i) => g.fillText(l, bx + 6, by + 12 + i * 10));
     }
     g.restore();
-    $("#simInfo").textContent = `x ${Math.round(sim.x)} cm · y ${Math.round(sim.y)} cm · facing ${((Math.round(sim.a) % 360) + 450) % 360}° · distance ${simDistance()} cm`;
+    $("#simInfo").textContent = `x ${Math.round(sim.x)} cm · y ${Math.round(sim.y)} cm · heading ${(((Math.round(sim.a) + 90) % 360) + 360) % 360}° · distance ${simDistance()} cm`;
   }
   function wrap(t, w) { const words = t.split(" "), out = []; let line = ""; for (const x of words) { const n = line ? line + " " + x : x; if (g.measureText(n).width > w && line) { out.push(line); line = x } else line = n } if (line) out.push(line); return out.slice(0, 4) }
   function roundRect(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath() }
   (function frame() { draw(); requestAnimationFrame(frame) })();
   setInterval(() => { if (document.hidden) draw() }, 500);
-  $("#simReset").onclick = () => { if (running) return toast("Stop the program first."); simReset(); log("Robot back at the start.") };
+  // Reset always works: it stops a running program first. (Stop alone never moves the robot.)
+  $("#simReset").onclick = () => { if (running) stopProgram(); simReset(); log("Robot back at the start.") };
   $("#simClear").onclick = () => { sim.trail = [[sim.x, sim.y]] };
   $("#simBox").onclick = () => { const b = sim.box; for (let i = 0; i < 40; i++) { b.x = 20 + Math.random() * (ROOM.w - 90); b.y = 20 + Math.random() * (ROOM.h - 80); if (Math.hypot(sim.x - (b.x + b.w / 2), sim.y - (b.y + b.h / 2)) > 60) break } };
 
@@ -331,41 +332,48 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
           buf.push(b);
           if (buf.length === 1 && b !== 255) { buf = []; continue }
           if (buf.length === 2 && b !== 85) { buf = b === 255 ? [255] : []; continue }
-          const n = buf.length; if (n >= 4 && buf[n - 2] === 13 && buf[n - 1] === 10) { const pkt = buf; buf = []; link.packets++; const w = waiters.shift(); if (w) w(pkt) }
+          const n = buf.length; if (n >= 4 && buf[n - 2] === 13 && buf[n - 1] === 10) { const pkt = buf; buf = []; link.packets++; const now = performance.now(), i = waiters.findIndex(w => pkt.length === 4 || w.after <= now); if (i >= 0) waiters.splice(i, 1)[0](pkt) }   // "done" is FF 55 0D 0A; other packets (status) only count once the command's own time has passed
           if (buf.length > 512) buf = [];
         }
       },
-      async write(action, device, data, waitMs) {
-        if (dead) throw new Error("the robot is disconnected");
-        const p = action === 1 ? new Promise(res => { const t = setTimeout(() => { const i = waiters.indexOf(f); if (i >= 0) waiters.splice(i, 1); res(null) }, waitMs || 4000); const f = pk => { clearTimeout(t); res(pk) }; waiters.push(f) }) : null;
-        const pk = qPacket(action, device, data); rawLog(pk, true); await writeBytes(pk);
-        return p ? await p : null;
+      // one packet at a time with a gap between them (PictoBlox waits 50-150 ms too): flooding the firmware makes it drop or reset
+      write(action, device, data, waitMs, minMs) {
+        const job = link._q.then(async () => {
+          if (dead) throw new Error("the robot is disconnected");
+          const gap = 90 - (performance.now() - link._last); if (gap > 0) await sleepRaw(gap);
+          let f = null;
+          const p = action === 1 ? new Promise(res => { const t = setTimeout(() => { const i = waiters.indexOf(f); if (i >= 0) waiters.splice(i, 1); res(null) }, waitMs || 4000); f = pk => { clearTimeout(t); res(pk) }; f.after = performance.now() + (minMs || 0); waiters.push(f) }) : null;
+          const pk = qPacket(action, device, data); rawLog(pk, true); await writeBytes(pk); link._last = performance.now();
+          return p ? await p : null;
+        });
+        link._q = job.catch(() => { }); return job;
       },
+      _q: Promise.resolve(), _last: 0,
       kill() { dead = true; waiters.splice(0).forEach(w => w(null)) },
       // the text commands the rest of the Studio speaks, turned into Quarky packets
       async send(line, timeout) {
         const [c, a = "", ...rest] = String(line).trim().split(/\s+/), b = rest.join(" "), C = c.toUpperCase();
-        const run = async (dir, secs) => { await link.write(1, 155, [dir, Math.max(10, Math.min(100, link.speed)), f32(secs)], secs * 1000 + 3000); return "OK" };
-        if (C === "PING") { await link.write(2, 145, [0]); return "OK Quarky" }
+        const run = async (dir, secs) => { await link.write(1, 155, [dir, Math.max(10, Math.min(100, link.speed)), f32(secs)], secs * 1000 + 3000, Math.max(0, secs * 1000 - 60)); return "OK" };
+        if (C === "PING") { await link.write(2, 145, []); return "OK Quarky" }
         if (C === "M") return run(a.toUpperCase() === "B" ? 2 : 1, Math.max(0, +b || 1000) / 1000);
         if (C === "T") return run(a.toUpperCase() === "L" ? 3 : 4, Math.max(0, +b || 90) / 90 * 0.5);   // about 0.5 s per quarter turn at full speed
-        if (C === "S") { await link.write(2, 145, [0]); return "OK" }
+        if (C === "S") { await link.write(2, 145, []); return "OK" }
         if (C === "V") { link.speed = Math.max(10, Math.min(100, +a || 100)); return "OK" }
         if (C === "LED") { const col = a === "0" || a.toUpperCase() === "OFF" ? [0, 0, 0] : (QCOL[(b || "white").toLowerCase()] || QCOL.white); await link.write(2, 136, [4, 3, col[1], col[0], col[2], 100]); return "OK" }
-        if (C === "CLR") { await link.write(2, 138, [0]); return "OK" }
+        if (C === "CLR") { await link.write(2, 138, []); return "OK" }
         if (C === "PX") { const x = +a, y = +rest[0], col = QCOL[(rest[1] || "red").toLowerCase()] || [0, 0, 0]; await link.write(2, 136, [x, y, col[1], col[0], col[2], 100]); return "OK" }
         if (C === "MX") {   // MX <rows of 0/1 joined by ","> <color>: clear, then light the "1" pixels
           const rows = a.split(","), col = QCOL[(b || "red").toLowerCase()] || QCOL.red;
-          await link.write(2, 138, [0]);
+          await link.write(2, 138, []);
           for (let y = 0; y < rows.length && y < 5; y++) for (let x = 0; x < rows[y].length && x < 7; x++) if (rows[y][x] === "1") await link.write(2, 136, [x + 1, y + 1, col[1], col[0], col[2], 100]);
           return "OK";
         }
         if (C === "EMO") { const n = QEMO[a.toLowerCase()]; if (n) await link.write(2, 152, [n]); return n ? "OK" : "ERR no such emotion" }
-        if (C === "ANIM") { const n = QANIM[a.toLowerCase()] || 6; await link.write(1, 153, [n], 6000); return "OK" }
+        if (C === "ANIM") { const n = QANIM[a.toLowerCase()] || 6; await link.write(1, 153, [n], 6000, 300); return "OK" }
         if (C === "SAY" || C === "TXT") {
           const text = (a + (b ? " " + b : "")).replace(/[^\x20-\x7e]/g, "").slice(0, 60) || " ", col = QCOL.blue;
           if (text.length === 1) { await link.write(2, 158, [col[0], col[1], col[2], text.charCodeAt(0)]); return "OK" }
-          await link.write(1, 156, [100, col[0], col[1], col[2], [...text].map(ch => ch.charCodeAt(0))], 1500 + text.length * 700); return "OK";
+          await link.write(1, 156, [100, col[0], col[1], col[2], [...text].map(ch => ch.charCodeAt(0))], 3000 + text.length * 700, text.length * 300); return "OK";
         }
         if (C === "D?") return "D 999";
         if (C === "BEEP" || C === "TONE") return "OK";   // the speaker's stage-mode command isn't known yet
@@ -396,6 +404,8 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
       else if (e.name === "InvalidStateError" || e.name === "NetworkError") { log("That USB port is busy. Close other tabs with Robot Studio, the Arduino Serial Monitor or any app using the robot, then press Connect again.", "e"); showHelp("busy"); return null }
       else throw e;
     }
+    // ESP32 boards (Quarky) reset when DTR/RTS change: set both off once, right after opening, and never touch them again
+    try { await port.setSignals({ dataTerminalReady: false, requestToSend: false }) } catch (e) { }
     const enc = new TextEncoder(); let writer = null, reader = null, closed = false, rawTap = null;
     try { writer = port.writable.getWriter() } catch (e) { log("That USB port is busy in another part of this page. Reload the page and connect again.", "e"); return null }
     const link = lineLink(t => writer.write(enc.encode(t)));
@@ -406,7 +416,7 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
     const close = async () => { closed = true; link.kill(); try { await reader.cancel() } catch (e) { } try { reader.releaseLock() } catch (e) { } try { writer.releaseLock() } catch (e) { } try { await port.close() } catch (e) { } };
     // listen first: a Quarky (stock PictoBlox firmware) talks in binary FF 55 … packets, a Yathin Robot board in text lines
     const early = []; rawTap = bytes => { for (const b of bytes) if (early.length < 4096) early.push(b) };
-    await sleepRaw(1600);   // most Arduinos restart when the port opens
+    await sleepRaw(2000);   // most Arduinos and ESP32s restart when the port opens: let them boot
     const ff55 = a => { for (let i = 0; i + 1 < a.length; i++) if (a[i] === 255 && a[i + 1] === 85) return true; return false };
     const board = BOARDS[info.v] || "USB robot";
     const asQuarky = q => { rawTap = b => q.feed(b); if (window.yrsSetProfile) window.yrsSetProfile("quarky"); log("🤖 Quarky connected over USB (stock PictoBlox firmware): Run drives the real robot.", "s"); return { kind: "quarky", port, link: q, label: "Quarky connected (USB)", send: (l, t) => q.send(l, t), close: async () => { q.kill(); await close() } } };
@@ -622,29 +632,31 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
     try { return J.workspaceToCode(ws) } finally { J.STATEMENT_PREFIX = null; J.INFINITE_LOOP_TRAP = null }
   }
   let runDone = null;
+  let runReq = 0;
   async function runProgram() {
-    if (running) return;
-    if (runDone) { $("#run").disabled = true; await runDone; }   // the last run is still winding down after Stop
+    const ticket = ++runReq;
+    if (running) { stopProgram(); log("↻ Starting again from the top.") }   // Run while running: stop cleanly, then start over
+    if (runDone) { await runDone; }   // the last run is still winding down after Stop
+    if (ticket !== runReq || running) return;   // pressed Run again meanwhile: only the last press runs
     const code = jsCode();
     if (!code.trim()) { $("#run").disabled = false; toast("Add some blocks first!"); return }
     if (mode !== "sim" && !hw) { toast("Not connected to a robot, so this runs in the simulator. Press Connect first to run it on the robot.", 4000) }
     const AsyncFunction = Object.getPrototypeOf(async function () { }).constructor;
     let fn; try { fn = new AsyncFunction("robot", code) } catch (e) { $("#run").disabled = false; log("This program has a problem: " + e.message, "e"); return }
     running = true; stopped = false; stopWake = null; const my = ++runId; robot.answer = ""; robot._ticks = 0;
-    $("#run").disabled = true; tone(660, .08);
+    tone(660, .08);
     log("▶ Running " + curName + (hw ? " on " + hw.label : " in the simulator"), "s");
     let fin; runDone = new Promise(r => fin = r);
     try { await fn(robot); if (my === runId) log("✅ Done!", "s") }
     catch (e) { if (e === STOP) log("■ Stopped.", "e"); else { log("Program error: " + e.message, "e"); console.error(e) } }
-    finally { if (my === runId) { running = false; $("#run").disabled = false; try { ws.highlightBlock(null) } catch (e) { } if (hw && !stopped) await hwSend("S") } runDone = null; fin() }
+    finally { if (my === runId) { running = false; try { ws.highlightBlock(null) } catch (e) { } if (hw && !stopped) await hwSend("S") } runDone = null; fin() }
   }
   function stopProgram() {
     stopped = true; try { speechSynthesis.cancel() } catch (e) { }
     const w = stopWake; stopWake = null; if (w) w.forEach(f => f());
     if (hw) hw.send("S", 3000).catch(() => { });
     if (!running) log("■ Stop sent.");
-    running = false; $("#run").disabled = !!runDone; try { ws.highlightBlock(null) } catch (e) { }
-    if (runDone) runDone.then(() => { $("#run").disabled = false });
+    running = false; try { ws.highlightBlock(null) } catch (e) { }
   }
   $("#run").onclick = runProgram; $("#stop").onclick = stopProgram;
   addEventListener("keydown", e => {
@@ -652,6 +664,27 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
     else if (e.key === "F5" && !e.ctrlKey) { e.preventDefault(); runProgram() }
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); openSave() }
   });
+  /* Test robot: light, beep and a small wiggle, without a program */
+  async function testRobot() {
+    if (running) stopProgram();
+    if (!hw) { log("🧪 Test: not connected, so only the simulator wiggles. Pick Bluetooth or USB and press Connect first.", "e") }
+    else log("🧪 Testing " + hw.label + ": light, beep, wiggle…", "s");
+    stopped = false;
+    sim.led = COLORS.red; tone(880, .15); await hwSend("LED 1 red"); await hwSend("BEEP 200");
+    await Promise.all([simTurn("left", 0.2), hwSend("T L 30", 4000)]); await Promise.all([simTurn("right", 0.4), hwSend("T R 60", 4000)]); await Promise.all([simTurn("left", 0.2), hwSend("T L 30", 4000)]);
+    sim.led = null; await hwSend("LED 0");
+    if (hw) log(hw.kind === "quarky" ? "🧪 Done. Did Quarky's light turn red and did it wiggle? If not: switch Quarky ON (motors need its battery, USB alone can't turn the wheels), turn on “Show TX/RX bytes” and press Test again." : "🧪 Done. Did the robot's light blink and did it wiggle?", "s");
+  }
+  if ($("#testBtn")) $("#testBtn").onclick = testRobot;
+  /* shared hooks for the stage and the AI helper: window.robotStudio.profile says which robot and parts are in use */
+  const PROFILE_INFO = {
+    sim: { id: "sim", name: "Simulator", board: "simulator", parts: ["wheels", "led", "buzzer", "speaker", "distance", "voice"] },
+    quarky: { id: "quarky", name: "STEMpedia Quarky", board: "esp32", parts: ["wheels", "matrix7x5", "speaker", "touch", "ir"], matrix: { w: 7, h: 5 } },
+    yathin: { id: "yathin", name: "Yathin Robot firmware (Arduino/ESP32/Pi)", board: "arduino", parts: ["wheels", "led", "buzzer", "distance"] }
+  };
+  window.robotStudio = window.robotStudio || {};
+  Object.assign(window.robotStudio, { profile: PROFILE_INFO.sim, workspace: ws, sim, robot, run: runProgram, stop: stopProgram, isRunning: () => running, connection: () => hw ? { kind: hw.kind, label: hw.label } : null });
+  window.yrsSetProfile = id => { const p = PROFILE_INFO[id] || PROFILE_INFO.sim; window.robotStudio.profile = p; try { window.dispatchEvent(new CustomEvent("robotstudio:profile", { detail: p })) } catch (e) { } };
   window.yrsRun = runProgram; window.yrsStop = stopProgram; window.yrsSim = sim; window.yrsRunning = () => running;
 
   /* ================= save / open / new / download ================= */
@@ -698,7 +731,7 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
   let deferred = null; addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; $("#installBtn").style.display = "" });
   $("#installBtn").onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $("#installBtn").style.display = "none" };
   /* updates: the service worker always checks the network; when a newer version takes over, offer a Reload */
-  const BUILD = "rs-2026-12-28-5"; window.yrsBuild = BUILD;
+  const BUILD = "rs-2026-12-28-6"; window.yrsBuild = BUILD;
   function newVersionBar() {
     if ($("#yrsUpd")) return;
     const d = document.createElement("div"); d.id = "yrsUpd"; d.setAttribute("role", "status");
