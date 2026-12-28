@@ -142,3 +142,10 @@ h3{font-size:14px;margin:4px 0 10px}h4{font-size:12.5px;margin:14px 0 6px;color:
 .tlbar{overflow-x:auto;scrollbar-width:none}.tlbar::-webkit-scrollbar{display:none}.tlbar>*{flex-shrink:0}
 @media (max-width:760px){#toast{bottom:68px}#aspect{max-width:82px;flex:0 1 auto}#ya-slot{flex:0 0 auto;overflow:visible}.tlbar #zoom{width:70px}}
 @media (max-width:760px){#redo{display:none}#aspect{max-width:66px}.bar{gap:5px}}
+
+/* remove-effect undo toast, transition picker, touch drag ghost */
+#toast.act{pointer-events:auto}#toast .tundo{background:transparent;border:0;color:#f9a8d4;font-weight:700;padding:0 4px;min-height:0;cursor:pointer;text-decoration:underline}
+.trpick{position:fixed;z-index:72;width:min(360px,calc(100vw - 16px));max-height:min(420px,70vh);overflow:auto;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:8px 10px 10px;box-shadow:0 14px 44px rgba(0,0,0,.4)}
+.trpick .tph{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.trpick .mx{width:28px;height:28px;min-height:0;padding:0;border-radius:50%;border:0;background:transparent;color:inherit;font-size:15px;cursor:pointer}.trpick .mx:hover{background:rgba(127,127,127,.2)}
+.trpick .trdel{width:100%;margin-bottom:8px;color:#e11d48}.trpick .grid{grid-template-columns:repeat(4,1fr)}
+.trghost{position:fixed;left:0;top:0;z-index:90;width:60px;height:60px;border-radius:14px;background:var(--card);border:2px solid #f472b6;display:grid;place-items:center;pointer-events:none;opacity:.9;font-size:11px;text-align:center;overflow:hidden}.trghost b{display:none}

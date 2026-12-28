@@ -1,8 +1,8 @@
 /* Canvas timeline: ruler, tracks, clips with thumbnails / waveforms, playhead, beat markers.
    Drag to move (snaps to clips, playhead and beats), drag edges to trim, click the ruler to seek. */
-import { S, track, end, srcTime, commit, place, trim, clipAt, changed, maxDur, gapAt } from './model.js?v=5';
-import { MEDIA, thumb, peaksAt } from './media.js?v=5';
-import { getFx } from './effects.js?v=5';
+import { S, track, end, srcTime, commit, place, trim, clipAt, changed, maxDur, gapAt } from './model.js?v=6';
+import { MEDIA, thumb, peaksAt } from './media.js?v=6';
+import { getFx } from './effects.js?v=6';
 
 const HW = 132, RH = 26, ROWH = { video: 62, audio: 48, text: 34 }, CATC = { beat: '#facc15', style: '#a78bfa', motion: '#38bdf8', transition: '#f472b6', speed: '#fb923c', text: '#34d399' };
 const STEPS = [.1, .25, .5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600];
@@ -12,11 +12,13 @@ export class Timeline {
     const loop = () => { if (this.need) { this.need = false; try { this.draw(); this.ui.afterDraw && this.ui.afterDraw() } catch (e) { console.error(e) } } requestAnimationFrame(loop) }; requestAnimationFrame(loop);
     canvas.addEventListener('pointerdown', e => this.down(e)); window.addEventListener('pointermove', e => this.move(e)); window.addEventListener('pointerup', e => this.up(e)); window.addEventListener('pointercancel', e => this.up(e));
     canvas.addEventListener('wheel', e => this.wheel(e), { passive: false }); canvas.addEventListener('dblclick', e => this.dbl(e));
-    canvas.addEventListener('dragover', e => { e.preventDefault(); this.dropHint = this.hit(e); this.redraw() }); canvas.addEventListener('dragleave', () => { this.dropHint = null; this.redraw() });
+    canvas.addEventListener('dragover', e => { e.preventDefault(); if (window.__edzDragTr) { this.trDragAt(e.clientX, e.clientY); return } this.dropHint = this.hit(e); this.redraw() }); canvas.addEventListener('dragleave', () => { this.dropHint = null; if (this.trDrag) { this.trDrag.at = null; this.trDrag.near = null } this.redraw() });
     canvas.addEventListener('drop', e => this.drop(e));
     canvas.addEventListener('pointermove', e => { if (!this.drag) { const h = this.hit(e); canvas.style.cursor = h.gapBtn ? 'pointer' : h.edge ? 'ew-resize' : h.clip ? 'grab' : h.ruler ? 'text' : 'default';
-      const g = h.gapBtn || h.gap || null; if (!sameGap(g, this.hoverGap)) { this.hoverGap = g; this.redraw() } } });
-    canvas.addEventListener('pointerleave', () => { if (this.hoverGap) { this.hoverGap = null; this.redraw() } });
+      const g = h.joinBtn || h.fxDel ? null : (h.gapBtn || h.gap || null); if (!sameGap(g, this.hoverGap)) { this.hoverGap = g; this.redraw() }
+      if (h.joinBtn || h.fxDel) canvas.style.cursor = 'pointer';
+      const j = h.joinBtn ? h.joinBtn.join : this.joinNear(h.x, h.y, 10); if ((j && j.key) !== (this.hoverJoin && this.hoverJoin.key)) { this.hoverJoin = j; this.redraw() } } });
+    canvas.addEventListener('pointerleave', () => { if (this.hoverGap || this.hoverJoin) { this.hoverGap = null; this.hoverJoin = null; this.redraw() } });
     // right-click: a menu for the gap or clip under the pointer
     canvas.addEventListener('contextmenu', e => { const h = this.hit(e); if (h.gap || h.gapBtn || h.clip) { e.preventDefault(); if (h.clip && !S.sel.has(h.clip.id)) this.ui.select(h.clip); this.ui.context && this.ui.context(h, e) } });
     new ResizeObserver(() => this.resize()).observe(canvas.parentElement); this.resize();
@@ -34,6 +36,8 @@ export class Timeline {
   hit(e) {
     const r = this.c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, t = this.xt(x), out = { x, y, t };
     if (y < RH) { out.ruler = true; return out }
+    for (const b of this.joinBtns || []) if (Math.hypot(x - b.x, y - b.y) <= b.r + 4) { out.joinBtn = b; return out }
+    for (const b of this.fxBtns || []) if (Math.hypot(x - b.x, y - b.y) <= b.r + 4) { out.fxDel = b; return out }
     for (const gb of this.gapBtns || []) if (x >= gb.x && x <= gb.x + gb.w && y >= gb.y && y <= gb.y + gb.h) { out.gapBtn = gb.gap; return out }
     if (x < this.hw) { out.head = true }
     for (const row of this.rows()) if (y >= row.y && y < row.y + row.h) { out.row = row; break }
@@ -52,6 +56,9 @@ export class Timeline {
   down(e) {
     if (e.button === 2) return; const h = this.hit(e);
     if (h.gapBtn) { e.preventDefault(); this.ui.deleteGap && this.ui.deleteGap(h.gapBtn); return }
+    if (h.fxDel) { e.preventDefault(); this.ui.removeFx(h.fxDel.c, h.fxDel.e); return }
+    if (h.joinBtn) { e.preventDefault(); const b = h.joinBtn; if (b.kind === 'del') this.ui.removeTr(b.join.c); else this.ui.pickTr(b.join, e.clientX, e.clientY); return }
+    if (e.pointerType === 'touch') { const j = this.joinNear(h.x, h.y, 14); this.selJoin = j || null; clearTimeout(this.lp); this.lp = setTimeout(() => { if (this.drag && !this.drag.moved) { const d = this.drag; this.drag = null; if (d.kind === 'trim') { Object.assign(d.c, JSON.parse(d.orig)); } this.ui.context && this.ui.context(this.hit(e), e) } }, 550) } else this.selJoin = null;
     this.c.setPointerCapture && this.c.setPointerCapture(e.pointerId); this.selGap = null;
     if (h.ruler || (!h.row && !h.head)) { this.drag = { kind: 'scrub' }; this.p.seek(Math.max(0, h.t)); this.redraw(); return }
     if (h.head && h.row) { this.headClick(h); return }
@@ -73,6 +80,7 @@ export class Timeline {
     const d = this.drag; if (!d) return; const h = this.hit(e);
     if (d.kind === 'scrub') { this.p.seek(Math.max(0, this.snapT(h.t))); this.redraw(); return }
     if (track(d.c.track) && track(d.c.track).lock) return;
+    if (Math.abs(h.x - (d.x0 == null ? h.x : d.x0)) > 6) clearTimeout(this.lp);
     if (d.kind === 'trim') {
       Object.assign(d.c, JSON.parse(d.orig)); let dt = (h.x - d.x0) / this.pps;
       const edgeT = d.side === 'l' ? d.c.start + dt : end(d.c) + dt, st = this.snapT(edgeT, new Set([d.c.id])); dt += st - edgeT;
@@ -90,7 +98,7 @@ export class Timeline {
     }
   }
   up(e) {
-    const d = this.drag; if (!d) return; this.drag = null; this.snapLine = null;
+    clearTimeout(this.lp); const d = this.drag; if (!d) return; this.drag = null; this.snapLine = null;
     if (d.kind === 'trim') { commit(); this.ui.inspect && this.ui.inspect() }
     if (d.kind === 'move' && d.moved) { const list = d.orig.map(o => o.c).sort((a, b) => a.start - b.start); for (const c of list) place(c, c.track, c.start); commit() }
     this.p.sync(true); this.p.dirty = true; this.redraw();
@@ -106,10 +114,24 @@ export class Timeline {
   drop(e) {
     e.preventDefault(); this.dropHint = null; const h = this.hit(e), dt = e.dataTransfer; const t = Math.max(0, this.snapT(h.t));
     const fx = dt.getData('text/edz-fx'), mid = dt.getData('text/edz-media');
+    if (this.trDrag) { const j = this.trDrag.near; this.trDrag = null; window.__edzDragTr = null; this.redraw(); if (j) { this.ui.dropTr(fx, j); return } }
     if (fx) { const c = h.clip || (h.row && clipAt(h.row.t.id, h.t)) || null; this.ui.dropFx(fx, c, h.t); return }
     if (mid) { this.ui.dropMedia(mid, t, h.row && h.row.t); return }
     if (dt.files && dt.files.length) this.ui.importFiles(dt, t, h.row && h.row.t);
   }
+  // ───── joins between clips (where transitions go) ─────
+  joinsList() {
+    const out = [], rows = this.rows();
+    for (const r of rows) { if (r.t.kind === 'audio') continue; const cs = S.p.clips.filter(c => c.track === r.t.id).sort((a, b) => a.start - b.start);
+      for (let i = 1; i < cs.length; i++) { const a = cs[i - 1], b = cs[i]; const gap = b.start - end(a) > 1 / 50; if (b.start < end(a) - 1 / 50) continue;
+        const x = this.tx(gap ? (end(a) + b.start) / 2 : b.start); if (x < this.hw - 10 || x > this.W + 10) continue;
+        out.push({ key: b.id, x, y: r.y + r.h / 2, row: r, c: b, prev: a, gap, i }) } }
+    return out;
+  }
+  joinNear(x, y, lim) { let best = null, bd = lim; for (const j of this.joinsList()) { if (y < j.row.y || y > j.row.y + j.row.h) continue; const d = Math.abs(x - j.x); if (d <= bd) { bd = d; best = j } } return best }
+  trDragAt(cx, cy) { const r = this.c.getBoundingClientRect(), x = cx - r.left, y = cy - r.top; this.trDrag = this.trDrag || {}; const inside = x >= 0 && y >= 0 && x <= r.width && y <= r.height; this.trDrag.at = inside ? { x, y } : null;
+    let best = null, bd = 60; if (inside) for (const j of this.joinsList()) { const d = Math.hypot(x - j.x, (y - j.y) * 1.5); if (d < bd) { bd = d; best = j } } this.trDrag.near = best; this.redraw(); return best }
+  trDragEnd() { const j = this.trDrag && this.trDrag.near; this.trDrag = null; this.redraw(); return j }
   // ───── drawing ─────
   draw() {
     const x = this.x, W = this.W, H = this.H, d = this.dpr, css = getComputedStyle(this.c), col = n => css.getPropertyValue(n).trim();
@@ -134,6 +156,19 @@ export class Timeline {
       rr(x, bx, by, bw, bh, 11); x.fillStyle = '#ff3d71'; x.fill(); x.fillStyle = '#fff'; x.font = '600 11.5px system-ui, sans-serif'; x.textBaseline = 'middle'; x.textAlign = 'center';
       x.fillText(big ? '🗑 Delete gap' : '✕', bx + bw / 2, by + bh / 2 + .5); x.textAlign = 'start';
       this.gapBtns.unshift({ x: bx, y: by, w: bw, h: bh, gap: g }); if (sameGap(this.selGap, this.hoverGap)) break;
+    }
+    this.joinBtns = []; this.fxBtns = [];
+    if (!this.drag) {
+      const showAll = !!this.trDrag || document.body.dataset.tab === 'transitions';
+      for (const j of this.joinsList()) {
+        const hov = this.hoverJoin && this.hoverJoin.key === j.key, sel = this.selJoin && this.selJoin.key === j.key, near = this.trDrag && this.trDrag.near && this.trDrag.near.key === j.key;
+        if (j.c.tr && !j.gap && !this.trDrag) { if (hov || sel) { circ(x, j.x, j.y, 11, '#e11d48', '✕'); this.joinBtns.push({ x: j.x, y: j.y, r: 11, kind: 'del', join: j }) } continue }
+        if (!(showAll || hov || sel)) continue; const r = near ? 15 : this.trDrag ? 12 : 10;
+        if (near) { x.fillStyle = 'rgba(244,114,182,.25)'; x.beginPath(); x.arc(j.x, j.y, 24, 0, 7); x.fill() }
+        circ(x, j.x, j.y, r, near ? '#f472b6' : 'rgba(20,20,28,.9)', '+', near ? '#fff' : '#f472b6'); this.joinBtns.push({ x: j.x, y: j.y, r, kind: 'add', join: j });
+      }
+      const sc = this.ui.selFx && S.p.clips.find(c => S.sel.has(c.id) && (c.fx || []).some(f => f.id === this.ui.selFx));
+      if (sc) { const r = rows.find(r => r.t.id === sc.track), e = sc.fx.find(f => f.id === this.ui.selFx); if (r && e) { const bx = Math.min(this.W - 10, Math.max(this.hw + 10, this.tx(sc.start + (e.at || 0) + (e.d || .3)))), by = r.y + r.h - 16; circ(x, bx, by, 9, '#e11d48', '✕'); this.fxBtns.push({ x: bx, y: by, r: 9, c: sc, e }) } }
     }
     if (this.snapLine != null) { const sx = Math.round(this.tx(this.snapLine)) + .5; x.strokeStyle = '#facc15'; x.setLineDash([4, 3]); x.beginPath(); x.moveTo(sx, RH); x.lineTo(sx, H); x.stroke(); x.setLineDash([]) }
     if (this.dropHint && this.dropHint.row) { const r = this.dropHint.row; x.strokeStyle = '#8b5cf6'; x.lineWidth = 2; x.strokeRect(this.hw + 1, r.y + 1, W - this.hw - 2, r.h - 2); const dx = this.tx(this.dropHint.t); x.beginPath(); x.moveTo(dx, r.y); x.lineTo(dx, r.y + r.h); x.stroke() }
@@ -185,6 +220,7 @@ export class Timeline {
     if (sel && w > 16) { x.fillStyle = '#fff'; rr(x, x0 + 1, y + h / 2 - 9, 4, 18, 2); x.fill(); rr(x, x1 - 5, y + h / 2 - 9, 4, 18, 2); x.fill() }
   }
 }
+function circ(x, cx, cy, r, bg, ch, fg) { x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fillStyle = bg; x.fill(); x.lineWidth = 1.5; x.strokeStyle = 'rgba(255,255,255,.85)'; x.stroke(); x.fillStyle = fg || '#fff'; x.font = '700 ' + Math.round(r * 1.25) + 'px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(ch, cx, cy + 1); x.textAlign = 'start' }
 function rr(x, a, b, w, h, r) { r = Math.min(r, w / 2, h / 2); x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath() }
 function niceStep(s) { for (const v of [.25, .5, 1, 2, 5, 10, 20, 30, 60, 120, 300, 600]) if (v >= s) return v; return 1200 }
 function lab(t, step) { const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60; const ss = step < 1 ? s.toFixed(step < .5 ? 2 : 1) : String(Math.round(s)); return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + (s < 10 ? '0' : '') + ss }

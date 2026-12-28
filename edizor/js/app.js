@@ -1,20 +1,21 @@
 /* Edizor app: panels, inspector, keyboard, autosave, beat sync, Yathin AI and export wiring. */
-import { EFFECTS, CATS, PRESETS, POPULAR, presetFromWords, getFx, FONTS, COUNTS, autoKeys } from './effects.js?v=5';
-import * as FXP from './fxpreview.js?v=5';
-import { analyzeRef } from './reference.js?v=5';
-import { check as exportCheck, exportMp4 } from './export.js?v=5';
-import { S, blank, commit, resetHistory, undo, redo, canUndo, canRedo, onChange, changed, clip, track, trackClips, end, duration, clipAt, appendMedia, newText, splitAt, deleteClips, duplicate, addEffect, addTrack, firstTrack, mainVideo, gapsOf, gapAt, closeGap, closeAllGaps, place, prevAdj, maxDur, srcTime, srcOffset, fmt, ASPECTS, trackFor, newClip } from './model.js?v=5';
-import { MEDIA, addFile, onMedia, kindOf, url, makeProxy, loadProxy, decodeMono, forget, meta, uid } from './media.js?v=5';
-import { Player } from './player.js?v=5';
-import { Timeline } from './timeline.js?v=5';
-import { detectBeats } from './beats.js?v=5';
-import * as store from './store.js?v=5';
-import * as AI from './ai.js?v=5';
-import * as YT from './youtube.js?v=5';
+import { EFFECTS, CATS, PRESETS, POPULAR, presetFromWords, getFx, FONTS, COUNTS, autoKeys } from './effects.js?v=6';
+import * as FXP from './fxpreview.js?v=6';
+import { analyzeRef } from './reference.js?v=6';
+import { check as exportCheck, exportMp4 } from './export.js?v=6';
+import { S, blank, commit, resetHistory, undo, redo, canUndo, canRedo, onChange, changed, clip, track, trackClips, end, duration, clipAt, appendMedia, newText, splitAt, deleteClips, duplicate, addEffect, addTrack, firstTrack, mainVideo, gapsOf, gapAt, closeGap, closeAllGaps, place, prevAdj, maxDur, srcTime, srcOffset, fmt, ASPECTS, trackFor, newClip } from './model.js?v=6';
+import { MEDIA, addFile, onMedia, kindOf, url, makeProxy, loadProxy, decodeMono, forget, meta, uid } from './media.js?v=6';
+import { Player } from './player.js?v=6';
+import { Timeline } from './timeline.js?v=6';
+import { detectBeats } from './beats.js?v=6';
+import * as store from './store.js?v=6';
+import * as AI from './ai.js?v=6';
+import * as YT from './youtube.js?v=6';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const isPhone = () => matchMedia('(max-width: 760px)').matches;
+function toastUndo(msg) { toast(msg, 4500); const t = $('#toast'), b = document.createElement('button'); b.className = 'tundo'; b.textContent = 'Undo'; b.onclick = () => { undo(); t.className = '' }; t.append(' · ', b); t.classList.add('act') }
 function toast(msg, ms = 2600, kind) { const t = $('#toast'); t.textContent = msg; t.className = 'show' + (kind ? ' ' + kind : ''); clearTimeout(toast.h); toast.h = setTimeout(() => t.className = '', ms) }
 window.EDZ_ERR = []; window.addEventListener('error', e => window.EDZ_ERR.push(String(e.message))); window.addEventListener('unhandledrejection', e => window.EDZ_ERR.push(String(e.reason && e.reason.message || e.reason)));
 
@@ -33,6 +34,7 @@ const ui = {
   inspect: () => inspect(), onZoom: v => { $('#zoom').value = Math.log(v) }, editText: c => { ui.select(c); openTab('edit'); setTimeout(() => { const ta = $('#insp textarea'); ta && ta.focus() }, 50) },
   dropFx(id, c, t) { applyFx(id, c, t) }, dropMedia(id, t, tr) { const m = MEDIA.get(id); if (m) addMediaToTimeline(m, t, tr) }, importFiles(dt, t, tr) { importFromDrop(dt, t, tr) }, afterDraw() { placeAddEnd() },
   deleteGap(g) { deleteGap(g) }, context(h, e) { tlMenu(h, e) },
+  removeFx(c, e) { removeFx(c, e) }, removeTr(c) { removeTr(c) }, pickTr(j, x, y) { pickTr(j, x, y) }, dropTr(id, j) { putTr(id, j) },
 };
 const tl = new Timeline($('#tl'), player, ui);
 player.onTime = t => { $('#tcur').textContent = fmt(t, true); tl.redraw(); if (player.playing) tl.follow(); $('#play').textContent = player.playing ? '⏸' : '▶'; $('#play').setAttribute('aria-label', player.playing ? 'Pause' : 'Play') };
@@ -257,7 +259,7 @@ function openTab(name) {
   $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
   $$('.pane').forEach(p => p.hidden = p.dataset.pane !== name);
   document.body.dataset.tab = name;
-  if (name === 'edit') inspect();
+  if (name === 'edit') inspect(); tl.redraw();
 }
 $('#tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (isPhone() && b.classList.contains('on')) { document.body.dataset.tab = ''; b.classList.remove('on'); return } openTab(b.dataset.tab) };
 $$('.sheet-close').forEach(b => b.onclick = () => { document.body.dataset.tab = ''; $$('#tabs button').forEach(x => x.classList.remove('on')) });
@@ -277,11 +279,21 @@ $('#fxCount').textContent = COUNTS().total + ' · ' + EFFECTS.filter(e => e.nw &
 for (const g of ['#fxGrid', '#trGrid']) {
   const el = $(g);
   el.addEventListener('click', e => { const b = e.target.closest('.fx'); if (b) applyFx(b.dataset.fx) });
-  el.addEventListener('dragstart', e => { const b = e.target.closest('.fx'); if (b) { e.dataTransfer.setData('text/edz-fx', b.dataset.fx); e.dataTransfer.effectAllowed = 'copy' } });
+  el.addEventListener('dragstart', e => { const b = e.target.closest('.fx'); if (b) { e.dataTransfer.setData('text/edz-fx', b.dataset.fx); e.dataTransfer.effectAllowed = 'copy'; const d = getFx(b.dataset.fx); window.__edzDragTr = d && d.cat === 'transition' ? b.dataset.fx : null; if (window.__edzDragTr) { tl.trDrag = {}; tl.redraw() } } });
+  el.addEventListener('dragend', () => { window.__edzDragTr = null; if (tl.trDrag) { tl.trDrag = null; tl.redraw() } });
   el.addEventListener('pointerover', e => { const b = e.target.closest('.fx'); if (b && e.pointerType === 'mouse') { startPreview(b.dataset.fx); FXP.start(b, b.dataset.fx) } });
   el.addEventListener('pointerout', e => { const b = e.target.closest('.fx'); if (b && !b.contains(e.relatedTarget)) { FXP.stop(); stopPreview() } });
   el.addEventListener('pointerleave', () => { stopPreview(); FXP.stop() });
 }
+// touch: hold a transition card, then drag it onto a ＋ between clips
+(() => { const g = $('#trGrid'); let st = null;
+  g.addEventListener('touchstart', e => { const b = e.target.closest('.fx'); if (!b || e.touches.length > 1) return; const t = e.touches[0]; st = { b, x: t.clientX, y: t.clientY, on: false, tm: setTimeout(() => { if (!st) return; st.on = true; window.__edzDragTr = b.dataset.fx; tl.trDrag = {};
+    if (isPhone()) { document.body.dataset.tab = ''; $$('#tabs button').forEach(x => x.classList.remove('on')) }
+    const gh = document.createElement('div'); gh.className = 'trghost'; gh.innerHTML = b.innerHTML; document.body.appendChild(gh); st.gh = gh; gh.style.transform = `translate(${st.x - 30}px,${st.y - 30}px)`; navigator.vibrate && navigator.vibrate(15); tl.redraw() }, 260) } }, { passive: true });
+  g.addEventListener('touchmove', e => { if (!st) return; const t = e.touches[0]; if (!st.on) { if (Math.hypot(t.clientX - st.x, t.clientY - st.y) > 10) { clearTimeout(st.tm); st = null } return } e.preventDefault(); st.gh.style.transform = `translate(${t.clientX - 30}px,${t.clientY - 30}px)`; tl.trDragAt(t.clientX, t.clientY) }, { passive: false });
+  const fin = e => { if (!st) return; clearTimeout(st.tm); const s0 = st; st = null; if (!s0.on) return; e.preventDefault(); s0.gh.remove(); const j = tl.trDragEnd(); window.__edzDragTr = null; if (j) putTr(s0.b.dataset.fx, j); else toast('Drop it on a ＋ between two clips', 2500) };
+  g.addEventListener('touchend', fin); g.addEventListener('touchcancel', fin);
+})();
 function targetClip(kind) {
   const sel = [...S.sel].map(clip).filter(Boolean); if (sel.length) return sel[0];
   for (const tr of S.p.tracks) { if (kind === 'text' ? tr.kind !== 'text' : tr.kind === 'audio') continue; const c = clipAt(tr.id, player.t); if (c) return c }
@@ -302,9 +314,10 @@ function applyFx(fid, c, t) {
   if (!c.text && MEDIA.get(c.media) && MEDIA.get(c.media).kind === 'audio' && d.cat !== 'speed') { toast('Pick a video, picture or text clip for picture effects.', 3000, 'warn'); return }
   if (d.cat === 'transition') {
     // a transition goes on the cut nearest the playhead on that clip's track
+    if (tl.selJoin && clip(tl.selJoin.c.id)) { putTr(fid, tl.selJoin); return }
     const cs = trackClips(c.track); let best = null, bd = 1e9; for (const x of cs) { if (!prevAdj(x)) continue; const dd = Math.abs(x.start - (t == null ? player.t : t)); if (dd < bd) { bd = dd; best = x } }
     if (!best) { toast('Transitions go between two clips. Split a clip (S) or add another one first.', 4000, 'warn'); return }
-    best.tr = { type: fid, d: d.d }; ui.select(best); commit(); toast('Transition: ' + d.name); replayAt(best.start - d.d / 2 - .4); return;
+    putTr(fid, { c: best, prev: prevAdj(best), gap: false }); return;
   }
   const at = (t == null ? player.t : t) - c.start; const r = addEffect(c, fid, at >= 0 && at < c.dur ? at : 0);
   ui.select(c, false, r && r.id ? r : null); commit(); toast((d.cat === 'speed' ? 'Speed: ' : 'Effect: ') + d.name);
@@ -351,7 +364,7 @@ function inspect() {
     h += row('Color', `<input type="color" data-k="text.color" value="${t.color || '#ffffff'}"> <input type="color" data-k="text.strokeColor" value="${t.strokeColor && t.strokeColor !== 'none' ? t.strokeColor : '#000000'}" title="Outline color">`);
     h += row('Outline', rng('text.stroke', 0, .2, .01, t.stroke == null ? .08 : t.stroke, Math.round((t.stroke == null ? .08 : t.stroke) * 100)));
     h += row('Across', rng('text.x', 0, 1, .01, t.x, Math.round(t.x * 100) + '%')) + row('Down', rng('text.y', 0, 1, .01, t.y, Math.round(t.y * 100) + '%'));
-    h += row('Animation', `<select data-k="text.anim">${EFFECTS.filter(e => e.cat === 'text').map(e => `<option value="${e.id}" ${e.id === t.anim ? 'selected' : ''}>${e.ic} ${e.name}</option>`).join('')}</select>`);
+    h += row('Animation', `<select data-k="text.anim"><option value="none" ${t.anim === 'none' ? 'selected' : ''}>✕ None</option>${EFFECTS.filter(e => e.cat === 'text').map(e => `<option value="${e.id}" ${e.id === t.anim ? 'selected' : ''}>${e.ic} ${e.name}</option>`).join('')}</select>`);
     h += row('Out animation', `<input type="checkbox" data-k="text.animOut" ${t.animOut ? 'checked' : ''}>`) + row('Background box', `<input type="checkbox" data-k="text.boxOn" ${t.box ? 'checked' : ''}>`);
   }
   if (m && (hasSound || isA)) {
@@ -377,6 +390,7 @@ function inspect() {
     h += `<h4>Effects</h4>`;
     if (c.tr) { const d = getFx(c.tr.type); h += `<div class="fxrow"><span>${d ? d.ic : ''} ${esc(d ? d.name : c.tr.type)} <small>transition in</small></span>${rng('tr.d', .2, 2, .05, c.tr.d, c.tr.d.toFixed(2) + 's')}<button data-act="notr" title="Remove">✕</button></div>` }
     h += (c.fx || []).map(e => { const d = getFx(e.type) || { name: e.type, ic: '?' }; return `<div class="fxrow ${ui.selFx === e.id ? 'on' : ''}" data-e="${e.id}"><span>${d.ic} ${esc(d.name)} <small>${d.whole ? 'whole clip' : 'at ' + (e.at || 0).toFixed(2) + 's'}</small></span>${rng('fx.i', 0, 1.5, .05, e.i == null ? 1 : e.i, Math.round((e.i == null ? 1 : e.i) * 100) + '%')}<button data-act="delfx" title="Remove">✕</button></div>` }).join('') || (c.tr ? '' : '<p class="muted">No effects yet. Pick one in Effects (it lands at the playhead).</p>');
+    if ((c.fx || []).length > 1) h += `<div class="btns"><button data-act="clearfx">✕ Remove all effects</button></div>`;
   }
   h += `<div class="btns"><button data-act="split">✂ Split</button><button data-act="dup">📑 Duplicate</button><button data-act="del" class="danger">🗑 Delete</button></div>`;
   box.innerHTML = h;
@@ -402,8 +416,9 @@ $('#insp').addEventListener('click', e => {
   if (b.dataset.cw != null && c.text) { if (!c.text.words) c.text.words = c.text.content.split(/\s+/).filter(Boolean).map((w, i, a) => ({ w, t: i * Math.max(.3, c.dur * .8) / a.length })); const x = c.text.words[+b.dataset.cw]; if (x) x.hi = x.hi ? 0 : 1; commit(); return }
   if (b.dataset.vol != null) { for (const id of S.sel) { const x = clip(id); if (x) x.vol = +b.dataset.vol / 100 } commit(); return }
   const a = b.dataset.act;
-  if (a === 'delfx') { const id = b.closest('.fxrow').dataset.e; c.fx = c.fx.filter(f => f.id !== id); commit() }
-  if (a === 'notr') { c.tr = null; commit() }
+  if (a === 'delfx') { const id = b.closest('.fxrow').dataset.e; removeFx(c, (c.fx || []).find(f => f.id === id)) }
+  if (a === 'clearfx') { c.fx = []; ui.selFx = null; commit(); toastUndo('Removed all effects') }
+  if (a === 'notr') removeTr(c);
   if (a === 'noramp') { const src = srcOffset(c, c.dur); c.ramp = null; c.rampId = null; c.dur = Math.min(src / (c.speed || 1), maxDur(c)); commit() }
   if (a === 'reconnect') { missHidden = false; reconnectAll(); return }
   if (a === 'earlier') reorder(c, -1); if (a === 'later') reorder(c, 1);
@@ -619,7 +634,10 @@ function applyRef(r) {
 
 // ───────── edit actions ─────────
 function doSplit() { const made = splitAt(player.t, S.sel.size ? S.sel : null); if (!made.length) { toast('Put the playhead inside a clip to split it.', 2500, 'warn'); return } commit(); toast('Split ✂') }
-function doDelete() { if (!S.sel.size) { if (tl.selGap) deleteGap(tl.selGap); return } deleteClips(S.sel, S.ripple); commit() }
+function doDelete() {
+  const sc = clip([...S.sel][0]); if (sc && ui.selFx) { const e = (sc.fx || []).find(f => f.id === ui.selFx); if (e) { removeFx(sc, e); return } }
+  if (tl.selJoin && tl.selJoin.c && clip(tl.selJoin.c.id) && clip(tl.selJoin.c.id).tr) { removeTr(clip(tl.selJoin.c.id)); return }
+  if (!S.sel.size) { if (tl.selGap) deleteGap(tl.selGap); return } deleteClips(S.sel, S.ripple); commit() }
 // ───────── gaps: delete one (later clips on that track move left), or close them all on the main video track ─────────
 function deleteGap(g) {
   const cur = g && gapAt(g.track, (g.t0 + g.t1) / 2); tl.selGap = null; tl.hoverGap = null;
@@ -631,11 +649,33 @@ function closeGapsAll() {
   const n = closeAllGaps(T.id); tl.selGap = null; if (n) { commit(); toast('Closed ' + n + ' gap' + (n > 1 ? 's' : '') + ' on the main video track') } else toast('No gaps on the main video track'); return n;
 }
 $('#closeGaps').onclick = closeGapsAll;
+// ───────── remove effects / transitions ─────────
+function fxName(id) { const d = getFx(id); return d ? d.name : id }
+function removeFx(c, e) { if (!c || !e) return; c.fx = (c.fx || []).filter(f => f.id !== e.id); if (ui.selFx === e.id) ui.selFx = null; commit(); inspect(); toastUndo('Removed ' + fxName(e.type)) }
+function removeTr(c) { if (!c || !c.tr) return; const n = fxName(c.tr.type); c.tr = null; tl.selJoin = null; tl.hoverJoin = null; commit(); toastUndo('Removed transition ' + n) }
+function clipNo(c) { return trackClips(c.track).indexOf(c) + 1 }
+function putTr(id, j) {
+  const d = getFx(id); if (!d || d.cat !== 'transition' || !j) return false; const c = clip(j.c.id); if (!c) return false;
+  let note = ''; if (j.gap) { const p = clip(j.prev.id); if (p && c.start - end(p) > 1 / 50) { closeGap(c.track, end(p), c.start); note = ' (gap closed)' } }
+  c.tr = { type: id, d: d.d }; tl.selJoin = null; ui.select(c); commit(); toastUndo(`Added ${d.name} between clip ${clipNo(c) - 1} and ${clipNo(c)}${note}`); replayAt(c.start - d.d / 2 - .4); return true;
+}
+function pickTr(j, x, y) {
+  const old = $('.trpick'); old && old.remove(); const d = document.createElement('div'); d.className = 'trpick';
+  d.innerHTML = `<div class="tph"><b>Transition</b><button class="mx" aria-label="Close">✕</button></div>${j.c.tr ? '<button class="trdel">🗑 Remove transition</button>' : ''}<div class="grid">${EFFECTS.filter(e => e.cat === 'transition').map(fxCard).join('')}</div>`;
+  document.body.appendChild(d); const w = d.offsetWidth, h = d.offsetHeight; d.style.left = Math.max(8, Math.min(innerWidth - w - 8, x - w / 2)) + 'px'; d.style.top = Math.max(8, Math.min(innerHeight - h - 8, y - h - 14)) + 'px';
+  d.onclick = e => { if (e.target.closest('.mx')) { d.remove(); return } if (e.target.closest('.trdel')) { d.remove(); removeTr(clip(j.c.id)); return } const b = e.target.closest('.fx'); if (b) { d.remove(); putTr(b.dataset.fx, j) } };
+  setTimeout(() => document.addEventListener('pointerdown', function h(e) { if (!d.contains(e.target)) { d.remove(); document.removeEventListener('pointerdown', h) } }), 0);
+}
 function tlMenu(h, e) {
   const at = { getBoundingClientRect: () => ({ left: e.clientX, bottom: e.clientY }) }, g = h.gapBtn || h.gap;
   if (g) { menu([['🗑 Delete gap', () => deleteGap(g)], ['⇤ Close all gaps (main video track)', closeGapsAll]], at); return }
-  const c = h.clip; if (!c) return;
-  menu([['✂ Split at playhead', doSplit], ['📑 Duplicate', () => { ui.select(duplicate(c)); commit() }], ['🗑 Delete', () => { deleteClips(new Set(S.sel.size ? S.sel : [c.id]), S.ripple); commit() }], ['↤ Delete and close the gap', () => { deleteClips(new Set(S.sel.size ? S.sel : [c.id]), true); commit() }]], at);
+  const c = h.clip; if (!c) return; const fxItems = [];
+  if (h.fx) fxItems.push(['✕ Remove effect: ' + fxName(h.fx.type), () => removeFx(c, h.fx)]);
+  if (c.tr) fxItems.push(['✕ Remove transition: ' + fxName(c.tr.type), () => removeTr(c)]);
+  if ((c.fx || []).length) fxItems.push(['✕ Remove all effects (' + c.fx.length + ')', () => { c.fx = []; ui.selFx = null; commit(); toastUndo('Removed all effects') }]);
+  if (c.ramp) fxItems.push(['✕ Remove speed ramp', () => { const src = srcOffset(c, c.dur); c.ramp = null; c.rampId = null; c.dur = Math.min(src / (c.speed || 1), maxDur(c)); commit(); toastUndo('Removed speed ramp') }]);
+  if (c.text && c.text.anim && c.text.anim !== 'none' && c.text.anim !== 'captions') fxItems.push(['✕ Remove text animation', () => { c.text.anim = 'none'; commit(); toastUndo('Removed text animation') }]);
+  menu([...fxItems, ['✂ Split at playhead', doSplit], ['📑 Duplicate', () => { ui.select(duplicate(c)); commit() }], ['🗑 Delete', () => { deleteClips(new Set(S.sel.size ? S.sel : [c.id]), S.ripple); commit() }], ['↤ Delete and close the gap', () => { deleteClips(new Set(S.sel.size ? S.sel : [c.id]), true); commit() }]], at);
 }
 $('#split').onclick = doSplit; $('#split2').onclick = doSplit; $('#del').onclick = doDelete;
 $('#dup').onclick = () => { const c = clip([...S.sel][0]); if (c) { ui.select(duplicate(c)); commit() } };
@@ -1003,4 +1043,4 @@ openTab(isPhone() ? '' : 'media'); if (isPhone()) document.body.dataset.tab = ''
 restore().then(() => { $('#boot').remove() });
 setTimeout(() => { try { window.YAAccount && YAAccount.mount($('#ya-slot')) } catch (e) { } }, 600);
 // test hook (used by the automated checks; harmless for people)
-window.EDZ = { relinkFiles, reconnectAll, newProject, deleteGap, closeGapsAll, renderMiss, missing: () => MISS(), copyQ, saveMedia, exportCheck, autoBeat, beatAudit, snapCuts, makeCaptions, beatSlideshow, loadRef, applyRef, getRef: () => REF, autoCaptions, tapNow, finishTap, tap, S, MEDIA, player, tl, applyFx, applyBeats, applyPreset, applyPopular, applyLayout, reorder, importMany, placeMany, detect, importOne, addText, doSplit, commit, undo, redo, COUNTS, getFx, store, EFFECTS, FXP, ui };
+window.EDZ = { putTr, removeFx, removeTr, doDelete, relinkFiles, reconnectAll, newProject, deleteGap, closeGapsAll, renderMiss, missing: () => MISS(), copyQ, saveMedia, exportCheck, autoBeat, beatAudit, snapCuts, makeCaptions, beatSlideshow, loadRef, applyRef, getRef: () => REF, autoCaptions, tapNow, finishTap, tap, S, MEDIA, player, tl, applyFx, applyBeats, applyPreset, applyPopular, applyLayout, reorder, importMany, placeMany, detect, importOne, addText, doSplit, commit, undo, redo, COUNTS, getFx, store, EFFECTS, FXP, ui };
