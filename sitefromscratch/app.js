@@ -6,6 +6,8 @@ import { LANGS, BY_ID, EXT, TEMPLATES, extOf, BINARY_EXT, starterFiles } from ".
 import { buildPage, buildBundle, pickEntry, resolvePath, mimeOf } from "./preview.js";
 import * as runner from "./runner.js";
 import { store, uid, diffLines, changedFiles } from "./store.js";
+import { MODES, MODE, modeOf, isRobotMode, modeStarter, modeMain, GAME_TEMPLATES, ROBOT_API } from "./modes.js";
+import { createRobotMode } from "./robot-mode.js";
 
 const { EditorState, Compartment } = CM.state, { EditorView, keymap } = CM.view;
 const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
@@ -30,6 +32,9 @@ let view = null, curPath = null, saveT = 0, liveT = 0, running = false, stopReq 
 const themeC = new Compartment(), langC = new Compartment();
 const isDark = () => document.documentElement.dataset.theme === "dark";
 const isWeb = () => BY_ID[P.lang] && BY_ID[P.lang].kind === "web";
+const curMode = () => P ? modeOf(P) : "web", isRobo = () => P && isRobotMode(curMode());
+// the modes you can pick now (more come as they are finished)
+const READY = new Set(["web", "program", "robot", "game"]);
 
 /* ================= editor ================= */
 function cmLang(path) {
@@ -109,6 +114,8 @@ function fileLang(p) { const x = extOf(p), e = EXT[x]; if (!e) return ""; if (EX
 // Run button tooltips say what will run: "Run Python", "Run website"
 function runLabel() {
   if (!P) return "Run"; const L = BY_ID[P.lang] || BY_ID.web;
+  if (isRobo()) return robo && robo.connection() ? "Run on the robot" : "Run in the simulator";
+  if (curMode() === "game") return "Play the game (update the preview)";
   if (L.kind === "web") { const e = curPath && EXT[extOf(curPath)]; if (e && e.run && !["javascript", "typescript"].includes(e.run) && BY_ID[e.run]) return "Run " + BY_ID[e.run].name; return (L.id === "web" ? "Run website" : "Run " + L.name) + " (update the preview)" }
   return "Run " + L.name;
 }
@@ -214,25 +221,30 @@ addEventListener("beforeunload", () => { if (P) store.put(P) });
 document.addEventListener("visibilitychange", () => { if (document.hidden && P) saveNow() });
 
 /* ================= open / create projects ================= */
-function newProject(lang, template, name) {
-  const files = {}, st = starterFiles(lang, template);
+function newProject(lang, template, name, mode, extra) {
+  const files = {}, ms = mode ? modeStarter(mode, lang, { template }) : null, st = ms || starterFiles(lang, template);
   for (const k in st) files[k] = { text: st[k] };
-  const L = BY_ID[lang], main = L.main;
-  return { id: uid(), name: name || (L.kind === "web" ? (TEMPLATES[template] ? TEMPLATES[template].name : L.name) : L.name + " program"), lang, template, files, folders: [], open: [main in files ? main : Object.keys(files)[0]].concat(Object.keys(files).filter(f => f !== main).slice(0, 2)), active: main in files ? main : Object.keys(files)[0], main: main in files ? main : Object.keys(files)[0], created: Date.now(), updated: Date.now() };
+  const L = BY_ID[lang], main = (ms && modeMain(mode, lang)) || L.main;
+  const dflt = { robot: "My robot code", bot: "My homemade bot", game: GAME_TEMPLATES[template] ? GAME_TEMPLATES[template].name : "My game" }[mode];
+  return Object.assign({ id: uid(), name: name || dflt || (L.kind === "web" ? (TEMPLATES[template] ? TEMPLATES[template].name : L.name) : L.name + " program"), lang, template, mode: mode || modeOf({ lang }), files, folders: [], open: [main in files ? main : Object.keys(files)[0]].concat(Object.keys(files).filter(f => f !== main).slice(0, 2)), active: main in files ? main : Object.keys(files)[0], main: main in files ? main : Object.keys(files)[0], created: Date.now(), updated: Date.now() },
+    isRobotMode(mode) ? { robot: "sim", conn: "sim" } : {}, extra || {});
 }
 async function openProject(p) {
   if (P && P.id !== p.id) await saveNow();
   P = p; states.clear(); curPath = null; lastError = "";
   P.open = (P.open || []).filter(x => P.files[x]); if (!P.open.length && Object.keys(P.files)[0]) P.open = [Object.keys(P.files)[0]];
   $("#projName").value = P.name; $("#projLogo").src = logo(BY_ID[P.lang]?.logo); drawLangPill();
-  const web = isWeb(); $("#ws").classList.toggle("prog", !web);
-  $("#bnav [data-v=preview]").hidden = !web;
-  if (!web && $("#ws").dataset.view === "preview") setView("console");
+  const web = isWeb(), rb = isRobo(); $("#ws").classList.toggle("prog", !web && !rb); $("#ws").classList.toggle("robo", rb); $("#ws").dataset.mode = curMode();
+  $("#bnav [data-v=preview]").hidden = !web && !rb;
+  $("#bnav [data-v=preview]").innerHTML = rb ? '<span class="i">🤖</span>Robot' : curMode() === "game" ? '<span class="i">🎮</span>Game' : '<span class="i">👀</span>Preview';
+  if (!web && !rb && $("#ws").dataset.view === "preview") setView("console");
+  drawModebar(); robo.onProject();
   $("#stdinBox").hidden = web || !$("#inBtn").classList.contains("on"); $("#inBtn").hidden = web;
   clearConsole(); hideSites();
   openFile(P.files[P.active] ? P.active : P.open[0]);
   localStorage.setItem("sfs-last", P.id); await saveNow();
-  if (web) refreshPreview(); else { info("Press ▶ Run (or Ctrl+Enter) to run " + mainFile() + ". Output shows up here."); runner.preload(BY_ID[P.lang]) }
+  if (web) refreshPreview(); else if (rb) info("🤖 Pick your robot and how it connects, press Connect, then ▶ Run " + mainFile() + ". No robot? It runs in the simulator.");
+  else { info("Press ▶ Run (or Ctrl+Enter) to run " + mainFile() + ". Output shows up here."); runner.preload(BY_ID[P.lang]) }
   document.title = P.name + " · Site from Scratch";
 }
 function mainFile() {
@@ -296,6 +308,7 @@ async function run() {
   if (!P) return;
   await saveNow();
   const L = BY_ID[P.lang];
+  if (isRobo()) return runRobot();
   if (L.kind === "web") {
     const e = curPath && EXT[extOf(curPath)];
     if (e && e.run && !["javascript", "typescript"].includes(e.run)) return runProgram(BY_ID[e.run], curPath);   // a .py file inside a website project still runs
@@ -322,7 +335,14 @@ async function runProgram(L, main) {
   } catch (e) { line("err", (e.message || e) + "\n"); addAskAI() }
   finally { running = false; $("#runBtn").disabled = false; $("#stopBtn").hidden = true; $("#cStatus").textContent = "" }
 }
-function stopRun() { stopReq = true; const L = BY_ID[P.lang].kind === "run" ? BY_ID[P.lang] : BY_ID[EXT[extOf(curPath)]?.run]; if (L) runner.stop(L) }
+async function runRobot() {
+  const main = mainFile(); if (!main || !P.files[main]) return toast("Open your robot code first");
+  if (window.innerWidth <= 760) setView("preview");
+  clearConsole(); running = true; $("#runBtn").disabled = true; $("#stopBtn").hidden = false;
+  try { await robo.run(P.files[main].text || "", P.lang === "javascript" ? "javascript" : "python") }
+  finally { running = false; $("#runBtn").disabled = false; $("#stopBtn").hidden = true; drawRunLabels() }
+}
+function stopRun() { if (isRobo()) { robo.stop(); return } stopReq = true; const L = BY_ID[P.lang].kind === "run" ? BY_ID[P.lang] : BY_ID[EXT[extOf(curPath)]?.run]; if (L) runner.stop(L) }
 
 /* ================= dialogs ================= */
 function dialog(html, opts = {}) {
@@ -366,7 +386,7 @@ async function showSites() {
   for (const p of list) {
     const L = BY_ID[p.lang] || BY_ID.web, n = Object.keys(p.files || {}).length;
     const c = el("div", { class: "scard" }, [
-      el("div", { class: "hd" }, [el("img", { src: logo(L.logo), alt: "" }), el("div", { style: "min-width:0" }, [el("b", { text: p.name }), el("small", { text: L.name + " · " + n + " file" + (n === 1 ? "" : "s") + " · edited " + ago(p.updated) })])]),
+      el("div", { class: "hd" }, [el("img", { src: logo(L.logo), alt: "" }), el("div", { style: "min-width:0" }, [el("b", { text: p.name }), el("small", { text: (["web", "program"].includes(modeOf(p)) ? "" : MODE[modeOf(p)].icon + " " + MODE[modeOf(p)].short + " · ") + L.name + " · " + n + " file" + (n === 1 ? "" : "s") + " · edited " + ago(p.updated) })])]),
       p.pub && p.pub.url ? el("div", { class: "pub" }, [document.createTextNode("🌐 "), el("a", { href: p.pub.url, target: "_blank", rel: "noopener", text: p.pub.url.replace(/^https?:\/\//, "") })]) : null,
       el("div", { class: "acts" }, [
         el("button", { class: "btn", type: "button", text: "Open", onclick: () => openProject(p) }),
@@ -382,20 +402,59 @@ async function showSites() {
 }
 function hideSites() { const s = $("#sites"); if (s) s.hidden = true; if (window.__railSync) window.__railSync("code") }
 
-/* ================= New project ================= */
-function newDialog() {
-  let lang = "web", tpl = "blank";
-  const card = l => `<button class="lcard${l.id === lang ? " on" : ""}" type="button" role="checkbox" aria-checked="${l.id === lang}" data-l="${l.id}" title="${esc(l.sub)}"><img src="${logo(l.logo)}" alt=""><b>${esc(l.name)}</b></button>`;
-  const { d, close } = dialog(`<h2>New project</h2><p>Pick what you want to write. You can add more files later.</p>
-    <h3>🌐 Websites (live preview)</h3><div class="lgrid">${LANGS.filter(l => l.kind === "web").map(card).join("")}</div>
-    <div id="tplBox"><h3>Start with</h3><div class="tgrid">${Object.entries(TEMPLATES).map(([k, t]) => `<button class="lcard${k === tpl ? " on" : ""}" type="button" data-t="${k}"><span><b>${esc(t.name)}</b><small>${esc(t.desc)}</small></span></button>`).join("")}</div></div>
-    <h3>🖥️ Programs (console)</h3><div class="lgrid">${LANGS.filter(l => l.kind === "run").map(card).join("")}</div><p class="lsub" id="lsub">Website: HTML · CSS · JavaScript</p>
-    <h3>Name</h3><input type="text" id="npName" placeholder="My cool site" maxlength="60">
+/* ================= New project: pick the mode first, then the language / template / robot ================= */
+function newDialog(startMode) {
+  let mode = READY.has(startMode) ? startMode : "web", lang = "web", tpl = "blank", game = "platformer", robot = "sim";
+  const langCard = l => `<button class="lcard${l.id === lang ? " on" : ""}" type="button" role="radio" aria-checked="${l.id === lang}" data-l="${l.id}" title="${esc(l.sub)}"><img src="${logo(l.logo)}" alt=""><b>${esc(l.name)}</b></button>`;
+  const { d, close } = dialog(`<h2>New project</h2><p>What do you want to make?</p>
+    <div class="mgrid" role="radiogroup" aria-label="Mode">${MODES.filter(m => READY.has(m.id)).map(m => `<button class="mcard rp" type="button" role="radio" data-m="${m.id}"><span class="mi">${m.icon}</span><span><b>${esc(m.name)}</b><small>${esc(m.sub)}</small></span></button>`).join("")}</div>
+    <div id="npBody"></div>
+    <h3>Name</h3><input type="text" id="npName" placeholder="My cool project" maxlength="60">
     <div class="row"><button class="btn text" data-x type="button">Cancel</button><button class="btn" id="npGo" type="button">Create</button></div>`, { wide: true });
-  d.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { lang = b.dataset.l; d.querySelectorAll("[data-l]").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", x === b) }); $("#tplBox", d).hidden = lang !== "web"; $("#lsub", d).textContent = BY_ID[lang].name + ": " + BY_ID[lang].sub });
-  d.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { tpl = b.dataset.t; d.querySelectorAll("[data-t]").forEach(x => x.classList.toggle("on", x === b)) });
-  $("#npGo", d).onclick = async () => { const p = newProject(lang, tpl, $("#npName", d).value.trim().slice(0, 60)); await store.put(p); close(); await openProject(p); toast("✨ New project: " + p.name) };
+  const body = $("#npBody", d);
+  const draw = () => {
+    d.querySelectorAll("[data-m]").forEach(x => { const on = x.dataset.m === mode; x.classList.toggle("on", on); x.setAttribute("aria-checked", on) });
+    const ok = MODE[mode].langs(); if (!ok.includes(lang)) lang = MODE[mode].lang;
+    if (mode === "web") body.innerHTML = `<h3>🌐 Language</h3><div class="lgrid">${LANGS.filter(l => l.kind === "web").map(langCard).join("")}</div>
+      <div id="tplBox"><h3>Start with</h3><div class="tgrid">${Object.entries(TEMPLATES).map(([k, t]) => `<button class="lcard${k === tpl ? " on" : ""}" type="button" data-t="${k}"><span><b>${esc(t.name)}</b><small>${esc(t.desc)}</small></span></button>`).join("")}</div></div>`;
+    else if (mode === "program") body.innerHTML = `<h3>🖥️ Language</h3><div class="lgrid">${LANGS.filter(l => l.kind === "run").map(langCard).join("")}</div><p class="lsub">${esc(BY_ID[lang].name + ": " + BY_ID[lang].sub)}</p>`;
+    else if (mode === "robot" || mode === "bot") body.innerHTML = `<h3>Write it in</h3><div class="lgrid">${["python", "javascript"].map(id => langCard(BY_ID[id])).join("")}</div>` +
+      (mode === "robot" && window.robotStudio && robotStudio.getProfile ? `<h3>🤖 Robot</h3><div class="rgrid">${["sim", "quarky", "yathin_uno", "yathin_esp32", "pi", "microbit", "pico"].map(id => { const p = robotStudio.getProfile(id); return `<button class="rcard${id === robot ? " on" : ""}" type="button" data-r="${id}"><span class="ri">${p.icon}</span><span class="rt"><b>${esc(p.name)}</b><br><small>${esc(p.sub)}</small></span></button>` }).join("")}</div>` : "");
+    else if (mode === "game") body.innerHTML = `<h3>🎮 Start with</h3><div class="tgrid">${Object.entries(GAME_TEMPLATES).map(([k, g]) => `<button class="lcard${k === game ? " on" : ""}" type="button" data-g="${k}"><span><b>${g.icon} ${esc(g.name)}</b><small>${esc(g.desc)}</small></span></button>`).join("")}</div>`;
+    else body.innerHTML = "";
+    body.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { lang = b.dataset.l; draw() });
+    body.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { tpl = b.dataset.t; draw() });
+    body.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { game = b.dataset.g; draw() });
+    body.querySelectorAll("[data-r]").forEach(b => b.onclick = () => { robot = b.dataset.r; draw() });
+  };
+  d.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { mode = b.dataset.m; draw() });
+  draw();
+  $("#npGo", d).onclick = async () => {
+    const nm = $("#npName", d).value.trim().slice(0, 60);
+    const p = mode === "game" ? newProject("web", game, nm, "game") : newProject(lang, mode === "web" ? tpl : "blank", nm, mode, mode === "robot" ? { robot, conn: robot === "sim" ? "sim" : (robotStudio.getProfile(robot).conn || ["sim"])[0] } : null);
+    await store.put(p); close(); await openProject(p); toast("✨ New " + MODE[mode].name + " project: " + p.name);
+  };
   $("#npName", d).onkeydown = e => { if (e.key === "Enter") $("#npGo", d).click() };
+}
+
+/* ================= mode bar: Website · Program · Robot · Game … one tap ================= */
+function drawModebar() {
+  const bar = $("#modebar"); if (!bar) return; const m = curMode();
+  if (!bar.childElementCount) {
+    bar.append(el("span", { class: "mlbl", text: "Mode:" }));
+    for (const x of MODES.filter(x => READY.has(x.id))) bar.append(el("button", { type: "button", role: "tab", class: "mseg rp", "data-m": x.id, title: x.name + ": " + x.sub, onclick: () => switchMode(x.id) }, [el("span", { class: "mi", text: x.icon }), el("span", { class: "mn", text: x.short })]));
+    for (const x of MODES.filter(x => !READY.has(x.id))) bar.append(el("button", { type: "button", class: "mseg soon", disabled: "", "aria-disabled": "true", title: x.name + ": coming next" }, [el("span", { class: "mi", text: x.icon }), el("span", { class: "mn", text: x.short }), el("span", { class: "sn", text: "Coming next" })]));
+  }
+  bar.querySelectorAll("[data-m]").forEach(b => { const on = b.dataset.m === m; b.classList.toggle("on", on); b.setAttribute("aria-selected", on) });
+  const on = bar.querySelector(".mseg.on"); if (on && bar.scrollWidth > bar.clientWidth) on.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+// switching mode opens your newest project in that mode, or starts one (the project you were on stays in My Sites)
+async function switchMode(m) {
+  if (!P || curMode() === m) return;
+  await saveNow();
+  const list = await store.list(), p = list.find(x => modeOf(x) === m);
+  if (p) { await openProject(p); toast(MODE[m].icon + " " + MODE[m].name + " mode: opened “" + p.name + "”. Make another with ✚ New.") }
+  else { const n = m === "game" ? newProject("web", "platformer", "", "game") : newProject(MODE[m].lang, "blank", "", m); await store.put(n); await openProject(n); toast(MODE[m].icon + " " + MODE[m].name + " mode: a new project to start with. Your other work is safe in My Sites.") }
 }
 
 /* ================= language pill + picker: change language in one tap ================= */
@@ -426,7 +485,8 @@ function codeFileOf(lang) {
   return ks.find(k => /\.(jsx|tsx|svelte|ts|md|scss|sass|less|coffee)$/.test(k)) || (lang === "vue" ? "main.js" : null) || (lang === "web" ? "index.html" : L.main);
 }
 function langDialog() {
-  const cur = P.lang;
+  const cur = P.lang, md = curMode();
+  if (md !== "web" && md !== "program") return modeLangDialog(md);
   const card = l => `<button class="lcard${l.id === cur ? " on" : ""}" type="button" data-l="${l.id}" data-q="${esc((l.name + " " + l.sub + " " + l.id + " " + l.main).toLowerCase())}" aria-pressed="${l.id === cur}" title="${esc(l.sub)}"><img src="${logo(l.logo)}" alt=""><span><b>${esc(l.name)}</b><small>${esc(l.sub)}</small></span></button>`;
   const { d, close } = dialog(`<h2>Choose a language</h2><p>Now: <b>${esc(BY_ID[cur].name)}</b>. Pick any of the ${LANGS.length} languages.</p>
     <input type="text" id="lgQ" placeholder="🔎 Search: Python, C++, React…" autocomplete="off" spellcheck="false" autofocus>
@@ -444,6 +504,20 @@ function langDialog() {
   q.onkeydown = e => { if (e.key === "Enter") { const b = d.querySelector("[data-l]:not([hidden])"); if (b) b.click() } };
   d.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { const l = b.dataset.l; close(); if (l === cur) toast("You're already writing " + BY_ID[l].name); else switchDialog(l) });
 }
+// Robot / Game modes only take a few languages: switching keeps the project and adds the starter for the new language
+function modeLangDialog(md) {
+  const ids = MODE[md].langs();
+  const { d, close } = dialog(`<h2>Choose a language</h2><p>${esc(MODE[md].icon + " " + MODE[md].name)} mode works with ${ids.map(i => esc(BY_ID[i].name)).join(" or ")}. Now: <b>${esc(BY_ID[P.lang].name)}</b>.</p>
+    <div class="lgrid lpick">${ids.map(i => { const l = BY_ID[i]; return `<button class="lcard${i === P.lang ? " on" : ""}" type="button" data-l="${i}" aria-pressed="${i === P.lang}"><img src="${logo(l.logo)}" alt=""><span><b>${esc(l.name)}</b><small>${esc(l.sub)}</small></span></button>` }).join("")}</div>
+    <p style="font-size:13px">Want another language? Pick 🌐 Website or 🖥️ Program in the Mode bar.</p><div class="row"><button class="btn text" data-x type="button">Close</button></div>`);
+  d.querySelectorAll("[data-l]").forEach(b => b.onclick = async () => {
+    const l = b.dataset.l; close(); if (l === P.lang) return;
+    const st = modeStarter(md, l, { template: P.template }) || {}, main = modeMain(md, l);
+    for (const k in st) if (!P.files[k]) P.files[k] = { text: st[k] };
+    P.lang = l; P.main = main; P.active = main; if (!P.open.includes(main)) P.open.unshift(main);
+    await store.put(P); await openProject(P); toast("Now writing " + BY_ID[l].name + " (" + main + ")");
+  });
+}
 function switchDialog(lang) {
   const L = BY_ID[lang], from = BY_ID[P.lang];
   const srcPath = from.kind === "run" ? mainFile() : (P.files[codeFileOf(P.lang)] ? codeFileOf(P.lang) : P.files["index.html"] ? "index.html" : curPath);
@@ -458,7 +532,7 @@ function switchDialog(lang) {
     </div>
     ${hasOwnCode ? `<label class="swai"><input type="checkbox" id="swAI" checked> ✨ Ask AI to rewrite my ${esc(srcPath)} code in ${esc(L.name)}</label>` : ""}
     <div class="row"><button class="btn text" data-x type="button">Cancel</button></div>`);
-  $("#swNew", d).onclick = async () => { close(); const p = newProject(lang, "blank"); await store.put(p); await openProject(p); toast("✨ New " + L.name + " project") };
+  $("#swNew", d).onclick = async () => { close(); const p = newProject(lang, "blank", "", L.kind === "web" ? "web" : "program"); await store.put(p); await openProject(p); toast("✨ New " + L.name + " project") };
   $("#swConv", d).onclick = async () => { const ai = !!($("#swAI", d) && $("#swAI", d).checked); close(); await convertProject(lang, ai ? { path: srcPath, code: srcCode, lang: from.name } : null) };
 }
 async function convertProject(lang, ai) {
@@ -466,7 +540,7 @@ async function convertProject(lang, ai) {
   await saveNow(); await store.addVersion(P.id, "Before switching from " + fromName + " to " + L.name, P.files);
   const st = starterFiles(lang, "blank"), target = codeFileOf(lang);
   for (const k in st) { P.files[k] = { text: st[k] }; states.delete(k) }   // the new language's starter files (same-named files are in the version above)
-  P.lang = lang; P.template = "blank"; P.main = L.main in P.files ? L.main : target;
+  P.lang = lang; P.template = "blank"; P.mode = L.kind === "web" ? "web" : "program"; P.main = L.main in P.files ? L.main : target;
   P.open = [target].concat((P.open || []).filter(x => x !== target && P.files[x])).slice(0, 4); P.active = target;
   await store.put(P); await openProject(P); openFile(target);
   toast("🔄 Now writing " + L.name + ". Your old code is saved in 🕘 Versions.");
@@ -643,6 +717,9 @@ function githubDialog() {
   $("#ghNew", d).onclick = () => window.open("https://github.com/new?name=" + encodeURIComponent(nm()) + "&description=" + encodeURIComponent((P.name + " (made with Site from Scratch)").slice(0, 300)) + "&visibility=public", "_blank", "noopener");
 }
 
+/* ================= Robot mode (robot-mode.js) ================= */
+const robo = createRobotMode({ $, el, esc, toast, line, status: t => { $("#cStatus").textContent = t }, askAI: addAskAI, project: () => P, save: () => scheduleSave(), dialog, download, switchMode: m => switchMode(m) });
+
 /* ================= AI hooks (ai-helper.js reads these) ================= */
 window.sfsApp = {
   aiContext() {
@@ -651,7 +728,11 @@ window.sfsApp = {
     // the other text files of the project (short), so code the AI writes fits with them
     let budget = 9000; const others = [];
     for (const [p, f] of Object.entries(P.files)) { if (p === curPath || f.data || budget <= 0) continue; const t = String(f.text || "").slice(0, Math.min(3000, budget)); budget -= t.length; others.push({ path: p, text: t }) }
-    return { lang: P.lang, projectLang: L.name, projectKind: L.kind, langName: langName + (L.kind === "web" ? " (part of a " + L.name + " website project)" : ""), plainLang: langName, file: curPath, cm: ext.cm || "", code: curPath && P.files[curPath] && P.files[curPath].text || "", files: Object.keys(P.files), others, error: lastError.trim(), output: outText };
+    const md = curMode(), rp = isRobo() && robo.profile(), cn = isRobo() && robo.connection();
+    const modeInfo = "Mode: " + MODE[md].name + "." + (rp ? " Robot: " + rp.name + " with parts: " + (rp.parts || []).join(", ") + ". Connected: " + (cn ? cn.label : robo.conn() === "sim" ? "simulator" : "not yet (runs in the simulator)") + "." : "");
+    const modeRules = isRobo() ? "This is ROBOT mode: the kid's " + L.name + " code drives a real robot (or the simulator) through a ready-made `robot` object. Only use this API: " + ROBOT_API + " Only use parts the robot has (" + ((rp && rp.parts) || []).join(", ") + "). Keep it safe: short moves, and stop near obstacles."
+      : md === "game" ? "This is GAME mode: a canvas game in index.html + game.js, played in the preview with the keyboard and on-screen touch buttons (the keys object holds which keys are down). Keep the game loop with requestAnimationFrame." : "";
+    return { mode: md, modeName: MODE[md].name, modeInfo, modeRules, lang: P.lang, projectLang: L.name, projectKind: isRobo() ? "robot" : L.kind, langName: langName + (L.kind === "web" ? " (part of a " + L.name + " website project)" : ""), plainLang: langName, file: curPath, cm: ext.cm || "", code: curPath && P.files[curPath] && P.files[curPath].text || "", files: Object.keys(P.files), others, error: lastError.trim(), output: outText };
   },
   applyCode(path, code) {
     if (!path || !P.files[path] || P.files[path].data) return false;
@@ -672,7 +753,7 @@ window.sfsApp = {
   },
   undo(path) { if (path && path !== curPath && P.files[path]) openFile(path); if (view) CM.commands.undo(view) },
   diffHTML(a, b) { return diffLines(a, b).filter((l, i, arr) => l.t !== " " || arr.slice(Math.max(0, i - 1), i + 2).some(x => x.t !== " ")).map(l => `<span class="${l.t === "+" ? "d-add" : l.t === "-" ? "d-del" : ""}">${l.t === " " ? "  " : l.t + " "}${esc(l.s)}</span>`).join("\n") },
-  project: () => P, run, openProject, newProject, refreshPreview, store, langDialog: () => langDialog()
+  project: () => P, robo, switchMode, run, openProject, newProject, refreshPreview, store, langDialog: () => langDialog()
 };
 
 /* ================= layout: phone tabs, splitters, menus ================= */
@@ -706,7 +787,7 @@ $$("#rail .rd").forEach(b => b.onclick = async () => {
   const r = b.dataset.r;
   if (r === "code") { hideSites(); }
   else if (r === "sites") { await saveNow(); showSites() }
-  else if (r === "new") newDialog();
+  else if (r === "new") newDialog(curMode());
   else if (r === "history") historyDialog();
   else if (r === "publish") publishDialog();
   else if (r === "github") githubDialog();
@@ -750,6 +831,7 @@ document.addEventListener("drop", e => { const fs = [...(e.dataTransfer && e.dat
   const q = new URLSearchParams(location.search), want = q.get("new");
   try { const id = localStorage.getItem("sfs-last"); if (id) p = await store.get(id); if (!p) p = (await store.list())[0] } catch (e) { toast("This browser can't save projects: " + (e.message || e)) }
   if (want && BY_ID[want]) { p = newProject(want, q.get("t") || "blank"); await store.put(p).catch(() => { }) }
+  const wm = q.get("mode"); if (wm && READY.has(wm) && !want) { p = wm === "game" ? newProject("web", q.get("t") || "platformer", "", "game") : newProject(MODE[wm].lang, "blank", "", wm); await store.put(p).catch(() => { }) }
   if (!p) { p = newProject("web", "blank", "My first website"); await store.put(p).catch(() => { }) }
   await openProject(p);
   if (q.get("sites") === "1") showSites();

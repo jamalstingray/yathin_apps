@@ -37,7 +37,7 @@
   /* ================= what the AI can see: the open file, the language, the last error ================= */
   function ctx() { try { return (window.sfsApp && window.sfsApp.aiContext()) || {} } catch (e) { return {} } }
   function codeBlock(c) { return "```" + (c.cm || "") + "\n" + String(c.code || "").slice(0, 12000) + "\n```" }
-  function about(c) { return "Language: " + (c.langName || "code") + ". File: " + (c.file || "?") + (c.files && c.files.length > 1 ? " (project files: " + c.files.slice(0, 30).join(", ") + ")" : "") + "." }
+  function about(c) { return (c.modeInfo ? c.modeInfo + " " : "") + "Language: " + (c.langName || "code") + ". File: " + (c.file || "?") + (c.files && c.files.length > 1 ? " (project files: " + c.files.slice(0, 30).join(", ") + ")" : "") + "." }
   function othersBlock(c) { return (c.others || []).filter(function (o) { return String(o.text || "").trim() }).map(function (o) { return "File " + o.path + ":\n```\n" + o.text + "\n```" }).join("\n") }
   // "make a game", "build me a page", "write a function that…", "can you code…": the kid wants code written
   var WRITE_RE = /^(please\s+|can you\s+|could you\s+|now\s+|ok\s+|let'?s\s+)?(make|build|write|create|code|program|generate|add|draw|show me how to code|give me (the )?code)\b|\b(write|make|build|code|create) (me |us )?(a|an|the|some|my)\b/i;
@@ -48,7 +48,8 @@
     "Unless the kid clearly asks you to write the code, don't give a whole solution: explain the idea and show at most a tiny example (1-5 lines). ";
   function safeRule() { return window.yaSafe ? " " + window.yaSafe.rule : " Never help with anything unsafe for kids." }
   function sysPrompt(task) {
-    var s = SYS_BASE + safeRule();
+    var s = SYS_BASE + safeRule(), mc = ctx();
+    if (mc.modeRules) s += "\n\n" + mc.modeRules;
     if (task === "fix") s += "\n\nFor a fix, reply with JSON only, in one ```json code block: {\"say\":\"1-2 short sentences: what was wrong and how you fixed it\",\"code\":\"the WHOLE fixed file\"}. Change as little as possible and keep the kid's style. If nothing is wrong, say so and return the same code.";
     if (task === "hint") s += "\n\nGive ONE hint only: a question or a nudge toward the next step, 1-3 sentences. Never write the answer or more than one line of code.";
     if (task === "write") s += "\n\nThe kid asked you to WRITE code, so write it (this overrides 'don't give a whole solution'). Write it ONLY in " + (WL.lang || "the language of the open file") + ", for the file " + (WL.file || "they have open") + ", because that is the language they are looking at; never switch to another language. " +
@@ -149,7 +150,7 @@
     var c0 = ctx();
     m.append(document.createTextNode("Hi! You write the code, I help. I can explain your code, fix an error, give a hint, or write code for you in " + (c0.plainLang || "your language") + " (the language you're looking at). Try one:"));
     var ex = el("div", { class: "aih-ex" });
-    [c0.projectKind === "run" ? "Make a number guessing game" : "Make a button that changes color", "How do I make a button do something?", "What does a for loop do?", "How do I center things with CSS?", "Why is my code not working?"].forEach(function (t) { ex.append(el("button", { type: "button", text: t, onclick: function () { inEl.value = t; send() } })) });
+    (c0.mode === "robot" || c0.mode === "bot" ? ["Make my robot drive in a square", "Make it stop when something is close", "Follow the black line", "How do I make it beep?", "Why is my code not working?"] : c0.mode === "game" ? ["Make the player jump higher", "Add an enemy that moves", "Add a timer", "How does the game loop work?", "Why is my code not working?"] : [c0.projectKind === "run" ? "Make a number guessing game" : "Make a button that changes color", "How do I make a button do something?", "What does a for loop do?", "How do I center things with CSS?", "Why is my code not working?"]).forEach(function (t) { ex.append(el("button", { type: "button", text: t, onclick: function () { inEl.value = t; send() } })) });
     m.append(ex); logEl.append(m);
   }
   function add(cls, text) { var m = el("div", { class: "aih-m " + cls }); if (text != null) m.textContent = text; logEl.append(m); logEl.scrollTop = logEl.scrollHeight; return m }

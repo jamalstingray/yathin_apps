@@ -320,7 +320,7 @@ while True:
     return rows;
   }
   RS.firmware = {
-    BOARDS, PARTS, ino, mpy, pinTable, pinConflicts,
+    BOARDS, PARTS, ino, mpy, pinTable, pinConflicts, microbitCode: microbit,
     microbit: () => { dl("robot_studio_microbit.py", microbit(), "text/x-python"); toast("Saved robot_studio_microbit.py: open python.microbit.org, load it and Send to micro:bit") }
   };
 

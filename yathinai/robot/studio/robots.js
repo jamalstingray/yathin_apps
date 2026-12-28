@@ -118,8 +118,11 @@
   #robotChip .t{max-width:170px;overflow:hidden;text-overflow:ellipsis}
   @media (max-width:760px){#robotChip .t{max-width:90px}}`;
   document.head.append(css);
-  addChip();
-  apply(L.getItem("yrs-robot") || "sim");
-  // first visit: offer the picker once
-  if (!L.getItem("yrs-robot-asked")) { L.setItem("yrs-robot-asked", "1"); setTimeout(() => { if (!document.querySelector("dialog[open]")) picker() }, 900) }
+  // Site from Scratch loads this file too (window.robotStudio.embedded) for the robot list and auto-detect only: no chip, no picker, no saved choice
+  if (!RS.embedded) {
+    addChip();
+    apply(L.getItem("yrs-robot") || "sim");
+    // first visit: offer the picker once
+    if (!L.getItem("yrs-robot-asked")) { L.setItem("yrs-robot-asked", "1"); setTimeout(() => { if (!document.querySelector("dialog[open]")) picker() }, 900) }
+  }
 })();

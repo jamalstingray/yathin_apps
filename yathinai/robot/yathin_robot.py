@@ -555,7 +555,7 @@ def run_command(line):
         return "ERR " + str(e)[:80]
 
 
-STUDIO_FILES = ["index.html", "studio.js", "manifest.webmanifest", "sw.js", "icon-192.png", "icon-512.png", "blockly/blockly_compressed.js", "blockly/blocks_compressed.js", "blockly/javascript_compressed.js", "blockly/python_compressed.js", "blockly/en.js",
+STUDIO_FILES = ["index.html", "parts.js", "store.js", "blocks.js", "stage-blocks.js", "robot-link.js", "studio.js", "robots.js", "firmware.js", "codegen.js", "stage-art.js", "stage-sounds.js", "stage-paint.js", "stage.js", "stage.css", "ai-helper.js", "ai-helper.css", "manifest.webmanifest", "sw.js", "icon-192.png", "icon-512.png", "blockly/blockly_compressed.js", "blockly/blocks_compressed.js", "blockly/javascript_compressed.js", "blockly/python_compressed.js", "blockly/en.js",
                 "blockly/media/sprites.png", "blockly/media/sprites.svg", "blockly/media/click.mp3", "blockly/media/delete.mp3", "blockly/media/disconnect.mp3",
                 "blockly/media/1x1.gif", "blockly/media/dropdown-arrow.svg", "blockly/media/delete-icon.svg", "blockly/media/foldout-icon.svg", "blockly/media/resize-handle.svg",
                 "blockly/media/handopen.cur", "blockly/media/handclosed.cur", "blockly/media/handdelete.cur"]

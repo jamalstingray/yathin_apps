@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Site from Scratch – Free code editor for websites and 29 languages</title>
+<title>Site from Scratch – Free code editor for websites, programs, robots and games</title>
 <link rel="canonical" href="https://yathinlooops.pages.dev/sitefromscratch/">
 <meta name="description" content="Site from Scratch is a free code editor in your browser. Write websites with HTML, CSS and JavaScript (plus React, Vue, Svelte, TypeScript, Sass) and programs in Python, C, C++, Java, Go, Ruby, PHP, Lua, R, SQL and more. You write the code; Yathin AI or Gemini can help.">
 <meta property="og:title" content="Site from Scratch – Free code editor in your browser">
@@ -14,7 +14,8 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-192.png" sizes="192x192"><link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="app.css?v=3">
+<link rel="stylesheet" href="app.css?v=4">
+<link rel="stylesheet" href="modes.css?v=1">
 <link rel="stylesheet" href="ai-helper.css?v=2">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Site from Scratch","description":"Free in-browser code editor for websites and programs in many languages, with live preview, console, versions and publishing.","url":"https://yathinlooops.pages.dev/sitefromscratch/","applicationCategory":"DeveloperApplication","operatingSystem":"Web browser","image":"https://yathinlooops.pages.dev/sitefromscratch/icon-512.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"Yathin Pedamallu"},"publisher":{"@type":"Organization","name":"Yathin Looops","url":"https://yathinlooops.pages.dev/"}}</script>
 <script>try{var t=localStorage.getItem("sfs-theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.dataset.theme="dark"}catch(e){}</script>
@@ -51,6 +52,7 @@
   <button class="b icon rp hide-s hide-rail" id="themeBtn" type="button" title="Dark / light" aria-label="Switch dark or light theme">🌗</button>
   <span class="fbslot" data-looops-fb-slot></span>
 </header>
+<nav id="modebar" role="tablist" aria-label="Mode: what you are making"></nav>
 
 <div id="body">
 <nav id="rail" aria-label="Navigation">
@@ -80,6 +82,7 @@
   </section>
   <div class="split" id="split" title="Drag to resize" aria-hidden="true"></div>
   <section id="side">
+    <div id="robotPane" aria-label="Robot"></div>
     <div id="previewPane" aria-label="Preview">
       <div class="ph">
         <b>Preview</b>
@@ -119,7 +122,12 @@
 
 <script src="/ya-key.js"></script>
 <script src="/yathinai/yai-signin.js?v=1"></script>
-<script src="ai-helper.js?v=2"></script>
-<script type="module" src="app.js?v=3"></script>
+<script src="ai-helper.js?v=3"></script>
+<!-- Robot Studio's robot list, links (USB / Bluetooth / Wi-Fi / Quarky) and firmware makers, shared with Robot mode -->
+<script>window.robotStudio = { embedded: true }</script>
+<script src="/yathinai/robot/studio/robot-link.js?v=1"></script>
+<script src="/yathinai/robot/studio/robots.js?v=3"></script>
+<script src="/yathinai/robot/studio/firmware.js?v=3"></script>
+<script type="module" src="app.js?v=4"></script>
 </body>
 </html>
