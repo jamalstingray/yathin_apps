@@ -10,6 +10,7 @@ import { MODES, MODE, modeOf, isRobotMode, modeStarter, modeMain, GAME_TEMPLATES
 import { createRobotMode } from "./robot-mode.js";
 import { createBoardMode } from "./board-mode.js";
 import { createBotMode } from "./bot-mode.js";
+import { createDataMode } from "./data-mode.js";
 
 const { EditorState, Compartment } = CM.state, { EditorView, keymap } = CM.view;
 const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
@@ -36,7 +37,7 @@ const isDark = () => document.documentElement.dataset.theme === "dark";
 const isWeb = () => BY_ID[P.lang] && BY_ID[P.lang].kind === "web";
 const curMode = () => P ? modeOf(P) : "web", isRobo = () => P && isRobotMode(curMode());
 // the modes you can pick now (more come as they are finished)
-const READY = new Set(["web", "program", "robot", "bot", "game", "firmware"]);
+const READY = new Set(["web", "program", "robot", "bot", "game", "firmware", "data"]);
 
 /* ================= editor ================= */
 function cmLang(path) {
@@ -118,6 +119,7 @@ function runLabel() {
   if (!P) return "Run"; const L = BY_ID[P.lang] || BY_ID.web;
   if (isRobo()) return robo && robo.connection() ? "Run on the robot" : "Run in the simulator";
   if (curMode() === "game") return "Play the game (update the preview)";
+  if (curMode() === "data") return "Run every cell";
   if (curMode() === "firmware") return P.lang === "arduino" ? "Check + pretend-run the sketch" : board && board.board() && board.board().open ? "Run on the board" : "Check the code";
   if (L.kind === "web") { const e = curPath && EXT[extOf(curPath)]; if (e && e.run && !["javascript", "typescript"].includes(e.run) && BY_ID[e.run]) return "Run " + BY_ID[e.run].name; return (L.id === "web" ? "Run website" : "Run " + L.name) + " (update the preview)" }
   return "Run " + L.name;
@@ -228,7 +230,7 @@ function newProject(lang, template, name, mode, extra) {
   const files = {}, ms = mode ? modeStarter(mode, lang, { template }) : null, st = ms || starterFiles(lang, template);
   for (const k in st) files[k] = { text: st[k] };
   const L = BY_ID[lang], main = (ms && modeMain(mode, lang)) || L.main;
-  const dflt = { firmware: lang === "micropython" ? "My MicroPython board" : "My Arduino sketch", robot: "My robot code", bot: "My homemade bot", game: GAME_TEMPLATES[template] ? GAME_TEMPLATES[template].name : "My game" }[mode];
+  const dflt = { data: "My data notebook", firmware: lang === "micropython" ? "My MicroPython board" : "My Arduino sketch", robot: "My robot code", bot: "My homemade bot", game: GAME_TEMPLATES[template] ? GAME_TEMPLATES[template].name : "My game" }[mode];
   return Object.assign({ id: uid(), name: name || dflt || (L.kind === "web" ? (TEMPLATES[template] ? TEMPLATES[template].name : L.name) : L.name + " program"), lang, template, mode: mode || modeOf({ lang }), files, folders: [], open: [main in files ? main : Object.keys(files)[0]].concat(Object.keys(files).filter(f => f !== main).slice(0, 2)), active: main in files ? main : Object.keys(files)[0], main: main in files ? main : Object.keys(files)[0], created: Date.now(), updated: Date.now() },
     isRobotMode(mode) ? { robot: "sim", conn: "sim" } : {}, extra || {});
 }
@@ -237,23 +239,24 @@ async function openProject(p) {
   P = p; states.clear(); curPath = null; lastError = "";
   P.open = (P.open || []).filter(x => P.files[x]); if (!P.open.length && Object.keys(P.files)[0]) P.open = [Object.keys(P.files)[0]];
   $("#projName").value = P.name; $("#projLogo").src = logo(BY_ID[P.lang]?.logo); drawLangPill();
-  const web = isWeb(), rb = isRobo(); $("#ws").classList.toggle("prog", !web && !rb); $("#ws").classList.toggle("robo", rb); $("#ws").dataset.mode = curMode();
-  $("#bnav [data-v=preview]").hidden = !web && !rb;
-  $("#bnav [data-v=preview]").innerHTML = rb ? '<span class="i">🤖</span>Robot' : curMode() === "game" ? '<span class="i">🎮</span>Game' : '<span class="i">👀</span>Preview';
-  if (!web && !rb && $("#ws").dataset.view === "preview") setView("console");
+  const web = isWeb(), rb = isRobo(), dm = curMode() === "data"; $("#ws").classList.toggle("prog", !web && !rb && !dm); data.mount(); $("#ws").classList.toggle("robo", rb); $("#ws").dataset.mode = curMode();
+  $("#bnav [data-v=preview]").hidden = !web && !rb && !dm;
+  $("#bnav [data-v=preview]").innerHTML = dm ? '<span class="i">📊</span>Results' : rb ? '<span class="i">🤖</span>Robot' : curMode() === "game" ? '<span class="i">🎮</span>Game' : '<span class="i">👀</span>Preview';
+  if (!web && !rb && !dm && $("#ws").dataset.view === "preview") setView("console");
   drawModebar(); robo.onProject(); board.onProject();
   $("#stdinBox").hidden = web || !$("#inBtn").classList.contains("on"); $("#inBtn").hidden = web;
   clearConsole(); hideSites();
   openFile(P.files[P.active] ? P.active : P.open[0]);
   localStorage.setItem("sfs-last", P.id); await saveNow();
   if (web) refreshPreview(); else if (rb) info("🤖 Pick your robot and how it connects, press Connect, then ▶ Run " + mainFile() + ". No robot? It runs in the simulator.");
+  else if (dm) info("📊 Press ▶ Run to run every cell of " + mainFile() + ". Each answer shows as a table on the right.");
   else if (curMode() === "firmware") { info(P.lang === "arduino" ? "🔌 Press ▶ Run to check " + mainFile() + " with a real C++ compiler and see it run on a pretend board." : "🔌 Press ▶ Run to check " + mainFile() + ". Connect a Pico or ESP32 with MicroPython to run it for real."); runner.preload(BY_ID[P.lang === "arduino" ? "cpp" : "python"]) }
   else { info("Press ▶ Run (or Ctrl+Enter) to run " + mainFile() + ". Output shows up here."); runner.preload(BY_ID[P.lang]) }
   document.title = P.name + " · Site from Scratch";
 }
 function mainFile() {
   const L = BY_ID[P.lang];
-  if (isRobo() && P.files[P.main]) return P.main;   // robot code, never the firmware in firmware/
+  if ((isRobo() || curMode() === "data") && P.files[P.main]) return P.main;   // robot code, never the firmware in firmware/
   if (L.kind === "fw") return P.files[P.main] ? P.main : Object.keys(P.files).find(p => extOf(p) === extOf(L.main)) || Object.keys(P.files)[0];
   if (L.kind === "run") {
     const e = curPath && EXT[extOf(curPath)];
@@ -316,6 +319,7 @@ async function run() {
   await saveNow();
   const L = BY_ID[P.lang];
   if (isRobo()) return runRobot();
+  if (curMode() === "data") { await saveNow(); if (window.innerWidth <= 760) setView("preview"); clearConsole(); running = true; $("#stopBtn").hidden = false; try { await data.run(P.files[mainFile()].text || "") } finally { running = false; $("#stopBtn").hidden = true } return }
   if (curMode() === "firmware") { await saveNow(); if (window.innerWidth <= 760) setView("console"); clearConsole(); return board.run() }
   if (L.kind === "web") {
     const e = curPath && EXT[extOf(curPath)];
@@ -350,7 +354,7 @@ async function runRobot() {
   try { await robo.run(P.files[main].text || "", P.lang === "javascript" ? "javascript" : "python") }
   finally { running = false; $("#runBtn").disabled = false; $("#stopBtn").hidden = true; drawRunLabels() }
 }
-function stopRun() { if (isRobo()) { robo.stop(); return } if (curMode() === "firmware") { board.stop(); return } stopReq = true; const L = BY_ID[P.lang].kind === "run" ? BY_ID[P.lang] : BY_ID[EXT[extOf(curPath)]?.run]; if (L) runner.stop(L) }
+function stopRun() { if (isRobo()) { robo.stop(); return } if (curMode() === "firmware") { board.stop(); return } if (curMode() === "data") { data.stop(); return } stopReq = true; const L = BY_ID[P.lang].kind === "run" ? BY_ID[P.lang] : BY_ID[EXT[extOf(curPath)]?.run]; if (L) runner.stop(L) }
 
 /* ================= dialogs ================= */
 function dialog(html, opts = {}) {
@@ -732,6 +736,7 @@ const board = createBoardMode({ $, el, esc, toast, line, status: t => { $("#cSta
   setRunning: on => { running = on; $("#runBtn").disabled = on && P.lang === "arduino"; $("#stopBtn").hidden = !on; drawRunLabels() }, stopRunner: () => runner.stop(BY_ID.cpp) });
 const robo = createRobotMode({ botProfile: () => bot.profile(), drawBuilder: () => bot.draw(), $, el, esc, toast, line, status: t => { $("#cStatus").textContent = t }, askAI: addAskAI, project: () => P, save: () => scheduleSave(), dialog, download, switchMode: m => switchMode(m) });
 
+const data = createDataMode({ $, esc, line, askAI: addAskAI });
 const bot = createBotMode({ $, esc, toast, project: () => P, save: () => scheduleSave(), download, robo, board, redrawRobot: () => robo.draw(), forgetState: p => states.delete(p), openFile: p => openFile(p) });
 
 /* ================= AI hooks (ai-helper.js reads these) ================= */
@@ -746,7 +751,7 @@ window.sfsApp = {
     const modeInfo = "Mode: " + MODE[md].name + "." + (rp ? " Robot: " + rp.name + " with parts: " + (rp.parts || []).join(", ") + ". Connected: " + (cn ? cn.label : robo.conn() === "sim" ? "simulator" : "not yet (runs in the simulator)") + "." : "");
     const fwRules = md === "firmware" ? (P.lang === "arduino" ? "This is ARDUINO mode: the kid writes an Arduino C++ sketch (.ino) with setup() and loop() for an " + (P.board === "esp32" ? "ESP32" : "Arduino Uno/Nano") + ". Use only the Arduino API (pinMode, digitalWrite, delay, Serial…) and common libraries (Servo, Adafruit_NeoPixel, Wire)." : "This is MICROPYTHON mode: the code runs on a Raspberry Pi Pico or ESP32 with MicroPython. Use machine (Pin, PWM, ADC), time, and MicroPython-only modules; no desktop Python libraries.") : "";
     const modeRules = fwRules || (isRobo() ? "This is ROBOT mode: the kid's " + L.name + " code drives a real robot (or the simulator) through a ready-made `robot` object. Only use this API: " + ROBOT_API + " Only use parts the robot has (" + ((rp && rp.parts) || []).join(", ") + "). Keep it safe: short moves, and stop near obstacles."
-      : md === "game" ? "This is GAME mode: a canvas game in index.html + game.js, played in the preview with the keyboard and on-screen touch buttons (the keys object holds which keys are down). Keep the game loop with requestAnimationFrame." : "");
+      : md === "data" ? "This is the DATA NOTEBOOK mode: SQLite SQL in notebook.sql, split into cells by lines like  -- %% Cell name . Cells run top to bottom in one database; each SELECT shows as a table. Write SQLite SQL only." : md === "game" ? "This is GAME mode: a canvas game in index.html + game.js, played in the preview with the keyboard and on-screen touch buttons (the keys object holds which keys are down). Keep the game loop with requestAnimationFrame." : "");
     return { mode: md, modeName: MODE[md].name, modeInfo, modeRules, lang: P.lang, projectLang: L.name, projectKind: isRobo() ? "robot" : L.kind, langName: langName + (L.kind === "web" ? " (part of a " + L.name + " website project)" : ""), plainLang: langName, file: curPath, cm: ext.cm || "", code: curPath && P.files[curPath] && P.files[curPath].text || "", files: Object.keys(P.files), others, error: lastError.trim(), output: outText };
   },
   applyCode(path, code) {

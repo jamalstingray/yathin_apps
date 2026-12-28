@@ -87,3 +87,19 @@
 .btable{border-collapse:collapse;font-size:13px;width:100%;max-width:520px}
 .btable th,.btable td{border-bottom:1px solid var(--md-outline-variant);padding:4px 8px;text-align:left}
 .btable th{color:var(--md-on-surface-variant);font-weight:500}
+/* Data notebook results */
+#dataPane{display:none;flex-direction:column;flex:var(--pvflex,1.6) 1 0;min-height:120px;min-width:0;background:var(--md-surface)}
+#ws[data-mode=data] #previewPane{display:none}
+#ws[data-mode=data] #dataPane{display:flex}
+#dataOut{flex:1;overflow:auto;padding:8px 12px 16px}
+.dcell{margin:0 0 14px}.dcell h4{display:flex;align-items:center;gap:8px;margin:6px 0;font:500 14px var(--font)}
+.dcell .dn{color:var(--md-primary);font-family:var(--mono)}.dst{margin-left:auto;font-size:12px;color:var(--md-on-surface-variant);font-weight:400}.dst.bad{color:var(--md-error)}
+.dtab{overflow:auto;border:1px solid var(--md-outline-variant);border-radius:12px;margin-bottom:6px}
+.dtab table{border-collapse:collapse;font-size:13px;width:100%}.dtab th{position:sticky;top:0;background:var(--md-sch);text-align:left;font-weight:500}
+.dtab th,.dtab td{padding:5px 10px;border-bottom:1px solid var(--md-outline-variant);white-space:nowrap}.dtab td.n{text-align:right;font-family:var(--mono)}.dtab td i{opacity:.5}
+.dmeta{display:flex;align-items:center;gap:8px;padding:6px 10px;font-size:12px;color:var(--md-on-surface-variant)}
+.dbars{padding:6px 10px 10px;display:flex;flex-direction:column;gap:4px}.dbar{display:grid;grid-template-columns:minmax(60px,30%) 1fr auto;gap:8px;align-items:center;font-size:12.5px}
+.dbar .dl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dbar .db{height:14px;border-radius:7px;background:var(--md-primary)}.dbar .dv{font-family:var(--mono)}
+.derr{color:var(--md-error);background:var(--md-error-container);border-radius:10px;padding:8px 10px;white-space:pre-wrap;font:13px var(--mono);margin:0}
+.dok,.dempty{color:var(--md-on-surface-variant);font-size:13px;margin:4px 0}
+@media (max-width:760px){#ws[data-mode=data][data-view=preview] #dataPane{display:flex;flex:1}#ws[data-mode=data][data-view=console] #dataPane,#ws[data-mode=data][data-view=preview] #consolePane{display:none}}

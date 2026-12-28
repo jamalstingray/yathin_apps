@@ -2,9 +2,9 @@
    Network first (skipping the browser's HTTP cache), so a new version shows up on the next load; the cache is only used offline.
    Published sites (/sitefromscratch/s/<id>) load the site page (site/) and fetch the site itself from the network.
    Language runtimes come from free CDNs and are cached by the browser itself; Yathin AI and Google are never cached here. */
-const VERSION = "sfs-2026-12-28-6";
+const VERSION = "sfs-2026-12-28-7";
 const CACHE = "site-from-scratch-" + VERSION;
-const SHELL = ["./", "index.html", "site/", "app.css", "app.js", "langs.js", "preview.js", "runner.js", "store.js", "modes.js", "robot-mode.js", "board-mode.js", "bot-mode.js", "arduino-stub.js", "modes.css", "xrun-worker.js", "ai-helper.js", "ai-helper.css",
+const SHELL = ["./", "index.html", "site/", "app.css", "app.js", "langs.js", "preview.js", "runner.js", "store.js", "modes.js", "robot-mode.js", "board-mode.js", "bot-mode.js", "data-mode.js", "arduino-stub.js", "modes.css", "xrun-worker.js", "ai-helper.js", "ai-helper.css",
   "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "gemini-logo.png", "vendor/cm6.js",
   "vendor/sandrun/index.js", "vendor/sandrun/runner.js", "vendor/sandrun/frame.js", "vendor/sandrun/worker.js", "vendor/sandrun/languages.js", "vendor/sandrun/snapshot.js", "vendor/sandrun/version.js", "vendor/sandrun/runtimes/sucrase.js"];
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => fetch(u, { cache: "no-store" }).then(r => r.ok && c.put(u, r)).catch(() => { }))))) });
