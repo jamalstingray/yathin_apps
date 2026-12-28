@@ -515,6 +515,9 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
       if (got) return asQuarky(q);
       rawTap = null;
     }
+    const RS = window.robotStudio || {};
+    if (hello) { let caps = ""; try { caps = await link.send("CAPS?", 1500) } catch (e) { } if (caps && /^CAPS/.test(caps) && RS.capsProfile) RS.capsProfile(caps) }
+    if (RS.detectProfile) { const pid = RS.detectProfile({ usbVendorId: info.v }); if (pid && RS.profile && RS.profile.id !== pid && RS.profile.id !== "custom" && window.yrsSetProfile) window.yrsSetProfile(pid) }
     return { kind: "serial", port, link, label: hello ? board + " connected" : board + " (no reply yet)", send: (l, t) => link.send(l, t), close };
   }
   if ("serial" in navigator) {
@@ -564,6 +567,9 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
     const onGone = () => { if (hw && hw.dev === dev) lost("Bluetooth robot disconnected (turned off or too far away)") };
     dev.addEventListener("gattserverdisconnected", onGone);
     let hello = ""; try { hello = await link.send("PING", 2500) } catch (e) { }
+    const RS = window.robotStudio || {};
+    if (hello) { let caps = ""; try { caps = await link.send("CAPS?", 1500) } catch (e) { } if (caps && /^CAPS/.test(caps) && RS.capsProfile) RS.capsProfile(caps) }
+    if (RS.detectProfile) { const pid = RS.detectProfile({ name: dev.name || "" }); if (pid && pid !== "quarky" && RS.profile && RS.profile.id !== pid && RS.profile.id !== "custom" && window.yrsSetProfile) window.yrsSetProfile(pid) }
     return { kind: "ble", dev, link, label: (dev.name || kindName) + (hello ? " connected" : " (Bluetooth, no reply yet)"), send: (l, t) => link.send(l, t), close: async () => { dev.removeEventListener("gattserverdisconnected", onGone); link.kill(); try { dev.gatt.disconnect() } catch (e) { } } };
   }
   /* ---- Wi-Fi ---- */
@@ -877,7 +883,7 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
   let deferred = null; addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; $("#installBtn").style.display = "" });
   $("#installBtn").onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $("#installBtn").style.display = "none" };
   /* updates: the service worker always checks the network; when a newer version takes over, offer a Reload */
-  const BUILD = "rs-2026-12-28-9"; window.yrsBuild = BUILD;
+  const BUILD = "rs-2026-12-28-10"; window.yrsBuild = BUILD;
   function newVersionBar() {
     if ($("#yrsUpd")) return;
     const d = document.createElement("div"); d.id = "yrsUpd"; d.setAttribute("role", "status");
