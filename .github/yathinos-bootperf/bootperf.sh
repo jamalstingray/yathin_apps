@@ -74,6 +74,16 @@ anim() {
 if [ -n "$D" ]; then
   sleep 25
   anim ""
+  # record mode (bootperf.sh record): close the Welcome window so the wallpaper is uncovered, 1280x720 screen
+  if [ -f /etc/yb-record ]; then
+    sp=$(pgrep -u "$u" -x gnome-shell | head -1)
+    XD=$(tr '\0' '\n' < /proc/$sp/environ | sed -n 's/^DISPLAY=//p'); XA=$(tr '\0' '\n' < /proc/$sp/environ | sed -n 's/^XAUTHORITY=//p')
+    pkill -u "$u" -f 'yathin.welcome' 2>/dev/null; sleep 2
+    xr() { timeout 15 runuser -u "$u" -- env DISPLAY=$XD XAUTHORITY=$XA DBUS_SESSION_BUS_ADDRESS=$B "$@" 2>&1 | tr '\n' ' ' | cut -c1-200; }
+    o rec-prep display=$XD welcome-left=$(pgrep -u "$u" -fc 'yathin.welcome') \
+      xrandr=[$(xr sh -c 'xrandr -s 1280x720 || xrandr -s 1280x800 || xrandr -s 1024x768')] now=[$(xr sh -c "xrandr | grep '[*]' | head -1")]
+    sleep 12
+  fi
   o burst $(up)
   sleep 12
   o super $(up)
@@ -233,6 +243,7 @@ mkprobe_iso() {   # ISO -> $1 (the ISO + /live/zz-yb.squashfs with the probe)
   R=$W/yqa-root; mkdir -p $R/usr/local/sbin $R/etc/systemd/system/multi-user.target.wants
   cp "$W/yb-probe" $R/usr/local/sbin/; cp "$W/yb-probe.service" $R/etc/systemd/system/
   ln -s ../yb-probe.service $R/etc/systemd/system/multi-user.target.wants/yb-probe.service
+  [ "$MODE" = record ] && touch $R/etc/yb-record
   case "${BOOTPERF_FIX:-}" in   # try a fix on an older ISO (live: dri2 / sw only)
     1|dri2) mkdir -p $R/etc/X11/xorg.conf.d
             printf 'Section "Extensions"\n    Option "DRI2" "Disable"\nEndSection\n' > $R/etc/X11/xorg.conf.d/10-yathin-vm-graphics.conf ;;
@@ -271,6 +282,7 @@ if [ "$MODE" = record ]; then
     sleep 3
   done
   say "rec: desktop settled after $(( $(date +%s) - t0 ))s: $(tr -d '\r' < "$OUT/rec-serial.log" | grep -ao 'YB desktop.*' | head -1)"
+  mon "mouse_move 3000 -250"; mon "mouse_move -60 0"; sleep 2; shot rec-start
   mkdir -p /dev/shm/rec
   python3 - "$W/mon" /dev/shm/rec "$SECS" <<'PY' | tee -a "$SUM"
 import socket, sys, time
@@ -284,12 +296,33 @@ def until_prompt():
         b += c
     return b
 until_prompt()
-t0 = time.time(); ts = []; i = 0
+import os
+FPS = 20.0; full = None
+def wait_file(p):              # HMP screendump can answer before the file is written: wait for the whole PPM
+    global full
+    end = time.time() + 2
+    while time.time() < end:
+        try:
+            n = os.path.getsize(p)
+            if full is None and n > 20:
+                h = open(p, "rb").read(20).split()
+                w_, h_ = int(h[1]), int(h[2]); full = len(b"P6\n%d %d\n255\n" % (w_, h_)) + w_ * h_ * 3
+            if full is not None and n >= full: return True
+        except Exception: pass
+        time.sleep(0.003)
+    return False
+t0 = time.time(); ts = []; i = 0; bad = 0
 while time.time() - t0 < secs:
+    slot = t0 + i / FPS
+    if time.time() < slot: time.sleep(slot - time.time())
     t = time.time() - t0
-    s.sendall(("screendump %s/f%05d.ppm\n" % (d, i)).encode()); until_prompt()
-    ts.append(t); i += 1
+    p = "%s/f%05d.ppm" % (d, len(ts))
+    s.sendall(("screendump %s\n" % p).encode()); until_prompt()
+    if wait_file(p): ts.append(t)
+    else: bad += 1
+    i += 1
 s.close()
+print("rec: %d incomplete screendumps skipped" % bad)
 open(d + "/times.txt", "w").write("\n".join("%.4f" % t for t in ts))
 lst = open(d + "/list.txt", "w")
 for k, t in enumerate(ts):
@@ -304,7 +337,7 @@ PY
   ffprobe -v error -show_entries stream=width,height,nb_frames -show_entries format=duration -of compact "$OUT/record.mp4" | tee -a "$SUM"
   shot rec-end; qstop
   tr -d '\r' < "$OUT/rec-serial.log" | grep -ao 'YB .*' > "$OUT/rec-yb.txt"
-  grep -E '^YB (anim|wallpaper|cpu10s)' "$OUT/rec-yb.txt" | cut -c1-300 | tee -a "$SUM"
+  grep -E '^YB (anim|wallpaper|cpu10s|rec-prep)' "$OUT/rec-yb.txt" | cut -c1-300 | tee -a "$SUM"
   rm -rf "$W" /dev/shm/rec; exit 0
 fi
 if [ "$MODE" = live ]; then
