@@ -1,0 +1,59 @@
+name: Yathin OS wallpaper clip
+
+# Boots the released Yathin OS ISO once in QEMU/KVM (VirtualBox-like machine, VMSVGA graphics), waits until the
+# desktop has settled, then records the screen for a few seconds (back-to-back QEMU screendumps, real time,
+# 25 fps MP4) so the animated wallpaper can be shown moving. Manual only; nothing here ships in the image.
+on:
+  workflow_dispatch:
+    inputs:
+      iso:
+        description: "ISO asset on the release (empty = newest yathinos-*-amd64.iso)"
+        default: ""
+      tag:
+        description: "Release"
+        default: yathinos-v0.1
+      seconds:
+        description: "Seconds to record"
+        default: "10"
+      vga:
+        description: "QEMU graphics: vmware (VMSVGA, like VirtualBox) or std"
+        default: vmware
+
+permissions:
+  contents: read
+
+env:
+  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  TAG: ${{ github.event.inputs.tag || 'yathinos-v0.1' }}
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .github
+      - name: Tools + ISO
+        id: dl
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q qemu-system-x86 qemu-utils python3-pil xorriso squashfs-tools ffmpeg >/dev/null
+          sudo mkdir -p /mnt/bp && sudo chown $(id -u) /mnt/bp
+          ISO="${{ github.event.inputs.iso }}"
+          if [ -z "$ISO" ]; then
+            ISO=$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' | grep -oE '^yathinos-[0-9][0-9A-Za-z.+~-]*-amd64\.iso$' | sort -uV | tail -1)
+          fi
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "$ISO" -D /mnt/bp
+          echo "iso=$ISO" >> $GITHUB_OUTPUT
+      - name: Boot and record
+        run: |
+          sudo bash .github/yathinos-bootperf/bootperf.sh record /mnt/bp/${{ steps.dl.outputs.iso }} out-rec ${{ github.event.inputs.seconds || '10' }} ${{ github.event.inputs.vga || 'vmware' }}
+          sudo chown -R $(id -u) out-rec
+          cat out-rec/summary.txt >> $GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wallpaper-clip
+          path: out-rec/

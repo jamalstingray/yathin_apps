@@ -4,6 +4,7 @@
 #   bootperf.sh live      ISO OUT BOOTS [vga]   boot the ISO through its own boot menu (BIOS, like the VirtualBox
 #                                               machine) BOOTS times; each boot is fresh (live system)
 #   bootperf.sh probeiso  ISO OUT               only write OUT/probe.iso (for the VirtualBox runs)
+#   bootperf.sh record    ISO OUT SECONDS [vga] boot once, record the settled desktop for SECONDS (OUT/record.mp4)
 #   bootperf.sh installed ISO OUT BOOTS [vga]   unpack the ISO onto a disk the way the installer does, then boot
 #                                               that same disk BOOTS times in a row (state carries over)
 #
@@ -251,6 +252,61 @@ mkprobe_iso() {   # ISO -> $1 (the ISO + /live/zz-yb.squashfs with the probe)
     -boot_image any replay >/dev/null 2>&1 || { say "FAIL could not add the probe to the ISO"; exit 1; }
 }
 if [ "$MODE" = probeiso ]; then mkprobe_iso "$OUT/probe.iso"; ls -la "$OUT"; rm -rf "$W"; exit 0; fi
+# ------------------------------------------------------------------------------------------------ record
+# bootperf.sh record ISO OUT SECONDS [vga]: boot the live ISO once, wait until the desktop has settled
+# ("YB burst"), then capture the screen continuously (QEMU screendumps back to back, each with its timestamp) for
+# SECONDS and turn them into OUT/record.mp4 at 25 fps in real time (the animated wallpaper, for promo clips).
+if [ "$MODE" = record ]; then
+  SECS=$BOOTS
+  mkprobe_iso "$W/probe.iso"
+  t0=$(date +%s)
+  qstart rec -drive id=cd,file="$W/probe.iso",if=none,media=cdrom,readonly=on -device ide-cd,bus=sata.1,drive=cd -boot d
+  next=10
+  while :; do
+    el=$(( $(date +%s) - t0 ))
+    kill -0 $QPID 2>/dev/null || { say "rec: qemu exited after ${el}s"; break; }
+    [ $el -ge $next ] && { shot "rec-$(printf %04d $el)s"; next=$((next + 30)); }
+    grep -aq 'YB burst' "$OUT/rec-serial.log" && break
+    [ $el -ge 1500 ] && { say "rec: no desktop after 1500s"; break; }
+    sleep 3
+  done
+  say "rec: desktop settled after $(( $(date +%s) - t0 ))s: $(tr -d '\r' < "$OUT/rec-serial.log" | grep -ao 'YB desktop.*' | head -1)"
+  mkdir -p /dev/shm/rec
+  python3 - "$W/mon" /dev/shm/rec "$SECS" <<'PY' | tee -a "$SUM"
+import socket, sys, time
+mon, d, secs = sys.argv[1], sys.argv[2], float(sys.argv[3])
+s = socket.socket(socket.AF_UNIX); s.connect(mon); s.settimeout(5)
+def until_prompt():
+    b = b""
+    while not b.rstrip().endswith(b"(qemu)"):
+        c = s.recv(65536)
+        if not c: break
+        b += c
+    return b
+until_prompt()
+t0 = time.time(); ts = []; i = 0
+while time.time() - t0 < secs:
+    t = time.time() - t0
+    s.sendall(("screendump %s/f%05d.ppm\n" % (d, i)).encode()); until_prompt()
+    ts.append(t); i += 1
+s.close()
+open(d + "/times.txt", "w").write("\n".join("%.4f" % t for t in ts))
+lst = open(d + "/list.txt", "w")
+for k, t in enumerate(ts):
+    dur = (ts[k + 1] - t) if k + 1 < len(ts) else (secs - t)
+    lst.write("file 'f%05d.ppm'\nduration %.4f\n" % (k, max(dur, 0.001)))
+lst.write("file 'f%05d.ppm'\n" % (len(ts) - 1)); lst.close()
+print("rec: %d screendumps in %.1fs = %.1f fps captured" % (len(ts), secs, len(ts) / secs))
+PY
+  ffmpeg -hide_banner -v error -y -f concat -safe 0 -i /dev/shm/rec/list.txt -vf "fps=25,format=yuv420p" \
+    -c:v libx264 -preset veryfast -crf 16 -movflags +faststart "$OUT/record.mp4" 2> "$OUT/ffmpeg.log"
+  cp /dev/shm/rec/times.txt "$OUT/record-times.txt"
+  ffprobe -v error -show_entries stream=width,height,nb_frames -show_entries format=duration -of compact "$OUT/record.mp4" | tee -a "$SUM"
+  shot rec-end; qstop
+  tr -d '\r' < "$OUT/rec-serial.log" | grep -ao 'YB .*' > "$OUT/rec-yb.txt"
+  grep -E '^YB (anim|wallpaper|cpu10s)' "$OUT/rec-yb.txt" | cut -c1-300 | tee -a "$SUM"
+  rm -rf "$W" /dev/shm/rec; exit 0
+fi
 if [ "$MODE" = live ]; then
   mkprobe_iso "$W/probe.iso"
   for b in $(seq 1 "$BOOTS"); do
