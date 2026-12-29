@@ -4,7 +4,9 @@
 GNOME 43 has no video wallpapers, so this draws in a GTK3 desktop-type window per monitor
 (below every window, no input, not in the dock, Alt+Tab or the overview), like the DING
 desktop-icons extension. Frames are rendered at a small internal size with cairo (wallanim.py)
-and scaled up, at 20 fps (8 fps in a virtual machine). It pauses when a maximized or fullscreen window covers the desktop,
+and scaled up once per frame in this process (bilinear, edges padded) to a full-size buffer that is copied to the
+screen 1:1, at a steady 30 fps paced by the clock (0.2.11; before, Xorg did the scaling in software at ~97% CPU in a VM
+for 8-13 fps). It pauses when a maximized or fullscreen window covers the desktop,
 when the screen is locked or idle, in Power Saver mode, and on battery (setting). If anything fails it hides itself
 and GNOME's static PNG of the same wallpaper shows instead.
 
@@ -22,8 +24,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import yathinos_common as yc  # noqa: E402
 
 PIDFILE = os.path.join(yc.RUNTIME_DIR, "yathin-live-wallpaper.pid")
-FPS = 20
-VM_FPS = 8                # 0.2.7: in a virtual machine (software drawing, 2 CPUs) the full-screen redraw is costly
+FPS = 30
+VM_FPS = 30               # 0.2.11: the scaling moved out of Xorg, so a virtual machine (software drawing) keeps 30 too
 IDLE_PAUSE_MS = 3 * 60 * 1000
 LOW_BATTERY = 20          # percent: below this, on battery, the animation pauses (0.2.2 paused on any battery)
 
@@ -101,7 +103,9 @@ class Live:
         self.scene = None
         self.scene_key = None
         self.small = None
+        self.big = None           # full-size frame (small scaled up here), painted 1:1 so Xorg only copies it
         self.anim_t = 0.0
+        self.due = 0.0
         self.last = time.monotonic()
         self.fast = None
         self.frames = 0
@@ -148,6 +152,7 @@ class Live:
         disp = Gdk.Display.get_default()
         disp.connect("monitor-added", lambda *_: self.build_windows())
         disp.connect("monitor-removed", lambda *_: self.build_windows())
+        Gdk.Screen.get_default().connect("size-changed", lambda *_: self.build_windows())
 
     # ------------------------------------------------------------------ state
     def settings(self):
@@ -181,15 +186,16 @@ class Live:
         return st == "dark" or (st == "auto" and yc.night_now())
 
     def refresh_scene(self):
-        key = (self.design(), self.is_dark())
+        key = (self.design(), self.is_dark(), self.screen_size())
         if key == self.scene_key or key[0] not in self.wa.BY_ID:
             return
         self.scene_key = key
-        self.scene = self.wa.Scene(*key)
-        w, h = self.screen_size()
+        self.scene = self.wa.Scene(*key[:2])
+        w, h = key[2]
         iw = self.wa.internal_width(self.scene.style)
         ih = max(9, round(iw * h / max(1, w)))
         self.small = self.cairo.ImageSurface(self.cairo.FORMAT_RGB24, iw, ih)
+        self.big = self.cairo.ImageSurface(self.cairo.FORMAT_RGB24, w, h)
         self.render()
 
     def screen_size(self):
@@ -235,14 +241,28 @@ class Live:
         for w in self.windows:
             (w.show if on else w.hide)()
 
+    def scaled(self, cr, src, w, h):
+        """Paint src stretched to w x h: bilinear, edges padded (no dark or see-through fringe at the borders)."""
+        cr.save()
+        cr.set_operator(self.cairo.OPERATOR_SOURCE)
+        cr.scale(w / src.get_width(), h / src.get_height())
+        cr.set_source_surface(src, 0, 0)
+        pat = cr.get_source()
+        pat.set_filter(self.cairo.FILTER_BILINEAR)
+        pat.set_extend(self.cairo.EXTEND_PAD)
+        cr.paint()
+        cr.restore()
+
     def on_draw(self, w, cr):
-        if self.small is None:
+        if self.big is None:
             return False
         aw, ah = w.get_allocated_width(), w.get_allocated_height()
-        cr.scale(aw / self.small.get_width(), ah / self.small.get_height())
-        cr.set_source_surface(self.small, 0, 0)
-        cr.get_source().set_filter(self.cairo.FILTER_BILINEAR)
-        cr.paint()
+        if (aw, ah) == (self.big.get_width(), self.big.get_height()):
+            cr.set_operator(self.cairo.OPERATOR_SOURCE)
+            cr.set_source_surface(self.big, 0, 0)
+            cr.paint()                    # 1:1 copy: no scaling or blending in Xorg
+        else:                             # another monitor size: scale (rare)
+            self.scaled(cr, self.big, aw, ah)
         return True
 
     # ------------------------------------------------------------------ animation
@@ -252,10 +272,16 @@ class Live:
         cr = self.cairo.Context(self.small)
         self.scene.render(cr, self.small.get_width(), self.small.get_height(), self.anim_t)
         self.small.flush()
+        if self.big is not None:
+            self.scaled(self.cairo.Context(self.big), self.small, self.big.get_width(), self.big.get_height())
+            self.big.flush()
         for w in self.windows:
             w.queue_draw()
 
     def tick(self):
+        """One frame, then the next one is booked for its own slot (1/fps after this one's), so the rate stays
+        steady; the scene clock follows real elapsed time, so the speed never depends on the frame rate."""
+        self.fast = None
         now = time.monotonic()
         dt = min(0.25, now - self.last)
         self.last = now
@@ -267,12 +293,20 @@ class Live:
         except Exception as e:
             self.fail(e)
             return False
-        return True
+        self.schedule()
+        return False
+
+    def schedule(self):
+        now = time.monotonic()
+        self.due += 1.0 / self.fps
+        if self.due < now - 0.5 / self.fps:   # fell behind (busy CPU): restart the beat instead of bursting
+            self.due = now + 1.0 / self.fps
+        self.fast = self.GLib.timeout_add(max(1, int(round((self.due - now) * 1000))), self.tick)
 
     def start_fast(self):
         if self.fast is None:
-            self.last = time.monotonic()
-            self.fast = self.GLib.timeout_add(1000 // self.fps, self.tick)
+            self.last = self.due = time.monotonic()
+            self.schedule()
 
     def stop_fast(self):
         if self.fast is not None:
@@ -314,7 +348,7 @@ class Live:
         return False
 
     def check(self):
-        """Every 2 s: settings, pause reasons, start/stop the 20 fps timer."""
+        """Every 2 s: settings, pause reasons, start/stop the 30 fps frame timer."""
         self.settings()
         if not self.wanted():
             if not self.force and (not self.s.get("live_enabled", True) or self.design() not in self.wa.BY_ID):

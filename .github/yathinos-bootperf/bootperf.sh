@@ -298,7 +298,7 @@ def until_prompt():
     return b
 until_prompt()
 import os
-FPS = 20.0; full = None
+FPS = float(os.environ.get("REC_FPS", "40")); full = None   # 0.2.11: 40 so a 30 fps wallpaper can be measured
 def wait_file(p):              # HMP screendump can answer before the file is written: wait for the whole PPM
     global full
     end = time.time() + 2
@@ -331,8 +331,23 @@ for k, t in enumerate(ts):
     lst.write("file 'f%05d.ppm'\nduration %.4f\n" % (k, max(dur, 0.001)))
 lst.write("file 'f%05d.ppm'\n" % (len(ts) - 1)); lst.close()
 print("rec: %d screendumps in %.1fs = %.1f fps captured" % (len(ts), secs, len(ts) / secs))
+# wallpaper frame rate = frames that differ from the one before in the desktop area (no top bar, dock or icons),
+# motion = mean pixel change per second, left = mean/spread of the left-edge strip (a solid band shows as a dark mean)
+from PIL import Image, ImageChops, ImageStat
+box = (140, 40, 1270, 640); prev = None; uniq = 0; mot = 0.0
+for k in range(len(ts)):
+    im = Image.open("%s/f%05d.ppm" % (d, k)).convert("RGB")
+    cur = im.crop(box)
+    if prev is not None:
+        df = ImageChops.difference(cur, prev)
+        if df.getbbox(): uniq += 1
+        mot += sum(ImageStat.Stat(df).mean) / 3
+    prev = cur
+left = ImageStat.Stat(im.crop((0, 300, 40, 520)).convert("L"))
+print("rec: wallpaper %.1f unique fps (%d changed of %d), motion %.2f levels/s, left strip mean %.0f sd %.0f" %
+      (uniq / secs, uniq, len(ts) - 1, mot / secs, left.mean[0], left.stddev[0]))
 PY
-  ffmpeg -hide_banner -v error -y -f concat -safe 0 -i /dev/shm/rec/list.txt -vf "fps=25,format=yuv420p" \
+  ffmpeg -hide_banner -v error -y -f concat -safe 0 -i /dev/shm/rec/list.txt -vf "fps=30,format=yuv420p" \
     -c:v libx264 -preset veryfast -crf 16 -movflags +faststart "$OUT/record.mp4" 2> "$OUT/ffmpeg.log"
   cp /dev/shm/rec/times.txt "$OUT/record-times.txt"
   ffprobe -v error -show_entries stream=width,height,nb_frames -show_entries format=duration -of compact "$OUT/record.mp4" | tee -a "$SUM"

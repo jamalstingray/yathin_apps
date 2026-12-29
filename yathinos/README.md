@@ -1,4 +1,4 @@
-# Yathin OS 0.2.10
+# Yathin OS 0.2.11
 
 **Android-style Linux for laptops.** Created by **Yathin Pedamallu** · Part of **Yathin Looops** (<https://yathinlooops.pages.dev/>).
 
@@ -16,6 +16,13 @@ Yathin OS is a free Linux distribution built on **Debian 12 (bookworm)** for 64-
 | **Yathin Settings** | Pages for Magic Cursor, Face Cursor, and About (with the opt-in anonymous usage count switch). |
 | **Welcome app** | Opens at first login: Get Google Chrome, Yathin AI, Magic Cursor, Face Cursor, Game Center. |
 | **Apps** | Prism (the default browser), Chromium, Google Chrome (one click installs it), Edizor (video editor, app window), Files, Terminal (Command Prompt), Code (Geany), Text Editor, Calculator, Camera (Cheese), Drawing, Yathin Dev, Yathin Blocks and Wine for Windows apps. No LibreOffice, to keep the download small. |
+
+## New in 0.2.11
+- **Smoother, faster animated wallpaper.** A steady 30 fps paced by the clock (was 8-13 fps in VirtualBox) and
+  `wallanim.MOTION = 8` (about twice as fast). Each frame is still drawn small, but now scaled up inside the wallpaper
+  process (bilinear, padded edges) and copied to the screen 1:1, so Xorg no longer scales it in software (~97% CPU in
+  a VM before). The still background is drawn once and cached. The solid purple bar at the left edge of the default
+  Yathin design is gone: the ribbons fade in from the edge.
 
 ## New in 0.2.10
 - **The animated wallpaper visibly moves.** It was running (frames were drawn), but the scenes drifted under a pixel a

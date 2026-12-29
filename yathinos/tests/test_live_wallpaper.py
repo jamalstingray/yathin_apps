@@ -102,5 +102,41 @@ class Watchdog(unittest.TestCase):
         self.assertFalse(lw.battery_pause(True, 5, setting=False))
 
 
+class Frames(unittest.TestCase):
+    """0.2.11: steady 30 fps pacing by the clock; the default design has no band at the left edge."""
+
+    def test_pacing(self):
+        o = object.__new__(lw.Live)
+        waits = []
+        o.fps, o.due = 30, 100.0
+        o.GLib = type("G", (), {"timeout_add": staticmethod(lambda ms, f: waits.append(ms) or 1)})
+        lw.time.monotonic = lambda: 100.002              # 2 ms into the frame: wait the rest of the slot
+        try:
+            o.schedule()
+            self.assertEqual(waits[-1], 31)
+            o.due = 90.0                                  # far behind: restart the beat, no burst of frames
+            o.schedule()
+            self.assertEqual(waits[-1], 33)
+        finally:
+            lw.time.monotonic = REAL_MONO
+
+    def test_left_edge(self):
+        try:
+            import cairo
+        except ImportError:
+            self.skipTest("no pycairo")
+        import wallanim as wa
+        self.assertGreaterEqual(wa.MOTION, 8)
+        for dark in (False, True):
+            surf = cairo.ImageSurface(cairo.FORMAT_RGB24, 360, 203)
+            wa.Scene("yathin", dark).render(cairo.Context(surf), 360, 203, 3.0)
+            surf.flush()
+            data, stride = bytes(surf.get_data()), surf.get_stride()
+            for x in range(2, 18):            # left 5%: 0.2.10's solid bar was ~10 rows far from the background
+                g = [data[y * stride + 4 * x + 1] for y in range(203)]           # green channel
+                far = sum(abs(v - g[30]) > 60 for v in g[60:160])
+                self.assertLess(far, 6, "band at the left edge (dark=%s, x=%d)" % (dark, x))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

@@ -60,9 +60,9 @@ BY_ID = {d[0]: d for d in DESIGNS}
 SOFT = {"blobs", "mesh", "bokeh", "aurora"}     # soft gradients: fine at a smaller internal size
 
 
-# 0.2.10: scene seconds per real second. At 1.0 the designs drifted under ~1 px per second at the
-# internal size (the default changed ~2% of its pixels per second): people saw a still picture.
-MOTION = 4.0
+# Scene seconds per real second. 0.2.10: 4 (at 1.0 the designs looked like a still picture);
+# 0.2.11: 8, about twice as fast, now that frames come at a steady 30 fps.
+MOTION = 8.0
 
 
 def internal_width(style):
@@ -87,6 +87,18 @@ class Scene:
         self.cols = [_hex(c) for c in pal[2]]
         rnd = random.Random(sum(map(ord, did)) * 7 + 3)
         self.p = [[rnd.random() for _ in range(8)] for _ in range(48)]
+        self._still = None        # (w, h, surface): the parts that never move, drawn once per size
+
+    def still(self, cr, w, h):
+        """Background (+ the style's static glows) from a cached surface: one paint per frame."""
+        if self._still is None or self._still[:2] != (w, h):
+            surf = cairo.ImageSurface(cairo.FORMAT_RGB24, max(1, int(w)), max(1, int(h)))
+            c = cairo.Context(surf)
+            self.bg(c, w, h)
+            getattr(self, "_%s_still" % self.style, lambda *a: None)(c, w, h)
+            self._still = (w, h, surf)
+        cr.set_source_surface(self._still[2], 0, 0)
+        cr.paint()
 
     # ------------------------------------------------------------------ helpers
     def col(self, i):
@@ -112,7 +124,7 @@ class Scene:
     def render(self, cr, w, h, t):
         """Draws one frame of size w x h at time t (seconds)."""
         cr.save()
-        self.bg(cr, w, h)
+        self.still(cr, w, h)
         getattr(self, "_" + self.style)(cr, w, h, t)
         cr.restore()
 
@@ -328,15 +340,18 @@ class Scene:
             cr.fill()
 
 
+    def _brand_still(self, cr, w, h):
+        """Soft glows behind the fan (they don't move: drawn once into the cached background)."""
+        self.soft(cr, w * 0.58, h * 0.56, max(w, h) * 0.55, self.col(0), 0.10 if self.dark else 0.07)
+        self.soft(cr, w * 0.75, h * 0.85, max(w, h) * 0.45, self.col(2), 0.08 if self.dark else 0.06)
+
     def _brand(self, cr, w, h, t):
-        """Three ribbons (cyan, amber, coral) leave a navy bar on the left and fan out to the right,
-        drifting slowly like the Yathin OS logo breathing. 3 ribbons x 2 passes x 25 points per frame."""
+        """Three ribbons (cyan, amber, coral) come out of the left edge and fan out to the right, swaying like
+        the Yathin OS logo breathing. 0.2.11: no solid navy bar on the left (it looked like a glitch); the
+        ribbons fade in from the edge instead. 3 ribbons x 2 passes x 25 points per frame."""
         n = 24
         yc = h * 0.56
-        bar_end = w * 0.22
-        # soft glow behind the fan
-        self.soft(cr, w * 0.58, yc, max(w, h) * 0.55, self.col(0), 0.10 if self.dark else 0.07)
-        self.soft(cr, w * 0.75, h * 0.85, max(w, h) * 0.45, self.col(2), 0.08 if self.dark else 0.06)
+        x0 = -w * 0.02
         bh = h * 0.05
         for i, off in ((2, 1.0), (1, 0.08), (0, -1.0)):          # coral, amber, cyan (cyan on top)
             p = self.p[i]
@@ -345,12 +360,12 @@ class Scene:
             mid, ths = [], []
             for k in range(n + 1):
                 u = k / n
-                x = bar_end + (w * 1.05 - bar_end) * u
-                fan = u * u * (3 - 2 * u)                       # smoothstep: tight at the bar, wide at the right
+                x = x0 + (w * 1.05 - x0) * u
+                fan = u * u * (3 - 2 * u)                       # smoothstep: tight at the left, wide at the right
                 drift = math.sin(t * (0.10 + 0.05 * p[0]) + ph + u * 2.2) * h * 0.075 * fan
                 drift += math.sin(t * 0.07 + p[2] * TAU + u * 3.1) * h * 0.02 * fan
                 mid.append((x, yc + off * fan * h * 0.30 + drift))
-                ths.append(bh * 0.5 + h * (0.05 + 0.02 * math.sin(t * 0.13 + ph + u * 4)) * fan)
+                ths.append(bh * 0.3 + h * (0.05 + 0.02 * math.sin(t * 0.13 + ph + u * 4)) * fan)
             for grow, alpha in ((2.4, 0.09 if self.dark else 0.07), (1.0, 0.95 if self.dark else 0.9)):
                 cr.move_to(mid[0][0], mid[0][1] - ths[0] / 2)
                 for (x, y), th in zip(mid[1:], ths[1:]):
@@ -358,24 +373,13 @@ class Scene:
                 for (x, y), th in zip(reversed(mid), reversed(ths)):
                     cr.line_to(x, y + th * grow / 2)
                 cr.close_path()
-                g = cairo.LinearGradient(bar_end, 0, w, 0)
-                g.add_color_stop_rgba(0, c[0], c[1], c[2], alpha * 0.55)
-                g.add_color_stop_rgba(0.35, c[0], c[1], c[2], alpha)
+                g = cairo.LinearGradient(0, 0, w, 0)
+                g.add_color_stop_rgba(0, c[0], c[1], c[2], 0)
+                g.add_color_stop_rgba(0.3, c[0], c[1], c[2], alpha * 0.8)
+                g.add_color_stop_rgba(0.5, c[0], c[1], c[2], alpha)
                 g.add_color_stop_rgba(1, c[0], c[1], c[2], alpha * 0.85)
                 cr.set_source(g)
                 cr.fill()
-
-        # the navy bar the ribbons split from (drawn over the ribbons' roots)
-        nb = self.col(3)
-        a_bar = 1.0 if self.dark else 0.85
-        g = cairo.LinearGradient(0, 0, bar_end + w * 0.06, 0)
-        g.add_color_stop_rgba(0, nb[0], nb[1], nb[2], 0.0)
-        g.add_color_stop_rgba(0.3, nb[0], nb[1], nb[2], a_bar)
-        g.add_color_stop_rgba(bar_end / (bar_end + w * 0.06), nb[0], nb[1], nb[2], a_bar)
-        g.add_color_stop_rgba(1, nb[0], nb[1], nb[2], 0.0)
-        cr.set_source(g)
-        cr.rectangle(-1, yc - bh / 2, bar_end + w * 0.06, bh)
-        cr.fill()
 
 
 def render_png(did, dark, path, w, h, t=0.0):
