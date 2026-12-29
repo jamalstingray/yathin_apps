@@ -84,6 +84,7 @@ if [ -n "$D" ]; then
       xrandr=[$(xr sh -c 'xrandr -s 1280x720 || xrandr -s 1280x800 || xrandr -s 1024x768')] now=[$(xr sh -c "xrandr | grep '[*]' | head -1")]
     sleep 12
     pkill -u "$u" -f 'yathin.welcome|usage.count|kids-first-login|t2-notice' 2>/dev/null && sleep 2
+    anim rec          # CPU while the wallpaper animates uncovered (the first sample can be paused under Welcome)
   fi
   o burst $(up)
   sleep 12
@@ -343,7 +344,7 @@ for k in range(len(ts)):
         if df.getbbox(): uniq += 1
         mot += sum(ImageStat.Stat(df).mean) / 3
     prev = cur
-left = ImageStat.Stat(im.crop((0, 300, 40, 520)).convert("L"))
+left = ImageStat.Stat(im.crop((0, 300, 12, 520)).convert("L"))   # left of the desktop icons' labels
 print("rec: wallpaper %.1f unique fps (%d changed of %d), motion %.2f levels/s, left strip mean %.0f sd %.0f" %
       (uniq / secs, uniq, len(ts) - 1, mot / secs, left.mean[0], left.stddev[0]))
 PY
