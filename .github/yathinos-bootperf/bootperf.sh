@@ -78,11 +78,12 @@ if [ -n "$D" ]; then
   if [ -f /etc/yb-record ]; then
     sp=$(pgrep -u "$u" -x gnome-shell | head -1)
     XD=$(tr '\0' '\n' < /proc/$sp/environ | sed -n 's/^DISPLAY=//p'); XA=$(tr '\0' '\n' < /proc/$sp/environ | sed -n 's/^XAUTHORITY=//p')
-    pkill -u "$u" -f 'yathin.welcome|usage-count|kids-first-login|t2-notice' 2>/dev/null; sleep 2
+    pkill -u "$u" -f 'yathin.welcome|usage.count|kids-first-login|t2-notice' 2>/dev/null; sleep 2
     xr() { timeout 15 runuser -u "$u" -- env DISPLAY=$XD XAUTHORITY=$XA DBUS_SESSION_BUS_ADDRESS=$B "$@" 2>&1 | tr '\n' ' ' | cut -c1-200; }
-    o rec-prep display=$XD popups-left=$(pgrep -u "$u" -fc 'yathin.welcome|usage-count|kids-first-login|t2-notice') \
+    o rec-prep display=$XD popups-left=$(pgrep -u "$u" -fc 'yathin.welcome|usage.count|kids-first-login|t2-notice') \
       xrandr=[$(xr sh -c 'xrandr -s 1280x720 || xrandr -s 1280x800 || xrandr -s 1024x768')] now=[$(xr sh -c "xrandr | grep '[*]' | head -1")]
     sleep 12
+    pkill -u "$u" -f 'yathin.welcome|usage.count|kids-first-login|t2-notice' 2>/dev/null && sleep 2
   fi
   o burst $(up)
   sleep 12
@@ -243,7 +244,7 @@ mkprobe_iso() {   # ISO -> $1 (the ISO + /live/zz-yb.squashfs with the probe)
   R=$W/yqa-root; mkdir -p $R/usr/local/sbin $R/etc/systemd/system/multi-user.target.wants
   cp "$W/yb-probe" $R/usr/local/sbin/; cp "$W/yb-probe.service" $R/etc/systemd/system/
   ln -s ../yb-probe.service $R/etc/systemd/system/multi-user.target.wants/yb-probe.service
-  [ "$MODE" = record ] && touch $R/etc/yb-record
+  [ "$MODE" = record ] && { touch $R/etc/yb-record; printf 'YATHIN_USAGE_NO_DIALOG=1\n' > $R/etc/environment; }   # no usage-count question over the clip
   case "${BOOTPERF_FIX:-}" in   # try a fix on an older ISO (live: dri2 / sw only)
     1|dri2) mkdir -p $R/etc/X11/xorg.conf.d
             printf 'Section "Extensions"\n    Option "DRI2" "Disable"\nEndSection\n' > $R/etc/X11/xorg.conf.d/10-yathin-vm-graphics.conf ;;
