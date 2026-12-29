@@ -240,6 +240,7 @@ export const EFFECTS = [
   { id: 'pulse_ramp', name: 'Pulse', cat: 'speed', ic: '💗', nw: 1, ramp: [[0, 2], [.2, .5], [.4, 2], [.6, .5], [.8, 2], [1, .5]] },
 
   // ───────── TRANSITIONS (out: end of the first clip, in: start of the next) ─────────
+  { id: 'tr_cross', name: 'Crossfade', cat: 'transition', ic: '🌗', d: .5, cross: true, nw: true },
   { id: 'tr_flash', name: 'Flash', cat: 'transition', ic: '⚡', d: .5, out: p => [flash(p * p)], in: p => [flash((1 - p) * (1 - p))] },
   { id: 'tr_black', name: 'Dip to black', cat: 'transition', ic: '⬛', d: .8, out: p => [flash(p, [0, 0, 0])], in: p => [flash(1 - p, [0, 0, 0])] },
   { id: 'tr_white', name: 'Dip to white', cat: 'transition', ic: '⬜', d: .8, out: p => [flash(p)], in: p => [flash(1 - p)] },

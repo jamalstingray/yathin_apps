@@ -2,11 +2,11 @@
    as the preview, mixes the sound (volume 0–300%, fades, speed), and encodes H.264 + AAC into an MP4
    that streams straight to a file on disk (File System Access) or to OPFS, then downloads. */
 import { Output, Mp4OutputFormat, StreamTarget, BufferTarget, CanvasSource, AudioSampleSource, AudioSample, VideoSampleSink, AudioSampleSink, canEncodeAudio, canEncodeVideo } from 'mediabunny';
-import { makeRenderer } from './render.js?v=9';
-import { drawText } from './effects.js?v=9';
-import { S, layersAt, srcTime, fadeGain, track, end, duration, outSize } from './model.js?v=9';
-import { MEDIA } from './media.js?v=9';
-import * as store from './store.js?v=9';
+import { makeRenderer } from './render.js?v=10';
+import { drawText } from './effects.js?v=10';
+import { S, layersAt, srcTime, fadeGain, track, end, duration, outSize, liveAt, crossIn, crossOut, crossMix } from './model.js?v=10';
+import { MEDIA } from './media.js?v=10';
+import * as store from './store.js?v=10';
 
 const SR = 48000;
 let aacReady = null;
@@ -33,7 +33,7 @@ class ClipAudio {
   // decodes the clip's sound once, in order, and resamples it to 48 kHz following the clip's speed curve
   constructor(c, m) { this.c = c; this.m = m; this.chunks = []; this.done = false; this.it = null; this.lastT = 0 }
   async ensure(st) {
-    if (!this.it) { const sink = new AudioSampleSink(this.m.atrack); this.it = sink.samples(Math.max(0, srcTime(this.c, 0) - .05)) }
+    if (!this.it) { const sink = new AudioSampleSink(this.m.atrack); this.it = sink.samples(Math.max(0, srcTime(this.c, -crossIn(this.c)) - .05)) }
     while (!this.done && (!this.chunks.length || this.chunks[this.chunks.length - 1].t1 < st)) {
       const r = await this.it.next(); if (r.done) { this.done = true; break }
       const s = r.value, n = s.numberOfFrames, ch = s.numberOfChannels, L = new Float32Array(n); s.copyTo(L, { planeIndex: 0, format: 'f32-planar' });
@@ -49,10 +49,10 @@ class ClipAudio {
   async mix(outL, outR, t0, n) {
     const c = this.c, tr = track(c.track); if ((tr && tr.mute) || c.mute) return;
     const vol = c.vol == null ? 1 : c.vol; if (vol <= 0) return;
-    const lt1 = t0 + n / SR - c.start; await this.ensure(srcTime(c, Math.min(c.dur, lt1)) + .05);
+    const hi = crossIn(c), ho = crossOut(c), lt1 = t0 + n / SR - c.start; await this.ensure(srcTime(c, Math.min(c.dur + ho, lt1)) + .05);
     for (let j = 0; j < n; j++) {
-      const lt = t0 + j / SR - c.start; if (lt < 0 || lt >= c.dur) continue;
-      const v = this.sample(srcTime(c, lt)); if (!v) continue; const g = vol * fadeGain(c, lt); outL[j] += v[0] * g; outR[j] += v[1] * g;
+      const lt = t0 + j / SR - c.start; if (lt < -hi || lt >= c.dur + ho) continue;
+      const v = this.sample(srcTime(c, lt)); if (!v) continue; const g = vol * fadeGain(c, Math.max(0, Math.min(c.dur, lt))) * crossMix(c, lt); outL[j] += v[0] * g; outR[j] += v[1] * g;
     }
     // drop decoded sound we've passed
     const keepFrom = srcTime(c, Math.max(0, t0 - c.start)) - .1; while (this.chunks.length > 2 && this.chunks[0].t1 < keepFrom) { this.chunks.shift(); this.ci = Math.max(0, (this.ci || 0) - 1) }
@@ -96,10 +96,10 @@ export async function exportMp4(opt) {
       const t = i / fps;
       // gather frames for the visible clips
       const need = new Map();
-      for (let k = S.p.tracks.length - 1; k >= 0; k--) { const tr = S.p.tracks[k]; if (tr.kind === 'audio' || tr.hide) continue; for (const c of S.p.clips) if (c.track === tr.id && t >= c.start - 1e-6 && t < end(c) - 1e-6 && c.media) { const m = MEDIA.get(c.media); if (m && m.vtrack) need.set(c, m) } }
+      for (let k = S.p.tracks.length - 1; k >= 0; k--) { const tr = S.p.tracks[k]; if (tr.kind === 'audio' || tr.hide) continue; for (const c of S.p.clips) if (c.track === tr.id && liveAt(c, t) && c.media) { const m = MEDIA.get(c.media); if (m && m.vtrack) need.set(c, m) } }
       const frames = new Map();
-      for (const [c, m] of need) { let v = vids.get(c.id); if (!v) { v = new ClipVideo(c, m); vids.set(c.id, v) } const st = Math.min(srcTime(c, t - c.start), m.dur - .001); const s = await v.at(st); if (s) frames.set(c.id, { s, ver: v.ver }) }
-      for (const [id, v] of vids) { const c = S.p.clips.find(x => x.id === id); if (!c || t >= end(c) + .001) { v.close(); vids.delete(id) } }
+      for (const [c, m] of need) { let v = vids.get(c.id); if (!v) { v = new ClipVideo(c, m); vids.set(c.id, v) } const st = Math.max(0, Math.min(srcTime(c, t - c.start), m.dur - .001)); const s = await v.at(st); if (s) frames.set(c.id, { s, ver: v.ver }) }
+      for (const [id, v] of vids) { const c = S.p.clips.find(x => x.id === id); if (!c || t >= end(c) + crossOut(c) + .001) { v.close(); vids.delete(id) } }
       const L = layersAt(t, (c, lt, m) => {
         if (c.text) { let tc = texts.get(c.id); if (!tc) { tc = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(W, H) : Object.assign(document.createElement('canvas'), { width: W, height: H }); texts.set(c.id, tc) } drawText(tc.getContext('2d'), W, H, c.text, lt, c.dur); return { key: 'tx:' + c.id, src: tc, ver: null, sw: W, sh: H } }
         if (m.kind === 'image') return { key: 'im:' + m.id, src: m.bitmap, ver: 1, sw: m.w, sh: m.h };
@@ -113,8 +113,8 @@ export async function exportMp4(opt) {
       // sound, half a second at a time, kept just ahead of the picture
       while (asrc && aT < Math.min(D, t + 1 / fps + .5)) {
         const n = Math.min(CH, Math.max(1, Math.round((D - aT) * SR))); const Lb = new Float32Array(n), Rb = new Float32Array(n);
-        for (const c of S.p.clips) { if (!c.media || c.start >= aT + n / SR || end(c) <= aT) continue; const m = MEDIA.get(c.media); if (!m || !m.atrack) continue; let a = auds.get(c.id); if (!a) { a = new ClipAudio(c, m); auds.set(c.id, a) } await a.mix(Lb, Rb, aT, n) }
-        for (const [id, a] of auds) { const c = S.p.clips.find(x => x.id === id); if (!c || end(c) < aT) { a.close(); auds.delete(id) } }
+        for (const c of S.p.clips) { if (!c.media || c.start - crossIn(c) >= aT + n / SR || end(c) + crossOut(c) <= aT) continue; const m = MEDIA.get(c.media); if (!m || !m.atrack) continue; let a = auds.get(c.id); if (!a) { a = new ClipAudio(c, m); auds.set(c.id, a) } await a.mix(Lb, Rb, aT, n) }
+        for (const [id, a] of auds) { const c = S.p.clips.find(x => x.id === id); if (!c || end(c) + crossOut(c) < aT) { a.close(); auds.delete(id) } }
         for (let j = 0; j < n; j++) { Lb[j] = Math.max(-1, Math.min(1, Lb[j])); Rb[j] = Math.max(-1, Math.min(1, Rb[j])) }
         const data = new Float32Array(n * 2); data.set(Lb, 0); data.set(Rb, n);
         const smp = new AudioSample({ data, format: 'f32-planar', numberOfChannels: 2, sampleRate: SR, timestamp: aT }); await asrc.add(smp); smp.close();

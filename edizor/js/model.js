@@ -1,7 +1,7 @@
 /* Project model: tracks, clips, edits (split, trim, delete, ripple, move), undo/redo, and the layer list
    that both the preview and the export draw. */
-import { rampInt, rampAt, subRamp, clipPasses, getFx } from './effects.js?v=9';
-import { MEDIA, uid } from './media.js?v=9';
+import { rampInt, rampAt, subRamp, clipPasses, getFx } from './effects.js?v=10';
+import { MEDIA, uid } from './media.js?v=10';
 
 export const ASPECTS = { '16:9': [16, 9], '9:16': [9, 16], '1:1': [1, 1], '4:5': [4, 5] };
 export function blank() {
@@ -35,6 +35,13 @@ export const srcOffset = (c, lt) => (c.speed || 1) * (c.ramp ? c.dur * rampInt(c
 export const srcTime = (c, lt) => (c.in || 0) + srcOffset(c, lt);
 export const speedAt = (c, lt) => (c.speed || 1) * (c.ramp ? rampAt(c.ramp, Math.max(0, Math.min(1, lt / c.dur))) : 1);
 export function maxDur(c) { const m = MEDIA.get(c.media) || (S.p.media.find(x => x.id === c.media)); if (!m || m.kind === 'image' || !m.dur) return 1e6; const left = m.dur - (c.in || 0); const avg = c.ramp ? rampInt(c.ramp, 1) : 1; return Math.max(.05, left / ((c.speed || 1) * avg)) }
+// crossfade: the two clips overlap across the cut (half the transition before it, half after), using the footage just past each clip's edge
+export function crossIn(c) { if (!c || !c.tr) return 0; const d = getFx(c.tr.type); if (!d || !d.cross) return 0; const p = prevAdj(c); if (!p) return 0; return Math.max(0, Math.min((c.tr.d || d.d || .5) / 2, c.dur / 2, p.dur / 2)) }
+export function crossOut(c) { const n = nextAdj(c); return n ? crossIn(n) : 0 }
+// how much of clip c shows at local time lt (1 inside the clip, ramping across a crossfaded cut)
+export function crossMix(c, lt) { const hi = crossIn(c); if (hi > 0 && lt < hi) return Math.max(0, Math.min(1, (lt + hi) / (2 * hi))); const ho = crossOut(c); if (ho > 0 && lt > c.dur - ho) return Math.max(0, Math.min(1, 1 - (lt - (c.dur - ho)) / (2 * ho))); return 1 }
+// is clip c needed at time t (its own time plus any crossfade overlap)
+export function liveAt(c, t) { return t >= c.start - crossIn(c) - 1e-6 && t < end(c) + crossOut(c) - 1e-6 }
 export function fadeGain(c, lt) { let g = 1; if (c.fadeIn > 0 && lt < c.fadeIn) g *= lt / c.fadeIn; if (c.fadeOut > 0 && lt > c.dur - c.fadeOut) g *= Math.max(0, (c.dur - lt) / c.fadeOut); return g }
 
 export function addTrack(kind) { const n = S.p.tracks.filter(t => t.kind === kind).length + 1, t = { id: uid('t'), kind, name: (kind === 'video' ? 'Video ' : kind === 'audio' ? 'Audio ' : 'Text ') + n };
@@ -134,15 +141,24 @@ export function addEffect(c, type, at, opt = {}) {
 // what to draw at time t: getSrc(clip, lt, media) -> {key, src, ver, sw, sh, rot} | null
 export function layersAt(t, getSrc, preview) {
   const L = [];
-  for (let i = S.p.tracks.length - 1; i >= 0; i--) {
-    const tr = S.p.tracks[i]; if (tr.kind === 'audio' || tr.hide) continue;
-    const c = clipAt(tr.id, t); if (!c) continue; const lt = t - c.start, m = c.media ? MEDIA.get(c.media) : null;
-    if (c.media && (!m || (!m.hasVideo && m.kind !== 'image'))) continue;
-    const s = getSrc(c, lt, m); if (!s) continue; const nx = nextAdj(c);
+  const add = (c, lt, mix) => {
+    const m = c.media ? MEDIA.get(c.media) : null;
+    if (c.media && (!m || (!m.hasVideo && m.kind !== 'image'))) return;
+    const s = getSrc(c, lt, m); if (!s) return; const nx = nextAdj(c);
     const fit = c.text ? 'fill' : (c.xf && c.xf.fit) || 'contain';
     // "Fit + blurred background": the bottom picture also fills the frame behind itself, blurred and a little darker
     if (!L.length && S.p.bg === 'blur' && !c.text && fit === 'contain' && !(c.xf && c.xf.cell)) L.push({ key: s.key, src: s.src, ver: s.ver, sw: s.sw, sh: s.sh, rot: s.rot || 0, fit: 'cover', xf: { x: 0, y: 0, s: 1.08 }, passes: [{ k: 4, a: [30, 0, 0, 0] }, { k: 4, a: [14, 0, 0, 0] }, { k: 2, a: [-.06, .95, .85, 0] }] });
-    L.push({ key: s.key, src: s.src, ver: s.ver, sw: s.sw, sh: s.sh, rot: s.rot || 0, fit, xf: c.text ? null : c.xf, passes: clipPasses(c, lt, nx && nx.tr, preview && preview.clip === c.id ? preview : null) });
+    const passes = clipPasses(c, lt, nx && nx.tr, preview && preview.clip === c.id ? preview : null); if (mix != null && mix < 1) passes.push({ k: 21, a: [mix, 0, 0, 0] });
+    L.push({ key: s.key, src: s.src, ver: s.ver, sw: s.sw, sh: s.sh, rot: s.rot || 0, fit, xf: c.text ? null : c.xf, passes });
+  };
+  for (let i = S.p.tracks.length - 1; i >= 0; i--) {
+    const tr = S.p.tracks[i]; if (tr.kind === 'audio' || tr.hide) continue;
+    const c = clipAt(tr.id, t); if (!c) continue; const lt = t - c.start;
+    // crossfade: the outgoing clip underneath, the incoming one on top fading in
+    const hi = crossIn(c), p = hi > 0 && lt < hi ? prevAdj(c) : null, nx = nextAdj(c), ho = nx ? crossIn(nx) : 0;
+    if (p) { add(p, t - p.start); add(c, lt, crossMix(c, lt)) }
+    else if (ho > 0 && lt > c.dur - ho) { add(c, lt); add(nx, t - nx.start, crossMix(nx, t - nx.start)) }
+    else add(c, lt);
   }
   return L;
 }

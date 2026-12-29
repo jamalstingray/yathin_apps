@@ -1,17 +1,17 @@
 /* Edizor app: panels, inspector, keyboard, autosave, beat sync, Yathin AI and export wiring. */
-import { EFFECTS, CATS, PRESETS, POPULAR, presetFromWords, getFx, FONTS, COUNTS, autoKeys } from './effects.js?v=9';
-import * as FXP from './fxpreview.js?v=9';
-import { analyzeRef } from './reference.js?v=9';
-import { check as exportCheck, exportMp4 } from './export.js?v=9';
-import { S, blank, commit, resetHistory, undo, redo, canUndo, canRedo, onChange, changed, clip, track, trackClips, end, duration, clipAt, appendMedia, newText, splitAt, deleteClips, duplicate, addEffect, addTrack, firstTrack, mainVideo, gapsOf, gapAt, closeGap, closeAllGaps, place, prevAdj, maxDur, srcTime, srcOffset, fmt, ASPECTS, trackFor, newClip } from './model.js?v=9';
-import { MEDIA, addFile, onMedia, kindOf, url, makeProxy, loadProxy, decodeMono, forget, meta, uid } from './media.js?v=9';
-import { Player } from './player.js?v=9';
-import { MODE } from './render.js?v=9';
-import { Timeline } from './timeline.js?v=9';
-import { detectBeats } from './beats.js?v=9';
-import * as store from './store.js?v=9';
-import * as AI from './ai.js?v=9';
-import * as YT from './youtube.js?v=9';
+import { EFFECTS, CATS, PRESETS, POPULAR, presetFromWords, getFx, FONTS, COUNTS, autoKeys } from './effects.js?v=10';
+import * as FXP from './fxpreview.js?v=10';
+import { analyzeRef } from './reference.js?v=10';
+import { check as exportCheck, exportMp4 } from './export.js?v=10';
+import { S, nextAdj, blank, commit, resetHistory, undo, redo, canUndo, canRedo, onChange, changed, clip, track, trackClips, end, duration, clipAt, appendMedia, newText, splitAt, deleteClips, duplicate, addEffect, addTrack, firstTrack, mainVideo, gapsOf, gapAt, closeGap, closeAllGaps, place, prevAdj, maxDur, srcTime, srcOffset, fmt, ASPECTS, trackFor, newClip } from './model.js?v=10';
+import { MEDIA, addFile, onMedia, kindOf, url, makeProxy, loadProxy, decodeMono, forget, meta, uid } from './media.js?v=10';
+import { Player } from './player.js?v=10';
+import { MODE } from './render.js?v=10';
+import { Timeline } from './timeline.js?v=10';
+import { detectBeats } from './beats.js?v=10';
+import * as store from './store.js?v=10';
+import * as AI from './ai.js?v=10';
+import * as YT from './youtube.js?v=10';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -45,8 +45,8 @@ try { player = new Player($('#screen')) } catch (e) { fatal(e); throw e }
 // Simple mode (no WebGL 2, or ?lite=1): say so once, and tell when an effect is skipped
 if (player.lite) {
   const b = document.createElement('div'); b.className = 'litebar'; b.setAttribute('role', 'status');
-  b.innerHTML = `<span>⚡ Simple mode: some effects are off on this device.</span>${MODE.forced ? '<a href="?lite=0">Try full mode</a>' : ''}<button aria-label="Hide this message" title="Hide">✕</button>`;
-  b.title = MODE.why ? 'WebGL 2 is not available: ' + MODE.why : 'Simple mode was turned on (?lite=1)'; b.querySelector('button').onclick = () => b.remove();
+  b.innerHTML = `<span>⚡ Simple mode: some effects are off on this device${MODE.soft ? ' (no graphics chip found, so this keeps previews and exports fast)' : ''}.</span>${MODE.forced || MODE.soft ? '<a href="?lite=0">Try full mode</a>' : ''}<button aria-label="Hide this message" title="Hide">✕</button>`;
+  b.title = MODE.why ? (MODE.soft ? 'Using Simple mode: ' : 'WebGL 2 is not available: ') + MODE.why : 'Simple mode was turned on (?lite=1)'; b.querySelector('button').onclick = () => b.remove();
   document.body.appendChild(b); setTimeout(() => b.remove(), 9000);
   player.r.onSkip = () => toast('Simple mode: this effect is off on this device (it exports without it).', 3500, 'warn');
 }
@@ -59,11 +59,20 @@ const ui = {
   removeFx(c, e) { removeFx(c, e) }, removeTr(c) { removeTr(c) }, pickTr(j, x, y) { pickTr(j, x, y) }, dropTr(id, j) { putTr(id, j) },
 };
 const tl = new Timeline($('#tl'), player, ui);
-player.onTime = t => { $('#tcur').textContent = fmt(t, true); tl.redraw(); if (player.playing) tl.follow(); $('#play').textContent = player.playing ? '⏸' : '▶'; $('#play').setAttribute('aria-label', player.playing ? 'Pause' : 'Play') };
+// click the time (or press G) to type where to jump: 1:23.4, 83.4 or 1:02:03
+function parseTime(v) { v = String(v || '').trim().replace(',', '.'); if (!v) return null; const p = v.split(':').map(Number); if (p.some(x => !isFinite(x) || x < 0)) return null; return p.reduce((a, x) => a * 60 + x, 0) }
+function jumpBox() {
+  const tc = $('#tcur'); if (!tc || tc.querySelector('input')) return; const old = tc.textContent, inp = document.createElement('input');
+  inp.className = 'tjump'; inp.value = old; inp.setAttribute('aria-label', 'Jump to time (like 1:23.4)'); inp.title = 'Type a time like 1:23.4 and press Enter'; tc.textContent = ''; tc.appendChild(inp); inp.focus(); inp.select();
+  let done = false; const fin = ok => { if (done) return; done = true; const t = ok ? parseTime(inp.value) : null; inp.remove(); tc.textContent = fmt(player.t, true); if (t != null) { stopReplay(); player.seek(t); tl.follow(); if (t > duration() + .01) toast('That’s past the end (' + fmt(duration(), true) + ').', 2500, 'warn') } else if (ok) toast('Type a time like 1:23.4', 2500, 'warn') };
+  inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') fin(true); if (e.key === 'Escape') fin(false) }); inp.addEventListener('blur', () => fin(true));
+}
+$('#tcur').title = 'Click to type a time to jump to (G)'; $('#tcur').style.cursor = 'text'; $('#tcur').addEventListener('click', jumpBox);
+player.onTime = t => { if ($('#tcur').querySelector('input')) return; $('#tcur').textContent = fmt(t, true); tl.redraw(); if (player.playing) tl.follow(); $('#play').textContent = player.playing ? '⏸' : '▶'; $('#play').setAttribute('aria-label', player.playing ? 'Pause' : 'Play') };
 new ResizeObserver(() => player.resize()).observe($('#view')); player.resize();
 
 onChange(what => {
-  tl.redraw(); player.dirty = true; player.sync(true);
+  tl.redraw(); player.dirty = true; if (!player.playing && player.t > duration() + 1e-3) player.seek(duration()); player.sync(true);
   $('#tdur').textContent = fmt(duration(), true); $('#undo').disabled = !canUndo(); $('#redo').disabled = !canRedo();
   $('#pname').value = S.p.name; $('#aspect').value = S.p.aspect; player.resize();
   if (!inspect.editing) inspect(); refreshBeatsUI(); saveSoon();
@@ -317,8 +326,8 @@ for (const g of ['#fxGrid', '#trGrid']) {
   g.addEventListener('touchend', fin); g.addEventListener('touchcancel', fin);
 })();
 function targetClip(kind) {
-  const sel = [...S.sel].map(clip).filter(Boolean); if (sel.length) return sel[0];
-  for (const tr of S.p.tracks) { if (kind === 'text' ? tr.kind !== 'text' : tr.kind === 'audio') continue; const c = clipAt(tr.id, player.t); if (c) return c }
+  const sel = [...S.sel].map(clip).filter(Boolean); if (sel.length && !(kind === 'video' && sel[0].text)) return sel[0];
+  for (const tr of S.p.tracks) { if (kind === 'text' ? tr.kind !== 'text' : kind === 'video' ? tr.kind !== 'video' : tr.kind === 'audio') continue; const c = clipAt(tr.id, player.t); if (c) return c }
   return null;
 }
 function startPreview(fid) {
@@ -331,13 +340,14 @@ function applyFx(fid, c, t) {
   stopPreview();
   if (fid.startsWith('text:')) { const id = fid.slice(5); c = c && c.text ? c : targetClip('text'); if (!c || !c.text) { c = newText('Your text', player.t, 3); S.p.clips.push(c) } c.text.anim = id; ui.select(c); commit(); toast('Text animation: ' + getFx(fid).name); replayAt(c.start); return }
   const d = getFx(fid); if (!d) return;
-  c = c || targetClip(); if (!c) { toast('Add a clip first, then pick an effect.', 3000, 'warn'); return }
+  c = c || targetClip(d.cat === 'transition' ? 'video' : undefined); if (!c) { toast('Add a clip first, then pick an effect.', 3000, 'warn'); return }
   if (c.text && d.cat === 'speed') { toast('Speed ramps work on video clips.', 2500, 'warn'); return }
   if (!c.text && MEDIA.get(c.media) && MEDIA.get(c.media).kind === 'audio' && d.cat !== 'speed') { toast('Pick a video, picture or text clip for picture effects.', 3000, 'warn'); return }
   if (d.cat === 'transition') {
     // a transition goes on the cut nearest the playhead on that clip's track
     if (tl.selJoin && clip(tl.selJoin.c.id)) { putTr(fid, tl.selJoin); return }
-    const cs = trackClips(c.track); let best = null, bd = 1e9; for (const x of cs) { if (!prevAdj(x)) continue; const dd = Math.abs(x.start - (t == null ? player.t : t)); if (dd < bd) { bd = dd; best = x } }
+    // a selected clip gets it on one of its own two cuts (the one nearer the playhead), else the cut nearest the playhead
+    const at = t == null ? player.t : t, picked = S.sel.has(c.id) && !c.text, cs = picked ? [c, nextAdj(c)].filter(Boolean) : trackClips(c.track); let best = null, bd = 1e9; for (const x of cs) { if (!prevAdj(x)) continue; const dd = Math.abs(x.start - at); if (dd < bd) { bd = dd; best = x } }
     if (!best) { toast('Transitions go between two clips. Split a clip (S) or add another one first.', 4000, 'warn'); return }
     putTr(fid, { c: best, prev: prevAdj(best), gap: false }); return;
   }
@@ -345,7 +355,9 @@ function applyFx(fid, c, t) {
   ui.select(c, false, r && r.id ? r : null); commit(); toast((d.cat === 'speed' ? 'Speed: ' : 'Effect: ') + d.name);
   if (!d.whole && d.cat !== 'speed' && r && r.at != null) replayAt(c.start + r.at - .3);
 }
-function replayAt(t) { if (player.playing) return; player.seek(Math.max(0, t)); player.play(); setTimeout(() => { if (player.playing) player.pause() }, 1600) }
+function replayAt(t) { if (player.playing) return; const back = player.t, tok = replayAt.tok = {}; player.seek(Math.max(0, t)); player.play(); setTimeout(() => { if (replayAt.tok !== tok) return; replayAt.tok = null; if (player.playing) player.pause(); player.seek(back) }, 1600) }
+// the user moving the playhead ends a transition replay right away (and keeps their position)
+function stopReplay() { if (replayAt.tok) { replayAt.tok = null; if (player.playing) player.pause() } }
 
 // text presets
 const TEXTS = [['Title', { size: .12, font: 'Bold', anim: 'pop', y: .45 }], ['Subtitle', { size: .06, font: 'Clean', anim: 'fade', y: .62 }], ['Caption', { size: .055, font: 'Clean', anim: 'fade', y: .86, box: 'rgba(0,0,0,.55)', stroke: 0 }],
@@ -395,6 +407,10 @@ function inspect() {
     h += `<div class="chips"><button data-vol="0">Mute</button><button data-vol="50">50%</button><button data-vol="100">100%</button><button data-vol="200">200%</button><button data-vol="300">300%</button></div>`;
     h += row('Fade in', rng('fadeIn', 0, Math.min(5, c.dur / 2), .1, c.fadeIn || 0, (c.fadeIn || 0).toFixed(1) + 's')) + row('Fade out', rng('fadeOut', 0, Math.min(5, c.dur / 2), .1, c.fadeOut || 0, (c.fadeOut || 0).toFixed(1) + 's'));
   }
+  if (m && m.kind !== 'image' && !c.ramp) {
+    const sp = c.speed || 1, a = c.in || 0, b = a + c.dur * sp;
+    h += row('From <small>(in the file)</small>', `<input type="number" data-k="in" step="0.01" min="0" max="${(m.dur || 0).toFixed(2)}" value="${a.toFixed(2)}" title="Where this clip starts in the original file, in seconds">`) + row('To <small>(in the file)</small>', `<input type="number" data-k="out" step="0.01" min="0" max="${(m.dur || 0).toFixed(2)}" value="${b.toFixed(2)}" title="Where this clip ends in the original file, in seconds">`);
+  }
   if (m && m.kind !== 'image') {
     h += `<h4>Speed</h4>` + row('Speed', rng('speed', .25, 4, .05, c.speed || 1, (c.speed || 1).toFixed(2) + '×'));
     if (c.ramp) h += `<div class="pill">🏎 ${esc((getFx(c.rampId) || {}).name || 'Speed ramp')} <button data-act="noramp">Remove</button></div>`;
@@ -426,7 +442,10 @@ $('#insp').addEventListener('input', e => {
   let v = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'range' || e.target.type === 'number' ? +e.target.value : e.target.value;
   const out = e.target.nextElementSibling && e.target.nextElementSibling.tagName === 'OUTPUT' ? e.target.nextElementSibling : null;
   if (k === 'vol') { v = Math.max(0, Math.min(300, v)) / 100; for (const id of S.sel) { const x = clip(id); if (x) x.vol = v } if (out) out.textContent = Math.round(v * 100) + '%' }
-  else if (k === 'start') { c.start = Math.max(0, v) } else if (k === 'dur') { c.dur = Math.max(.1, Math.min(v, c.media ? maxDur(c) : 1e6)); for (const f of c.fx || []) { const d = getFx(f.type); if (d && d.whole) f.d = c.dur } }
+  else if (k === 'start') { c.start = Math.max(0, v) }
+  else if (k === 'in' || k === 'out') { const m = MEDIA.get(c.media), md = (m && m.dur) || 1e6, sp = c.speed || 1;
+    if (k === 'in') { c.in = Math.max(0, Math.min(v, md - .1)); c.dur = Math.max(.1, Math.min(c.dur, maxDur(c))) } else c.dur = Math.max(.1, Math.min((Math.min(v, md) - (c.in || 0)) / sp, maxDur(c)));
+    for (const f of c.fx || []) { const d = getFx(f.type); if (d && d.whole) f.d = c.dur } } else if (k === 'dur') { c.dur = Math.max(.1, Math.min(v, c.media ? maxDur(c) : 1e6)); for (const f of c.fx || []) { const d = getFx(f.type); if (d && d.whole) f.d = c.dur } }
   else if (k === 'speed') { const old = c.speed || 1, src = srcOffset(c, c.dur); c.speed = v; c.dur = Math.max(.1, Math.min(src / v, maxDur(c))); if (out) out.textContent = v.toFixed(2) + '×'; for (const f of c.fx || []) { const d = getFx(f.type); if (d && d.whole) f.d = c.dur } }
   else if (k === 'fx.i') { const e2 = (c.fx || []).find(f => f.id === e.target.closest('.fxrow').dataset.e); if (e2) e2.i = v; if (out) out.textContent = Math.round(v * 100) + '%' }
   else if (k === 'xf.pct') { c.xf = c.xf || {}; c.xf.s = Math.max(.1, Math.min(5, (v || 100) / 100)); const r = e.target.parentElement.querySelector('input[type=range]'); if (r) r.value = c.xf.s }
@@ -734,8 +753,8 @@ function tlMenu(h, e) {
 }
 $('#split').onclick = doSplit; $('#split2').onclick = doSplit; $('#del').onclick = doDelete;
 $('#dup').onclick = () => { const c = clip([...S.sel][0]); if (c) { ui.select(duplicate(c)); commit() } };
-$('#ripple').onclick = () => { S.ripple = !S.ripple; $('#ripple').classList.toggle('on', S.ripple); toast(S.ripple ? 'Ripple on: deleting closes the gap' : 'Ripple off') };
-$('#snap').onclick = () => { S.snap = !S.snap; $('#snap').classList.toggle('on', S.snap) }; $('#snap').classList.toggle('on', S.snap);
+$('#ripple').setAttribute('aria-pressed', 'false'); $('#ripple').onclick = () => { S.ripple = !S.ripple; $('#ripple').classList.toggle('on', S.ripple); $('#ripple').setAttribute('aria-pressed', String(S.ripple)); toast(S.ripple ? 'Ripple on: deleting closes the gap' : 'Ripple off') };
+$('#snap').onclick = () => { S.snap = !S.snap; $('#snap').classList.toggle('on', S.snap); $('#snap').setAttribute('aria-pressed', String(S.snap)) }; $('#snap').classList.toggle('on', S.snap); $('#snap').setAttribute('aria-pressed', String(S.snap));
 $('#addV').onclick = () => { addTrack('video'); commit() }; $('#addA').onclick = () => { addTrack('audio'); commit() }; $('#addT').onclick = () => { addText('Your text') };
 $('#undo').onclick = () => { undo() }; $('#redo').onclick = () => { redo() };
 $('#zoom').oninput = e => tl.setPps(Math.exp(+e.target.value)); $('#zin').onclick = () => tl.zoom(1.5); $('#zout').onclick = () => tl.zoom(1 / 1.5); $('#zfit').onclick = () => tl.fit();
@@ -757,6 +776,8 @@ document.addEventListener('keydown', e => {
   if (k === ' ' || e.code === 'Space') { e.preventDefault(); player.toggle(); return }
   if (mod && k === 'd') { e.preventDefault(); $('#dup').click(); return }
   if (mod) return;
+  if (/^(arrowleft|arrowright|home|end)$/.test(k)) stopReplay();
+  if (k === 'g') { e.preventDefault(); jumpBox(); return }
   if (k === 's') { e.preventDefault(); doSplit() }
   else if (k === 'delete' || k === 'backspace') { e.preventDefault(); doDelete() }
   else if (k === 'escape' && tl.selGap) { tl.selGap = null; tl.redraw() }

@@ -255,19 +255,22 @@ export class Renderer {
 
 /* Pick the compositor: WebGL2 when the device has it, else Simple mode (Canvas 2D, ./render2d.js).
    ?lite=1 (or localStorage edz-lite=1) forces Simple mode; ?lite=0 forces WebGL2 again. */
-import { Renderer2D } from './render2d.js?v=9';
+import { Renderer2D } from './render2d.js?v=10';
 const q = (() => { try { return new URLSearchParams(location.search).get('lite') } catch (e) { return null } })();
 const ls = (() => { try { return localStorage.getItem('edz-lite') } catch (e) { return null } })();
 export const MODE = { lite: q === '1' || (q !== '0' && ls === '1'), forced: q === '1' || (q !== '0' && ls === '1'), why: '' };
 // returns a renderer; if a WebGL2 context was made but its shaders failed, the <canvas> can't switch to 2D, so a fresh one replaces it (renderer.c)
+// software WebGL (SwiftShader, llvmpipe…: no graphics chip) draws the shader effects on the CPU so slowly that exports crawl; Simple mode is much faster there
+function softGL(gl) { try { const e = gl.getExtension('WEBGL_debug_renderer_info'), n = String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || ''); return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(n) ? n : '' } catch (e) { return '' } }
 export function makeRenderer(canvas) {
   if (!MODE.lite) {
-    try { return new Renderer(canvas) } catch (e) { MODE.lite = true; MODE.why = String(e && e.message || e); console.warn('Edizor: WebGL2 not usable, using Simple mode.', e) }
+    try { const r = new Renderer(canvas), sw = q === '0' ? '' : softGL(r.gl); if (!sw) return r;
+      MODE.lite = true; MODE.soft = true; MODE.why = 'software graphics only (' + sw + ')'; try { const x = r.gl.getExtension('WEBGL_lose_context'); x && x.loseContext() } catch (e) { } }
+    catch (e) { MODE.lite = true; MODE.why = String(e && e.message || e); console.warn('Edizor: WebGL2 not usable, using Simple mode.', e) }
   }
   try { return new Renderer2D(canvas) } catch (e) {
-    if (typeof HTMLCanvasElement !== 'undefined' && canvas instanceof HTMLCanvasElement && canvas.parentNode) {
-      const n = canvas.cloneNode(false); canvas.replaceWith(n); return new Renderer2D(n);
-    }
+    // a canvas that already holds a WebGL context can't switch to 2D: use a fresh one (renderer.c)
+    if (typeof HTMLCanvasElement !== 'undefined' && canvas instanceof HTMLCanvasElement) { const n = canvas.cloneNode(false); if (canvas.parentNode) canvas.replaceWith(n); return new Renderer2D(n) }
     if (typeof OffscreenCanvas !== 'undefined' && canvas instanceof OffscreenCanvas) return new Renderer2D(new OffscreenCanvas(canvas.width, canvas.height));
     throw e;
   }

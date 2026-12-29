@@ -1,7 +1,7 @@
 /* Media: import, probe, thumbnails, waveforms, proxies. Files are read in small slices
    (mediabunny BlobSource), so a 2-hour video never has to fit in memory. */
 import { Input, BlobSource, ALL_FORMATS, CanvasSink, AudioSampleSink, Output, Mp4OutputFormat, StreamTarget, Conversion } from 'mediabunny';
-import * as store from './store.js?v=9';
+import * as store from './store.js?v=10';
 
 export const MEDIA = new Map();
 const VID = /\.(mp4|m4v|mov|webm|mkv|ogv|avi|3gp)$/i, AUD = /\.(mp3|m4a|aac|wav|ogg|oga|opus|flac|weba)$/i, IMG = /\.(png|jpe?g|gif|webp|bmp|avif|svg)$/i;
@@ -72,9 +72,10 @@ async function thumbDataURL(m, t) {
 
 // ── lazy timeline thumbnails (one decoder per file, newest requests first, small LRU cache) ──
 const TH = new Map(), MAXTH = 500; const queue = []; let busyTh = false;
-export function thumb(m, t, step, redraw) {
+// lo/hi: the clip's own part of the file, so a zoomed-out thumbnail never shows a frame from outside the clip
+export function thumb(m, t, step, redraw, lo, hi) {
   if (m.kind === 'image') return m.bitmap; if (!m.vtrack) return null;
-  const q = Math.max(0, Math.round(t / step) * step), key = m.id + '@' + q.toFixed(2);
+  let q = Math.max(0, Math.round(t / step) * step); if (lo != null && hi != null && hi > lo) q = Math.min(Math.max(q, lo), Math.max(lo, hi - .05)); const key = m.id + '@' + q.toFixed(2);
   const hit = TH.get(key); if (hit) { TH.delete(key); TH.set(key, hit); return hit === 1 ? null : hit }
   TH.set(key, 1); queue.push({ m, t: Math.min(q, Math.max(0, m.dur - .05)), key, redraw }); if (queue.length > 80) { const x = queue.shift(); TH.delete(x.key) }
   pump(); return nearest(m, q, step);

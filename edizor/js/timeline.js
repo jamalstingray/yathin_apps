@@ -1,8 +1,8 @@
 /* Canvas timeline: ruler, tracks, clips with thumbnails / waveforms, playhead, beat markers.
    Drag to move (snaps to clips, playhead and beats), drag edges to trim, click the ruler to seek. */
-import { S, track, end, srcTime, commit, place, trim, clipAt, changed, maxDur, gapAt } from './model.js?v=9';
-import { MEDIA, thumb, peaksAt } from './media.js?v=9';
-import { getFx } from './effects.js?v=9';
+import { S, track, end, srcTime, commit, place, trim, clipAt, changed, maxDur, gapAt } from './model.js?v=10';
+import { MEDIA, thumb, peaksAt } from './media.js?v=10';
+import { getFx } from './effects.js?v=10';
 
 const HW = 132, RH = 26, ROWH = { video: 62, audio: 48, text: 34 }, CATC = { beat: '#facc15', style: '#a78bfa', motion: '#38bdf8', transition: '#f472b6', speed: '#fb923c', text: '#34d399' };
 const STEPS = [.1, .25, .5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600];
@@ -212,7 +212,7 @@ export class Timeline {
     const vx0 = Math.max(x0, this.hw), vx1 = Math.min(x1, this.W);
     if (m && (m.kind === 'video' || m.kind === 'image') && m.hasVideo && h > 30) {
       const tw = Math.round((h - 12) * 16 / 9), th = h - 12, step = Math.max(.25, niceStep(tw / this.pps * (c.speed || 1)));
-      for (let tx = x0 + Math.floor((vx0 - x0) / tw) * tw; tx < vx1; tx += tw) { const lt = (tx - x0 + tw / 2) / this.pps, st = srcTime(c, Math.min(lt, c.dur)); const b = thumb(m, st, step, () => this.redraw()); if (b) { try { x.drawImage(b, tx, y + 12, tw, th) } catch (e) { } } }
+      for (let tx = x0 + Math.floor((vx0 - x0) / tw) * tw; tx < vx1; tx += tw) { const lt = (tx - x0 + tw / 2) / this.pps, st = srcTime(c, Math.min(lt, c.dur)); const b = thumb(m, st, step, () => this.redraw(), srcTime(c, 0), srcTime(c, c.dur)); if (b) { try { x.drawImage(b, tx, y + 12, tw, th) } catch (e) { } } }
     }
     if (m && m.hasAudio && (m.kind === 'audio' || h > 30)) {
       const pk = peaksAt(m, srcTime(c, Math.max(0, (vx0 - x0) / this.pps)), srcTime(c, Math.min(c.dur, (vx1 - x0) / this.pps)) + .1, () => this.redraw());

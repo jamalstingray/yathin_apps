@@ -1,10 +1,10 @@
 /* Preview engine. Video/sound plays from the original files through the browser's own player
    (streamed from disk, never loaded whole); every frame is drawn through the WebGL compositor,
    and each clip's sound goes through a Web Audio gain (0–300%). */
-import { makeRenderer } from './render.js?v=9';
-import { drawText } from './effects.js?v=9';
-import { S, layersAt, clipAt, srcTime, speedAt, fadeGain, track, end, duration, outSize } from './model.js?v=9';
-import { MEDIA, url } from './media.js?v=9';
+import { makeRenderer } from './render.js?v=10';
+import { drawText } from './effects.js?v=10';
+import { S, layersAt, clipAt, srcTime, speedAt, fadeGain, track, end, duration, outSize, liveAt, crossIn, crossMix } from './model.js?v=10';
+import { MEDIA, url } from './media.js?v=10';
 
 export class Player {
   constructor(canvas) {
@@ -46,7 +46,7 @@ export class Player {
   sync(force) {
     const t = this.t, want = new Map(); // clip -> role
     for (const c of S.p.clips) { if (!c.media) continue; const m = MEDIA.get(c.media); if (!m || m.kind === 'image' || m.status !== 'ready') continue;
-      if (t >= c.start - 1e-6 && t < end(c)) want.set(c, 'now'); else if (this.playing && c.start > t && c.start - t < 1.5) want.set(c, 'next'); else if (!this.playing && c.start > t && c.start - t < .5) want.set(c, 'next') }
+      const st0 = c.start - crossIn(c); if (liveAt(c, t)) want.set(c, 'now'); else if (this.playing && st0 > t && st0 - t < 1.5) want.set(c, 'next'); else if (!this.playing && st0 > t && st0 - t < .5) want.set(c, 'next') }
     const byMedia = new Map(); for (const [c, role] of want) { const k = c.media; if (!byMedia.has(k)) byMedia.set(k, []); byMedia.get(k).push([c, role]) }
     // release elements whose clip is gone
     for (const [mid, arr] of this.pool) for (const e of arr) if (e.clip && !(want.has(e.clip) && S.p.clips.includes(e.clip))) { e.clip = null; try { e.el.pause() } catch (x) { } if (e.gain) e.gain.gain.value = 0 }
@@ -55,9 +55,9 @@ export class Player {
       for (const [c, role] of list) {
         let e = arr.find(x => x.clip === c);
         if (!e) { e = arr.find(x => !x.clip); if (!e && arr.length < 3) { e = this.newEl(m); arr.push(e) } if (!e) continue; e.clip = c }
-        const tr = track(c.track), lt = role === 'now' ? t - c.start : 0, target = Math.min(srcTime(c, lt), Math.max(0, (m.dur || 1e9) - .04)), el = e.el;
+        const tr = track(c.track), lt = role === 'now' ? t - c.start : -crossIn(c), target = Math.max(0, Math.min(srcTime(c, lt), Math.max(0, (m.dur || 1e9) - .04))), el = e.el;
         if (role === 'next') { if (Math.abs(el.currentTime - target) > .05 && !el.seeking) el.currentTime = target; if (!el.paused) el.pause(); if (e.gain) e.gain.gain.value = 0; continue }
-        const g = (tr && tr.mute) || c.mute ? 0 : (c.vol == null ? 1 : c.vol) * fadeGain(c, lt);
+        const g = (tr && tr.mute) || c.mute ? 0 : (c.vol == null ? 1 : c.vol) * fadeGain(c, Math.max(0, Math.min(c.dur, lt))) * crossMix(c, lt);
         if (e.gain) e.gain.gain.value = this.playing ? g : 0; else el.volume = Math.min(1, g);
         if (this.playing) {
           const rate = Math.max(.0625, Math.min(16, speedAt(c, lt))); if (Math.abs(el.playbackRate - rate) > .01) el.playbackRate = rate;
@@ -84,7 +84,8 @@ export class Player {
     }
     if (m.kind === 'image') return { key: 'im:' + m.id, src: m.bitmap, ver: 1, sw: m.w, sh: m.h };
     const arr = this.pool.get(m.id), e = arr && arr.find(x => x.clip === c), key = 'v:' + c.id;
-    if (e && e.el.readyState >= 2 && e.el.videoWidth) return { key, src: e.el, ver: null, sw: e.el.videoWidth, sh: e.el.videoHeight };
+    // a reused player that is still seeking holds the previous clip's picture: keep this clip's last frame (or nothing) until it lands
+    if (e && e.el.readyState >= 2 && e.el.videoWidth && !(e.el.seeking && e.shown !== c)) { e.shown = c; return { key, src: e.el, ver: null, sw: e.el.videoWidth, sh: e.el.videoHeight } }
     if (this.r.has(key)) return { key, src: null, ver: 'keep', sw: m.w, sh: m.h };
     return null;
   }
