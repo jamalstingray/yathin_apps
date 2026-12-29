@@ -74,13 +74,13 @@ anim() {
 if [ -n "$D" ]; then
   sleep 25
   anim ""
-  # record mode (bootperf.sh record): close the Welcome window so the wallpaper is uncovered, 1280x720 screen
+  # record mode (bootperf.sh record): close the Welcome / first-login pop-ups so the wallpaper is uncovered, 1280x720 screen
   if [ -f /etc/yb-record ]; then
     sp=$(pgrep -u "$u" -x gnome-shell | head -1)
     XD=$(tr '\0' '\n' < /proc/$sp/environ | sed -n 's/^DISPLAY=//p'); XA=$(tr '\0' '\n' < /proc/$sp/environ | sed -n 's/^XAUTHORITY=//p')
-    pkill -u "$u" -f 'yathin.welcome' 2>/dev/null; sleep 2
+    pkill -u "$u" -f 'yathin.welcome|usage-count|kids-first-login|t2-notice' 2>/dev/null; sleep 2
     xr() { timeout 15 runuser -u "$u" -- env DISPLAY=$XD XAUTHORITY=$XA DBUS_SESSION_BUS_ADDRESS=$B "$@" 2>&1 | tr '\n' ' ' | cut -c1-200; }
-    o rec-prep display=$XD welcome-left=$(pgrep -u "$u" -fc 'yathin.welcome') \
+    o rec-prep display=$XD popups-left=$(pgrep -u "$u" -fc 'yathin.welcome|usage-count|kids-first-login|t2-notice') \
       xrandr=[$(xr sh -c 'xrandr -s 1280x720 || xrandr -s 1280x800 || xrandr -s 1024x768')] now=[$(xr sh -c "xrandr | grep '[*]' | head -1")]
     sleep 12
   fi
@@ -282,7 +282,7 @@ if [ "$MODE" = record ]; then
     sleep 3
   done
   say "rec: desktop settled after $(( $(date +%s) - t0 ))s: $(tr -d '\r' < "$OUT/rec-serial.log" | grep -ao 'YB desktop.*' | head -1)"
-  mon "mouse_move 3000 -250"; mon "mouse_move -60 0"; sleep 2; shot rec-start
+  mon "mouse_move 5000 -5000"; mon "mouse_move 5000 -5000"; sleep 2; shot rec-start   # pointer to the top-right corner
   mkdir -p /dev/shm/rec
   python3 - "$W/mon" /dev/shm/rec "$SECS" <<'PY' | tee -a "$SUM"
 import socket, sys, time
