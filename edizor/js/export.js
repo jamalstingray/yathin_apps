@@ -2,11 +2,11 @@
    as the preview, mixes the sound (volume 0–300%, fades, speed), and encodes H.264 + AAC into an MP4
    that streams straight to a file on disk (File System Access) or to OPFS, then downloads. */
 import { Output, Mp4OutputFormat, StreamTarget, BufferTarget, CanvasSource, AudioSampleSource, AudioSample, VideoSampleSink, AudioSampleSink, canEncodeAudio, canEncodeVideo } from 'mediabunny';
-import { Renderer } from './render.js?v=7';
-import { drawText } from './effects.js?v=7';
-import { S, layersAt, srcTime, fadeGain, track, end, duration, outSize } from './model.js?v=7';
-import { MEDIA } from './media.js?v=7';
-import * as store from './store.js?v=7';
+import { makeRenderer } from './render.js?v=9';
+import { drawText } from './effects.js?v=9';
+import { S, layersAt, srcTime, fadeGain, track, end, duration, outSize } from './model.js?v=9';
+import { MEDIA } from './media.js?v=9';
+import * as store from './store.js?v=9';
 
 const SR = 48000;
 let aacReady = null;
@@ -80,8 +80,8 @@ export async function exportMp4(opt) {
   const target = writable ? new StreamTarget(writable, { chunked: true, chunkSize: 4 * 1024 * 1024 }) : new BufferTarget();
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: writable ? false : 'in-memory' }), target });
   const canvas = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(W, H) : Object.assign(document.createElement('canvas'), { width: W, height: H });
-  const R = new Renderer(canvas); R.size(W, H);
-  const vsrc = new CanvasSource(canvas, { codec: 'avc', bitrate: opt.bitrate || (opt.res >= 1080 ? 8e6 : 4.5e6), keyFrameInterval: 2, latencyMode: 'quality' });
+  const R = makeRenderer(canvas); R.size(W, H);
+  const vsrc = new CanvasSource(R.c, { codec: 'avc', bitrate: opt.bitrate || (opt.res >= 1080 ? 8e6 : 4.5e6), keyFrameInterval: 2, latencyMode: 'quality' });
   output.addVideoTrack(vsrc, { frameRate: fps });
   const hasSound = S.p.clips.some(c => { const m = c.media && MEDIA.get(c.media); return m && m.atrack });
   let asrc = null; if (hasSound || true) { asrc = new AudioSampleSource({ codec: 'aac', bitrate: 192e3 }); output.addAudioTrack(asrc) }
@@ -130,7 +130,7 @@ export async function exportMp4(opt) {
     throw e;
   } finally {
     for (const v of vids.values()) v.close(); for (const a of auds.values()) a.close();
-    try { R.gl.getExtension('WEBGL_lose_context') && R.gl.getExtension('WEBGL_lose_context').loseContext() } catch (e) { }
+    try { R.gl && R.gl.getExtension('WEBGL_lose_context') && R.gl.getExtension('WEBGL_lose_context').loseContext() } catch (e) { }
   }
   let file;
   if (writable) file = await fileHandle.getFile(); else file = new File([target.buffer], name, { type: 'video/mp4' });

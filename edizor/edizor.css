@@ -154,3 +154,6 @@ h3{font-size:14px;margin:4px 0 10px}h4{font-size:12.5px;margin:14px 0 6px;color:
 .xfbox{pointer-events:none}.xfbox .h{pointer-events:auto;touch-action:none}#screen{touch-action:none;cursor:move}
 .zrow input[type=range]{flex:1;min-width:0}.zrow .zpct{width:62px;flex:0 0 62px;padding:4px 6px}.zrow b{font-weight:500;opacity:.7}
 .row.zrow{grid-template-columns:86px 1fr 62px auto}
+.fatal .btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0}.fatal details{text-align:left;margin-top:10px}.fatal pre{white-space:pre-wrap;word-break:break-word;font-size:12px;opacity:.8}
+.litebar{position:fixed;left:50%;top:58px;transform:translateX(-50%);z-index:60;display:flex;gap:10px;align-items:center;background:#3b2f0b;color:#fde68a;border:1px solid #a16207;border-radius:10px;padding:6px 10px;font-size:13px;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+.litebar a{color:#fff}.litebar button{background:none;border:0;color:inherit;cursor:pointer;font-size:14px}

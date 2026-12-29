@@ -252,3 +252,23 @@ export class Renderer {
     gl.uniform3f(u.C, c[0], c[1], c[2]); gl.uniform3f(u.C2, c2[0], c2[1], c2[2]); gl.uniform1f(u.SD, ps.seed || 0);
   }
 }
+
+/* Pick the compositor: WebGL2 when the device has it, else Simple mode (Canvas 2D, ./render2d.js).
+   ?lite=1 (or localStorage edz-lite=1) forces Simple mode; ?lite=0 forces WebGL2 again. */
+import { Renderer2D } from './render2d.js?v=9';
+const q = (() => { try { return new URLSearchParams(location.search).get('lite') } catch (e) { return null } })();
+const ls = (() => { try { return localStorage.getItem('edz-lite') } catch (e) { return null } })();
+export const MODE = { lite: q === '1' || (q !== '0' && ls === '1'), forced: q === '1' || (q !== '0' && ls === '1'), why: '' };
+// returns a renderer; if a WebGL2 context was made but its shaders failed, the <canvas> can't switch to 2D, so a fresh one replaces it (renderer.c)
+export function makeRenderer(canvas) {
+  if (!MODE.lite) {
+    try { return new Renderer(canvas) } catch (e) { MODE.lite = true; MODE.why = String(e && e.message || e); console.warn('Edizor: WebGL2 not usable, using Simple mode.', e) }
+  }
+  try { return new Renderer2D(canvas) } catch (e) {
+    if (typeof HTMLCanvasElement !== 'undefined' && canvas instanceof HTMLCanvasElement && canvas.parentNode) {
+      const n = canvas.cloneNode(false); canvas.replaceWith(n); return new Renderer2D(n);
+    }
+    if (typeof OffscreenCanvas !== 'undefined' && canvas instanceof OffscreenCanvas) return new Renderer2D(new OffscreenCanvas(canvas.width, canvas.height));
+    throw e;
+  }
+}

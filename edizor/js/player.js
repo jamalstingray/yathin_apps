@@ -1,14 +1,14 @@
 /* Preview engine. Video/sound plays from the original files through the browser's own player
    (streamed from disk, never loaded whole); every frame is drawn through the WebGL compositor,
    and each clip's sound goes through a Web Audio gain (0–300%). */
-import { Renderer } from './render.js?v=7';
-import { drawText } from './effects.js?v=7';
-import { S, layersAt, clipAt, srcTime, speedAt, fadeGain, track, end, duration, outSize } from './model.js?v=7';
-import { MEDIA, url } from './media.js?v=7';
+import { makeRenderer } from './render.js?v=9';
+import { drawText } from './effects.js?v=9';
+import { S, layersAt, clipAt, srcTime, speedAt, fadeGain, track, end, duration, outSize } from './model.js?v=9';
+import { MEDIA, url } from './media.js?v=9';
 
 export class Player {
   constructor(canvas) {
-    this.canvas = canvas; this.r = new Renderer(canvas); this.t = 0; this.playing = false; this.dirty = true; this.pool = new Map(); this.texts = new Map(); this.preview = null;
+    this.r = makeRenderer(canvas); this.canvas = this.r.c; this.lite = !!this.r.lite; this.t = 0; this.playing = false; this.dirty = true; this.pool = new Map(); this.texts = new Map(); this.preview = null;
     this.box = document.createElement('div'); this.box.style.cssText = 'position:fixed;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;left:-9px;top:-9px'; document.body.appendChild(this.box);
     this.onTime = () => { }; this.fpsT = 0; this.frames = 0; this.fps = 0;
     const loop = now => { try { this.tick(now) } catch (e) { console.error(e) } requestAnimationFrame(loop) }; requestAnimationFrame(loop);

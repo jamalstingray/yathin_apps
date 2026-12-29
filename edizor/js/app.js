@@ -1,16 +1,17 @@
 /* Edizor app: panels, inspector, keyboard, autosave, beat sync, Yathin AI and export wiring. */
-import { EFFECTS, CATS, PRESETS, POPULAR, presetFromWords, getFx, FONTS, COUNTS, autoKeys } from './effects.js?v=7';
-import * as FXP from './fxpreview.js?v=7';
-import { analyzeRef } from './reference.js?v=7';
-import { check as exportCheck, exportMp4 } from './export.js?v=7';
-import { S, blank, commit, resetHistory, undo, redo, canUndo, canRedo, onChange, changed, clip, track, trackClips, end, duration, clipAt, appendMedia, newText, splitAt, deleteClips, duplicate, addEffect, addTrack, firstTrack, mainVideo, gapsOf, gapAt, closeGap, closeAllGaps, place, prevAdj, maxDur, srcTime, srcOffset, fmt, ASPECTS, trackFor, newClip } from './model.js?v=7';
-import { MEDIA, addFile, onMedia, kindOf, url, makeProxy, loadProxy, decodeMono, forget, meta, uid } from './media.js?v=7';
-import { Player } from './player.js?v=7';
-import { Timeline } from './timeline.js?v=8';
-import { detectBeats } from './beats.js?v=7';
-import * as store from './store.js?v=7';
-import * as AI from './ai.js?v=7';
-import * as YT from './youtube.js?v=7';
+import { EFFECTS, CATS, PRESETS, POPULAR, presetFromWords, getFx, FONTS, COUNTS, autoKeys } from './effects.js?v=9';
+import * as FXP from './fxpreview.js?v=9';
+import { analyzeRef } from './reference.js?v=9';
+import { check as exportCheck, exportMp4 } from './export.js?v=9';
+import { S, blank, commit, resetHistory, undo, redo, canUndo, canRedo, onChange, changed, clip, track, trackClips, end, duration, clipAt, appendMedia, newText, splitAt, deleteClips, duplicate, addEffect, addTrack, firstTrack, mainVideo, gapsOf, gapAt, closeGap, closeAllGaps, place, prevAdj, maxDur, srcTime, srcOffset, fmt, ASPECTS, trackFor, newClip } from './model.js?v=9';
+import { MEDIA, addFile, onMedia, kindOf, url, makeProxy, loadProxy, decodeMono, forget, meta, uid } from './media.js?v=9';
+import { Player } from './player.js?v=9';
+import { MODE } from './render.js?v=9';
+import { Timeline } from './timeline.js?v=9';
+import { detectBeats } from './beats.js?v=9';
+import * as store from './store.js?v=9';
+import * as AI from './ai.js?v=9';
+import * as YT from './youtube.js?v=9';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -27,7 +28,28 @@ $('#theme').textContent = theme === 'dark' ? '☀️' : '🌙';
 
 // ───────── core objects ─────────
 let player;
-try { player = new Player($('#screen')) } catch (e) { document.body.innerHTML = '<div class="fatal"><h1>Edizor needs WebGL 2</h1><p>' + esc(e.message) + '</p><p>Try Chrome or Edge on a computer.</p></div>'; throw e }
+// a start-up failure keeps the page (and the Feedback button) and offers Retry, Simple mode, Report and the details
+function fatal(e) {
+  const msg = String(e && e.message || e), diag = ['Edizor start-up error: ' + msg, 'Simple mode: ' + (MODE.lite ? 'on' : 'off') + (MODE.why ? ' (WebGL2: ' + MODE.why + ')' : ''), 'Browser: ' + navigator.userAgent, 'Page: ' + location.href].join('\n');
+  window.EDZ_ERR.push('start-up: ' + msg); try { $('#app').hidden = true; $('#boot') && ($('#boot').hidden = true) } catch (x) { }
+  const d = document.createElement('div'); d.className = 'fatal'; d.setAttribute('role', 'alert');
+  d.innerHTML = `<h1>Edizor couldn’t start</h1><p>${esc(msg)}</p><p class="muted">If this keeps happening, turn on hardware acceleration in your browser settings, or open Edizor in Simple mode (no special effects, works without a graphics chip).</p>
+    <div class="btns"><button class="primary" data-f="retry">↻ Retry</button>${MODE.forced ? '' : '<button data-f="lite">Open in Simple mode</button>'}<button data-looops-fb="report">🚩 Report this</button><button data-f="copy">Copy details</button></div>
+    <details><summary>Details</summary><pre>${esc(diag)}</pre></details>`;
+  d.addEventListener('click', ev => { const b = ev.target.closest('[data-f]'); if (!b) return; const f = b.dataset.f;
+    if (f === 'retry') location.reload(); if (f === 'lite') { const u = new URL(location.href); u.searchParams.set('lite', '1'); location.href = u.href }
+    if (f === 'copy') navigator.clipboard && navigator.clipboard.writeText(diag).then(() => { b.textContent = 'Copied ✓' }, () => { }) });
+  document.body.appendChild(d);
+}
+try { player = new Player($('#screen')) } catch (e) { fatal(e); throw e }
+// Simple mode (no WebGL 2, or ?lite=1): say so once, and tell when an effect is skipped
+if (player.lite) {
+  const b = document.createElement('div'); b.className = 'litebar'; b.setAttribute('role', 'status');
+  b.innerHTML = `<span>⚡ Simple mode: some effects are off on this device.</span>${MODE.forced ? '<a href="?lite=0">Try full mode</a>' : ''}<button aria-label="Hide this message" title="Hide">✕</button>`;
+  b.title = MODE.why ? 'WebGL 2 is not available: ' + MODE.why : 'Simple mode was turned on (?lite=1)'; b.querySelector('button').onclick = () => b.remove();
+  document.body.appendChild(b); setTimeout(() => b.remove(), 9000);
+  player.r.onSkip = () => toast('Simple mode: this effect is off on this device (it exports without it).', 3500, 'warn');
+}
 const ui = {
   selFx: null,
   select(c, add, fx) { if (c && c.media && !MEDIA.get(c.media) && missHidden) { missHidden = false; renderMiss() } if (c) tl.selGap = null; if (!c) { S.sel.clear(); ui.selFx = null } else { if (!add) S.sel.clear(); if (add && S.sel.has(c.id)) S.sel.delete(c.id); else S.sel.add(c.id); ui.selFx = fx ? fx.id : null } tl.redraw(); inspect(); if (fx && isPhone()) openTab('edit') },

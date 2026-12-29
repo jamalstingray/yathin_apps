@@ -2,8 +2,8 @@
    the very same passes as the editor over two real sample photos (samples/, credits in samples/CREDITS.txt):
    effects play on photo A, transitions go from photo A to photo B, text animations play "EDIZOR" over photo A.
    Only the hovered card animates, and it stops as soon as it scrolls off screen or the tab is hidden. */
-import { Renderer } from './render.js?v=7';
-import { getFx, drawText, rampInt } from './effects.js?v=7';
+import { makeRenderer } from './render.js?v=9';
+import { getFx, drawText, rampInt } from './effects.js?v=9';
 
 const W = 192, H = 108;
 let R = null, glc = null, A = null, B = null, txt = null, comp = null, raf = 0, cur = null, io = null, loading = null;
@@ -23,7 +23,7 @@ function photos() {
 }
 function init() {
   if (R) return true;
-  try { glc = document.createElement('canvas'); R = new Renderer(glc); R.size(W, H) } catch (e) { R = null; return false }
+  try { glc = document.createElement('canvas'); R = makeRenderer(glc); glc = R.c; R.size(W, H) } catch (e) { R = null; return false }
   A = scene(); B = scene(); txt = document.createElement('canvas'); txt.width = W; txt.height = H; comp = document.createElement('canvas'); comp.width = W; comp.height = H;
   photos(); return true;
 }

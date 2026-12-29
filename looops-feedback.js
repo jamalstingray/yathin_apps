@@ -18,6 +18,8 @@
     if (e && e.message) pushErr(e.message + " @ " + String(e.filename || "").split("/").slice(-2).join("/") + ":" + (e.lineno || 0));
     else if (e && e.target && e.target !== window) pushErr("failed to load: " + String(e.target.src || e.target.href || e.target.tagName).slice(0, 200));
   }, true);
+  // errors this script caught plus any the page kept itself (window.EDZ_ERR in Edizor), without repeats
+  function allErr() { var out = ERR.slice(); try { (window.EDZ_ERR || []).forEach(function (x) { x = String(x).replace(/\s+/g, " ").slice(0, 300); if (x && !out.some(function (y) { return y.indexOf(x) >= 0 })) out.push(x) }) } catch (x) { } return out.slice(-20) }
   addEventListener("unhandledrejection", function (e) { var r = e && e.reason; pushErr("unhandled promise: " + (r && (r.message || r.stack) || r)) });
   try { var ce = console.error; console.error = function () { try { pushErr("console.error: " + [].map.call(arguments, function (a) { return a && a.message ? a.message : typeof a === "object" ? JSON.stringify(a) : String(a) }).join(" ")) } catch (x) { } return ce.apply(console, arguments) } } catch (x) { }
   if (window.top !== window) return;   // inside a same-site frame (hub preview, OS demo): the outer page has its own button
@@ -208,7 +210,13 @@
         body.querySelectorAll(".stars button").forEach(function (b) { b.onclick = function () { stars = +b.getAttribute("data-s") === stars ? 0 : +b.getAttribute("data-s"); body.querySelectorAll(".stars button").forEach(function (x) { var on = +x.getAttribute("data-s") <= stars; x.classList.toggle("on", on); x.setAttribute("aria-checked", +x.getAttribute("data-s") === stars) }) } });
         body.querySelectorAll(".cats button").forEach(function (b) { b.onclick = function () { cat = b.getAttribute("data-c"); body.querySelectorAll(".cats button").forEach(function (x) { x.setAttribute("aria-pressed", x === b) }) } });
         body.querySelector(".go").onclick = send;
-        setTimeout(function () { var t = body.querySelector("textarea"); if (t && innerWidth >= 600) t.focus() }, 30);
+        // Report: when the page has hit an error, pick "Bug", write the last error into the box and show what will be attached
+        if (mode === "report" && !k) { var errs = allErr(); if (errs.length) {
+          var ta0 = body.querySelector("textarea"); if (ta0 && !ta0.value) ta0.value = "The page showed this error: " + errs[errs.length - 1] + "\n\nWhat I was doing: ";
+          if (!cat) { var bb = body.querySelector('.cats button[data-c="bug"]'); if (bb) bb.click() }
+          var det = document.createElement("details"); det.className = "note"; det.innerHTML = "<summary>Errors that will be attached (" + errs.length + ")</summary>" + errs.slice(-8).map(function (x) { return "<div>• " + esc(x) + "</div>" }).join("");
+          var nt = body.querySelector(".note"); if (nt) nt.parentNode.insertBefore(det, nt.nextSibling) } }
+        setTimeout(function () { var t = body.querySelector("textarea"); if (t && innerWidth >= 600) { t.focus(); try { t.setSelectionRange(t.value.length, t.value.length) } catch (x) { } } }, 30);
       }
       function send() {
         if (sending) return; var msg = body.querySelector(".msg"), t = body.querySelector("textarea").value.trim(), e = body.querySelector("#e"), hp = body.querySelector(".hp").value;
@@ -221,7 +229,7 @@
         var d = { mode: "osfb", src: "web", kind: mode, text: t, stars: mode === "feedback" ? stars : 0, category: mode === "report" ? cat : "", email: mode === "feedback" ? em : "", kid: k, hp: hp,
           app: appName(), title: (document.title || "").slice(0, 120), url: pageUrl(), ua: navigator.userAgent, lang: navigator.language || "",
           screen: innerWidth + "x" + innerHeight + " @" + (window.devicePixelRatio || 1) + "x (screen " + screen.width + "x" + screen.height + ")", theme: dark() ? "dark" : "light",
-          errors: mode === "report" ? ERR.slice(-20) : ERR.slice(-5) };
+          errors: mode === "report" ? allErr().slice(-20) : allErr().slice(-5) };
         fetch(W, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d) }).then(function (r) { return r.json().catch(function () { return {} }).then(function (j) { return { s: r.status, j: j } }) }).then(function (x) {
           sending = false;
           if (x.s === 200 && x.j && x.j.ok) { noteSent(); window.__looopsFbLast = x.j; body.innerHTML = '<div class="done"><div style="font-size:30px">' + (mode === "report" ? "🚩" : "💛") + '</div><b>' + (mode === "report" ? "Thanks for reporting!" : "Thanks for the feedback!") + '</b>' + (mode === "report" ? (k ? "A grown-up at Yathin Looops will look at it." : "We'll look into it soon.") : (k ? "Yathin reads every message." : "Yathin reads every message.")) + '</div><button class="go" type="button">Close</button>'; body.querySelector(".go").onclick = close; return }
