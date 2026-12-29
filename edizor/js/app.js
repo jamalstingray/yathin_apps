@@ -1,17 +1,17 @@
 /* Edizor app: panels, inspector, keyboard, autosave, beat sync, Yathin AI and export wiring. */
-import { EFFECTS, CATS, PRESETS, POPULAR, presetFromWords, getFx, FONTS, COUNTS, autoKeys } from './effects.js?v=10';
-import * as FXP from './fxpreview.js?v=10';
-import { analyzeRef } from './reference.js?v=10';
-import { check as exportCheck, exportMp4 } from './export.js?v=10';
-import { S, nextAdj, blank, commit, resetHistory, undo, redo, canUndo, canRedo, onChange, changed, clip, track, trackClips, end, duration, clipAt, appendMedia, newText, splitAt, deleteClips, duplicate, addEffect, addTrack, firstTrack, mainVideo, gapsOf, gapAt, closeGap, closeAllGaps, place, prevAdj, maxDur, srcTime, srcOffset, fmt, ASPECTS, trackFor, newClip } from './model.js?v=10';
-import { MEDIA, addFile, onMedia, kindOf, url, makeProxy, loadProxy, decodeMono, forget, meta, uid } from './media.js?v=10';
-import { Player } from './player.js?v=10';
-import { MODE } from './render.js?v=10';
-import { Timeline } from './timeline.js?v=10';
-import { detectBeats } from './beats.js?v=10';
-import * as store from './store.js?v=10';
-import * as AI from './ai.js?v=10';
-import * as YT from './youtube.js?v=10';
+import { EFFECTS, CATS, PRESETS, POPULAR, presetFromWords, getFx, FONTS, COUNTS, autoKeys } from './effects.js?v=12';
+import * as FXP from './fxpreview.js?v=12';
+import { analyzeRef } from './reference.js?v=12';
+import { check as exportCheck, exportMp4 } from './export.js?v=12';
+import { S, nextAdj, blank, commit, resetHistory, undo, redo, canUndo, canRedo, onChange, changed, clip, track, trackClips, end, duration, clipAt, appendMedia, newText, splitAt, deleteClips, duplicate, addEffect, addTrack, firstTrack, mainVideo, gapsOf, gapAt, closeGap, closeAllGaps, place, prevAdj, maxDur, srcTime, srcOffset, fmt, ASPECTS, trackFor, newClip } from './model.js?v=12';
+import { MEDIA, addFile, onMedia, kindOf, url, makeProxy, loadProxy, decodeMono, forget, meta, uid } from './media.js?v=12';
+import { Player } from './player.js?v=12';
+import { MODE } from './render.js?v=12';
+import { Timeline } from './timeline.js?v=12';
+import { detectBeats } from './beats.js?v=12';
+import * as store from './store.js?v=12';
+import * as AI from './ai.js?v=12';
+import * as YT from './youtube.js?v=12';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -429,7 +429,7 @@ function inspect() {
   if (!c.text) h += `<div class="btns"><button data-act="earlier" title="Swap with the clip before it">◀ Move earlier</button><button data-act="later" title="Swap with the clip after it">Move later ▶</button></div>`;
   if (!isA) {
     h += `<h4>Effects</h4>`;
-    if (c.tr) { const d = getFx(c.tr.type); h += `<div class="fxrow"><span>${d ? d.ic : ''} ${esc(d ? d.name : c.tr.type)} <small>transition in</small></span>${rng('tr.d', .2, 2, .05, c.tr.d, c.tr.d.toFixed(2) + 's')}<button data-act="notr" title="Remove">✕</button></div>` }
+    if (c.tr) { const d = getFx(c.tr.type); h += `<div class="fxrow"><span>${d ? d.ic : ''} ${esc(d ? d.name : c.tr.type)} <small>transition in</small></span>${rng('tr.d', .1, 2, .01, c.tr.d, c.tr.d.toFixed(2) + 's')}<button data-act="trall" title="Put this transition on every cut of this track">All cuts</button><button data-act="notr" title="Remove">✕</button></div>` }
     h += (c.fx || []).map(e => { const d = getFx(e.type) || { name: e.type, ic: '?' }; return `<div class="fxrow ${ui.selFx === e.id ? 'on' : ''}" data-e="${e.id}"><span>${d.ic} ${esc(d.name)} <small>${d.whole ? 'whole clip' : 'at ' + (e.at || 0).toFixed(2) + 's'}</small></span>${rng('fx.i', 0, 1.5, .05, e.i == null ? 1 : e.i, Math.round((e.i == null ? 1 : e.i) * 100) + '%')}<button data-act="delfx" title="Remove">✕</button></div>` }).join('') || (c.tr ? '' : '<p class="muted">No effects yet. Pick one in Effects (it lands at the playhead).</p>');
     if ((c.fx || []).length > 1) h += `<div class="btns"><button data-act="clearfx">✕ Remove all effects</button></div>`;
   }
@@ -466,6 +466,7 @@ $('#insp').addEventListener('click', e => {
   if (a === 'xfreset') { c.xf = Object.assign(c.xf || {}, { x: 0, y: 0, s: 1, r: 0 }); commit(); inspect(); return }
   if (a === 'clearfx') { c.fx = []; ui.selFx = null; commit(); toastUndo('Removed all effects') }
   if (a === 'notr') removeTr(c);
+  if (a === 'trall' && c.tr) { const t = c.tr; let n = 0; for (const x of trackClips(c.track)) { const p = prevAdj(x); if (!p || x.text) continue; x.tr = { type: t.type, d: x === c ? t.d : Math.min(t.d, trFit(x, p, t.d)) }; n++ } commit(); inspect(); toastUndo(`${fxName(t.type)} on all ${n} cuts`); return }
   if (a === 'noramp') { const src = srcOffset(c, c.dur); c.ramp = null; c.rampId = null; c.dur = Math.min(src / (c.speed || 1), maxDur(c)); commit() }
   if (a === 'reconnect') { missHidden = false; reconnectAll(); return }
   if (a === 'earlier') reorder(c, -1); if (a === 'later') reorder(c, 1);
@@ -728,10 +729,12 @@ function fxName(id) { const d = getFx(id); return d ? d.name : id }
 function removeFx(c, e) { if (!c || !e) return; c.fx = (c.fx || []).filter(f => f.id !== e.id); if (ui.selFx === e.id) ui.selFx = null; commit(); inspect(); toastUndo('Removed ' + fxName(e.type)) }
 function removeTr(c) { if (!c || !c.tr) return; const n = fxName(c.tr.type); c.tr = null; tl.selJoin = null; tl.hoverJoin = null; commit(); toastUndo('Removed transition ' + n) }
 function clipNo(c) { return trackClips(c.track).indexOf(c) + 1 }
+// a transition can't be longer than about half of the shorter clip on either side (0.3 s beat clips get a ~0.15 s flash, not 0.5 s of white)
+function trFit(c, p, d) { const m = Math.min(c.dur, p ? p.dur : c.dur); return Math.max(.1, Math.min(d, +(m * .5).toFixed(2))) }
 function putTr(id, j) {
   const d = getFx(id); if (!d || d.cat !== 'transition' || !j) return false; const c = clip(j.c.id); if (!c) return false;
   let note = ''; if (j.gap) { const p = clip(j.prev.id); if (p && c.start - end(p) > 1 / 50) { closeGap(c.track, end(p), c.start); note = ' (gap closed)' } }
-  c.tr = { type: id, d: d.d }; tl.selJoin = null; ui.select(c); commit(); toastUndo(`Added ${d.name} between clip ${clipNo(c) - 1} and ${clipNo(c)}${note}`); replayAt(c.start - d.d / 2 - .4); return true;
+  c.tr = { type: id, d: trFit(c, (j.prev && clip(j.prev.id)) || prevAdj(c), d.d) }; tl.selJoin = null; ui.select(c); commit(); toastUndo(`Added ${d.name} between clip ${clipNo(c) - 1} and ${clipNo(c)}${note}`); replayAt(c.start - d.d / 2 - .4); return true;
 }
 function pickTr(j, x, y) {
   const old = $('.trpick'); old && old.remove(); const d = document.createElement('div'); d.className = 'trpick';

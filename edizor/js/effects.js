@@ -430,9 +430,12 @@ export function drawText(ctx, W, H, tx, lt, dur) {
   ctx.clearRect(0, 0, W, H);
   if ((tx.words && tx.words.length) || tx.anim === 'captions') { drawCaptions(ctx, W, H, tx, lt, dur); return }
   const str = String(tx.content || ''); if (!str.trim()) return;
-  const size = Math.max(8, (tx.size || .09) * H), font = (FONTS.find(f => f[0] === tx.font) || FONTS[0])[1].replace('{s}', Math.round(size));
+  const fnt = s => (FONTS.find(f => f[0] === tx.font) || FONTS[0])[1].replace('{s}', Math.round(s)); let size = Math.max(8, (tx.size || .09) * H), font = fnt(size);
   ctx.font = font; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-  const lines = str.split('\n').slice(0, 6), lh = size * 1.18;
+  const lines = str.split('\n').slice(0, 6);
+  // size is a share of the frame height, so on a tall 9:16 frame a long line ran off both sides: shrink it to fit 92% of the width
+  const mw = Math.max(...lines.map(l => ctx.measureText(tx.caps === false ? l : l.toUpperCase()).width)); if (mw > W * .92) { size = Math.max(8, size * W * .92 / mw); font = fnt(size); ctx.font = font }
+  const lh = size * 1.18;
   const an = textAnim(tx.anim || 'pop'), ad = an ? an.d : .5, p = Math.min(1, lt / ad), outD = tx.animOut ? .4 : 0, po = outD && lt > dur - outD ? (lt - (dur - outD)) / outD : 0;
   const cx = (tx.x == null ? .5 : tx.x) * W, cy = (tx.y == null ? .5 : tx.y) * H;
   const total = lines.reduce((n, l) => n + l.length, 0) || 1; let ci = 0;

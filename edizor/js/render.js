@@ -255,7 +255,7 @@ export class Renderer {
 
 /* Pick the compositor: WebGL2 when the device has it, else Simple mode (Canvas 2D, ./render2d.js).
    ?lite=1 (or localStorage edz-lite=1) forces Simple mode; ?lite=0 forces WebGL2 again. */
-import { Renderer2D } from './render2d.js?v=10';
+import { Renderer2D } from './render2d.js?v=12';
 const q = (() => { try { return new URLSearchParams(location.search).get('lite') } catch (e) { return null } })();
 const ls = (() => { try { return localStorage.getItem('edz-lite') } catch (e) { return null } })();
 export const MODE = { lite: q === '1' || (q !== '0' && ls === '1'), forced: q === '1' || (q !== '0' && ls === '1'), why: '' };
