@@ -17,7 +17,7 @@ canvas{position:fixed;left:0;top:0;display:block}
 .hidden{display:none!important}
 .card{background:linear-gradient(160deg,#ffffff,#eef1ff);border-radius:26px;padding:26px 28px;width:440px;max-width:92vw;max-height:92vh;overflow:auto;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5),0 0 0 4px rgba(255,255,255,.15);animation:pop .45s cubic-bezier(.2,1.5,.4,1)}
 @keyframes pop{from{transform:scale(.6) translateY(30px);opacity:0}to{transform:none;opacity:1}}
-.logo{font-size:44px;font-weight:900;letter-spacing:-1px;line-height:1.05;margin-bottom:6px}
+.logo{font-size:clamp(28px,8.4vw,44px);font-weight:900;letter-spacing:-1px;line-height:1.05;margin-bottom:6px}
 .logo span{display:inline-block;animation:wig 2.4s ease-in-out infinite}
 .logo span:nth-child(4n+1){color:#4285F4}.logo span:nth-child(4n+2){color:#EA4335}.logo span:nth-child(4n+3){color:#FBBC05}.logo span:nth-child(4n+4){color:#34A853}
 @keyframes wig{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
@@ -140,7 +140,8 @@ function loadLevel(n){
 }
 function baseSpeed(){return (430+level*22)*speedMul*(slowT>0?.62:1);}
 function resetBall(){balls=[{x:paddle.x,y:paddle.y-paddle.h/2-9,vx:0,vy:0,r:9,stuck:true,trail:[]}];}
-function newGame(){level=0;score=0;lives=3;paddle.x=FW/2;paddle.w=paddle.tw=110;parts=[];floaters=[];loadLevel(0);state='play';paused=false;
+let hiAtStart=0;
+function newGame(){hiAtStart=best;level=0;score=0;lives=3;paddle.x=FW/2;paddle.w=paddle.tw=110;parts=[];floaters=[];loadLevel(0);state='play';paused=false;
   $('menu').classList.add('hidden');$('over').classList.add('hidden');beep(520,.08,'sine',.06,880);}
 $('playBtn').onclick=newGame;$('againBtn').onclick=newGame;
 
@@ -264,7 +265,7 @@ function gameOver(won){
   state='over';if(score>best){best=score;LS.setItem('blockblaster_hi',best);}
   $('overTitle').textContent=won?'You win! 🏆':'Game over';
   $('oScore').textContent=score;$('oLevel').textContent=level+1;$('oBest').textContent=best;
-  $('overMsg').textContent=won?'All 10 levels blasted. Legendary!':(score>=best&&score>0?'New high score!':'So close! Give it another go.');
+  $('overMsg').textContent=won?'All 10 levels blasted. Legendary!':(score>hiAtStart&&score>0?'New high score!':'So close! Give it another go.');
   $('over').classList.remove('hidden');
 }
 
