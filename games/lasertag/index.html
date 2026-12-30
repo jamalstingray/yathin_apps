@@ -207,15 +207,15 @@ function newEnt(team, bot, name){ const e={team,bot,name,hp:10,x:0,z:0,feet:0,vy
 function spawn(e){ const base = e.team==="blue" ? 1 : GW-3; for (let t=0;t<50;t++){ const x=(base+Math.random()*2+.5)*CS, z=(6+Math.random()*8)*CS; if(!solidAt(x,z,0)){ e.x=x; e.z=z; break } }
   e.feet=0; e.vy=0; e.hp=10; e.dead=0; e.inv=1.5; e.rap=10; e.pis=15; e.reload=0; e.yaw = e.team==="blue" ? -Math.PI/2 : Math.PI/2; e.path=null }
 function startGame(){
-  genLevel(); buildWorld(); ents.forEach(e=>{ if(e.mesh){ scene.remove(e.mesh); e.mesh.traverse(o=>{ if(o.geometry) o.geometry.dispose(); if(o.material) o.material.dispose() }) } }); ents=[]; lasers.forEach(l=>scene.remove(l.m)); lasers=[];
+  genLevel(); buildWorld(); ents.forEach(e=>{ if(e.mesh){ scene.remove(e.mesh); e.mesh.traverse(o=>{ if(o.geometry) o.geometry.dispose(); if(o.material) o.material.dispose() }) } }); ents=[]; lasers.forEach(l=>{ scene.remove(l.m); l.m.geometry.dispose(); if(l.m.material) l.m.material.dispose() }); lasers=[];
   const names = NAMES.slice().sort(()=>Math.random()-.5);
   me = newEnt("blue", false, "You"); me.weap = chosen; ents.push(me);
   for (let i=0;i<4;i++) ents.push(newEnt("blue", true, names[i]));
   for (let i=0;i<5;i++) ents.push(newEnt("red", true, names[4+i]));
-  ents.forEach(spawn); score={blue:0,red:0}; tLeft=300; over=false; $("feed").innerHTML=""; $("msg").style.display="none"; updHud();
+  ents.forEach(spawn); score={blue:0,red:0}; tLeft=300; over=false; $("feed").innerHTML=""; $("msg").style.display="none"; $("menu").querySelector(".sub").textContent=SUB0; updHud();
 }
 // ---------- input ----------
-const keys={}; let mouseDown=false, chosen=0;
+const keys={}; let mouseDown=false, chosen=0; const SUB0=$("menu").querySelector(".sub").textContent; // last game's score must not stay on the pause screen
 addEventListener("keydown", e=>{ keys[e.code]=true; if(!running) return; if(e.code==="Digit1") setWeap(0); if(e.code==="Digit2") setWeap(1); if(e.code==="KeyR") startReload(me) });
 addEventListener("keyup", e=>keys[e.code]=false);
 addEventListener("mousedown", e=>{ if(running&&document.pointerLockElement){ mouseDown=true; if(me.weap===1) fire(me) } });
@@ -343,7 +343,7 @@ function step(dt, now){
   kick = Math.max(0, kick - dt*.5); gunG.position.z = -.45 + kick; gunG.children[1].material.color.setHex(me && me.weap===1 ? 0xffd166 : 0x4cc9ff);
   if (me){ camera.position.set(me.x, me.feet+1.6, me.z); camera.rotation.set(me.pitch, me.yaw, 0) } else { camera.position.set(30,18,50); camera.lookAt(30,0,20) }
   for (const e of ents) if (e.mesh){ e.mesh.position.set(e.x,e.feet,e.z); e.mesh.rotation.y=e.yaw; const b=e.mesh.userData.bar; b.scale.x=Math.max(.001,e.hp/10); b.lookAt(camera.position); e.mesh.children[1].material.emissiveIntensity = e.inv>0 ? .3+Math.abs(Math.sin(now/80)) : 1.2 }
-  for (let i=lasers.length-1;i>=0;i--){ const l=lasers[i]; l.t-=dt; if(l.m.material) l.m.material.opacity=Math.max(0,l.t*10); if(l.t<=0){ scene.remove(l.m); l.m.geometry.dispose(); lasers.splice(i,1) } }
+  for (let i=lasers.length-1;i>=0;i--){ const l=lasers[i]; l.t-=dt; if(l.m.material) l.m.material.opacity=Math.max(0,l.t*10); if(l.t<=0){ scene.remove(l.m); l.m.geometry.dispose(); if(l.m.material) l.m.material.dispose(); lasers.splice(i,1) } }
 }
 genLevel(); buildWorld(); requestAnimationFrame(tick);
 window.__lt = { scene, get me(){return me}, lights:()=>{ let n=0; scene.traverse(o=>{ if(o.isPointLight) n++ }); return n }, step: (dt)=>step(dt, performance.now()), get st(){return {running,paused,over,tLeft}}, get ents(){return ents}, get score(){return score}, startGame, path, cell:()=>cell, nb, bfsAll, idx };
