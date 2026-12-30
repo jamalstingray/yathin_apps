@@ -9,7 +9,8 @@
 (function () {
   "use strict";
   if (window.__yrsAI) return; window.__yrsAI = 1;
-  var L = localStorage, KP = "yrs-ai-provider", KG = "ya-gemini-key", GEMINI_MODEL = "gemini-2.5-flash";
+  var L = (function () { var s = null, m = {}; try { s = window.localStorage; s.getItem("x") } catch (e) { s = null }   /* storage blocked: keep values in memory so the page still works */
+    return { getItem: function (k) { try { return s ? s.getItem(k) : (k in m ? m[k] : null) } catch (e) { return k in m ? m[k] : null } }, setItem: function (k, v) { m[k] = String(v); try { if (s) s.setItem(k, v) } catch (e) { } }, removeItem: function (k) { delete m[k]; try { if (s) s.removeItem(k) } catch (e) { } } } })(), KP = "yrs-ai-provider", KG = "ya-gemini-key", GEMINI_MODEL = "gemini-2.5-flash";
   var AG_DOWNLOAD = "https://antigravity.google/download", AG_DOCS = "https://antigravity.google/docs/features";
   function $(s, r) { return (r || document).querySelector(s) }
   function el(tag, attrs, kids) {

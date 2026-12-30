@@ -408,7 +408,7 @@ robot.stop()
   };
   RS.code = lang => { try { return (LANGS[lang] || LANGS.py).gen() } catch (e) { console.error(e); return "// couldn't make " + lang + " code: " + e.message } };
   RS.languages = LANGS;
-  let lang = localStorage.getItem("yrs-lang") || "py"; if (!LANGS[lang]) lang = "py";
+  let lang = (() => { try { return localStorage.getItem("yrs-lang") } catch (e) { return null } })() || "py"; if (!LANGS[lang]) lang = "py";
   function render() {
     const pre = $("#py"); if (!pre) return;
     pre.textContent = RS.code(lang);
@@ -417,7 +417,7 @@ robot.stop()
     const d = $("#codeDl"); if (d) d.lastChild.textContent = LANGS[lang].ext === "ino" ? ".ino" : "." + LANGS[lang].ext;
   }
   RS.renderCode = render;
-  document.querySelectorAll("#langChips [data-lang]").forEach(c => c.onclick = () => { lang = c.dataset.lang; localStorage.setItem("yrs-lang", lang); render() });
+  document.querySelectorAll("#langChips [data-lang]").forEach(c => c.onclick = () => { lang = c.dataset.lang; try { localStorage.setItem("yrs-lang", lang) } catch (e) { } render() });
   const dl = (name, text, type) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove() }, 1000) };
   if ($("#codeDl")) $("#codeDl").onclick = () => { const L = LANGS[lang]; const name = lang === "cpp" ? base() + "/" + base() + ".ino" : lang === "mpy" ? "main.py" : base() + "." + L.ext; dl(name.split("/").pop(), RS.code(lang), L.type) };
   if ($("#pyCopy")) $("#pyCopy").onclick = async () => { try { await navigator.clipboard.writeText(RS.code(lang)); const t = $("#toast"); t.textContent = "Copied " + LANGS[lang].name; t.classList.add("on"); setTimeout(() => t.classList.remove("on"), 2000) } catch (e) { } };

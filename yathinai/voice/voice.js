@@ -1,7 +1,8 @@
 /* Yathin AI Voice: "Hey Yathin" wake word (Web Speech API), quick skills on the device, everything else from Yathin AI.
    Alarms/reminders live in localStorage "yv-alarms" (Robot Studio's "set alarm" block adds to the same list). */
 (function () {
-  const $ = s => document.querySelector(s), L = localStorage;
+  const $ = s => document.querySelector(s), L = (function () { var s = null, m = {}; try { s = window.localStorage; s.getItem("x") } catch (e) { s = null }   /* storage blocked: keep values in memory so the page still works */
+    return { getItem: function (k) { try { return s ? s.getItem(k) : (k in m ? m[k] : null) } catch (e) { return k in m ? m[k] : null } }, setItem: function (k, v) { m[k] = String(v); try { if (s) s.setItem(k, v) } catch (e) { } }, removeItem: function (k) { delete m[k]; try { if (s) s.removeItem(k) } catch (e) { } } } })();
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const isSafari = /^((?!chrome|chromium|android|crios|edg|fxios).)*safari/i.test(navigator.userAgent);
   const WAKE = /\b(hey|hi|okay|ok|a|hay)[ ,]+(yathin|yatin|yathan|yeah thin|ya thin|nathan|within|yatheen|ya then)\b/i;
@@ -150,7 +151,7 @@
 
   /* ---------------- weather (Open-Meteo, free, no key) ---------------- */
   const WMO = { 0: "clear", 1: "mostly clear", 2: "partly cloudy", 3: "cloudy", 45: "foggy", 48: "foggy", 51: "drizzly", 53: "drizzly", 55: "drizzly", 61: "rainy", 63: "rainy", 65: "very rainy", 66: "icy rain", 67: "icy rain", 71: "snowy", 73: "snowy", 75: "very snowy", 77: "snowy", 80: "showery", 81: "showery", 82: "stormy with showers", 85: "snow showers", 86: "snow showers", 95: "stormy", 96: "stormy with hail", 99: "stormy with hail" };
-  const where = () => new Promise(res => { const c = JSON.parse(sessionStorage.getItem("yv-loc") || "null"); if (c) return res(c); if (!navigator.geolocation) return res(null); navigator.geolocation.getCurrentPosition(p => { const v = { lat: p.coords.latitude, lon: p.coords.longitude }; sessionStorage.setItem("yv-loc", JSON.stringify(v)); res(v) }, () => res(null), { timeout: 10000, maximumAge: 36e5 }) });
+  const where = () => new Promise(res => { let c = null; try { c = JSON.parse(sessionStorage.getItem("yv-loc") || "null") } catch (e) { } if (c) return res(c); if (!navigator.geolocation) return res(null); navigator.geolocation.getCurrentPosition(p => { const v = { lat: p.coords.latitude, lon: p.coords.longitude }; try { sessionStorage.setItem("yv-loc", JSON.stringify(v)) } catch (e) { } res(v) }, () => res(null), { timeout: 10000, maximumAge: 36e5 }) });
   async function weatherSkill(s) {
     const tomorrow = /tomorrow/.test(s), loc = await where();
     if (!loc) return "I need your location for the weather. Allow location for this page, then ask again.";

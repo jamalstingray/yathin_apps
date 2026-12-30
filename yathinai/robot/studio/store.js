@@ -100,19 +100,19 @@
     if (!on) return manual();
     const d = dialog('<h3>🐙 Save to GitHub</h3><div id="ghBody"><p>Connecting to GitHub…</p></div>'), say = h => { const b = d.querySelector("#ghBody"); if (b) b.innerHTML = h };
     try {
-      let tok = sessionStorage.getItem("yrs-gh");
+      let tok = null; try { tok = sessionStorage.getItem("yrs-gh") } catch (e) { }
       if (!tok) {
         const s = await W({ op: "start" }); if (!s.device_code) throw new Error(s.message || s.error || "GitHub sign-in isn't available right now");
         say(`<p>1. Copy this code: <b style="font:700 20px var(--mono)">${esc(s.user_code)}</b></p><p>2. <a class="db pri" href="${esc(s.verification_uri)}" target="_blank" rel="noopener">Open GitHub</a>, paste it and press <b>Authorize</b>.</p><p>Waiting for GitHub…</p>`);
         try { await navigator.clipboard.writeText(s.user_code) } catch (e) { }
         let iv = (s.interval || 5) * 1000; const end = Date.now() + (s.expires_in || 900) * 1000;
         while (!tok && Date.now() < end && d.open) { await new Promise(r => setTimeout(r, iv)); const j = await W({ op: "poll", device_code: s.device_code }).catch(() => ({})); if (j.access_token) tok = j.access_token; else if (j.error === "slow_down") iv += 5000; else if (j.error && !/pending|slow_down|rate/.test(j.error)) throw new Error(j.error) }
-        if (!tok) return; sessionStorage.setItem("yrs-gh", tok);
+        if (!tok) return; try { sessionStorage.setItem("yrs-gh", tok) } catch (e) { }
       }
       const H = { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json", "Content-Type": "application/json" };
       say("<p>Creating the repository…</p>");
       let repo = null;
-      for (let i = 0; i < 4 && !repo; i++) { const r = await fetch("https://api.github.com/user/repos", { method: "POST", headers: H, body: JSON.stringify({ name: i ? repoName + "-" + (i + 1) : repoName, description: (name + " · robot program made with Robot Studio").slice(0, 300), auto_init: false }) }); if (r.status === 401) { sessionStorage.removeItem("yrs-gh"); throw new Error("GitHub sign-in expired. Try again.") } if (r.ok) repo = await r.json(); else if (r.status !== 422) throw new Error("GitHub said no (" + r.status + ").") }
+      for (let i = 0; i < 4 && !repo; i++) { const r = await fetch("https://api.github.com/user/repos", { method: "POST", headers: H, body: JSON.stringify({ name: i ? repoName + "-" + (i + 1) : repoName, description: (name + " · robot program made with Robot Studio").slice(0, 300), auto_init: false }) }); if (r.status === 401) { try { sessionStorage.removeItem("yrs-gh") } catch (e) { } throw new Error("GitHub sign-in expired. Try again.") } if (r.ok) repo = await r.json(); else if (r.status !== 422) throw new Error("GitHub said no (" + r.status + ").") }
       for (let i = 0; i < files.length; i++) { say(`<p>Uploading ${i + 1} of ${files.length}…</p>`); const path = files[i].name.replace(/^[^/]+\//, ""); const r = await fetch(`https://api.github.com/repos/${repo.full_name}/contents/${path.split("/").map(encodeURIComponent).join("/")}`, { method: "PUT", headers: H, body: JSON.stringify({ message: "Add " + path + " (made with Robot Studio)", content: b64(files[i].text) }) }); if (!r.ok) throw new Error("Upload of " + path + " failed (" + r.status + ").") }
       say(`<p>✅ Saved to <a href="${esc(repo.html_url)}" target="_blank" rel="noopener">${esc(repo.full_name)}</a>.</p>`);
     } catch (e) { say(`<p>${esc(e.message || e)}</p><p><button class="db" id="ghMan">Download zip + open GitHub instead</button></p>`); const b = d.querySelector("#ghMan"); if (b) b.onclick = () => { d.close(); manual() } }

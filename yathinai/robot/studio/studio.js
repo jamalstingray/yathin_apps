@@ -5,7 +5,8 @@
    Yathin AI · Part of Yathin Looops · Created by Yathin Pedamallu */
 (function () {
   "use strict";
-  const $ = s => document.querySelector(s), L = localStorage;
+  const $ = s => document.querySelector(s), L = (function () { var s = null, m = {}; try { s = window.localStorage; s.getItem("x") } catch (e) { s = null }   /* storage blocked: keep values in memory so the page still works */
+    return { getItem: function (k) { try { return s ? s.getItem(k) : (k in m ? m[k] : null) } catch (e) { return k in m ? m[k] : null } }, setItem: function (k, v) { m[k] = String(v); try { if (s) s.setItem(k, v) } catch (e) { } }, removeItem: function (k) { delete m[k]; try { if (s) s.removeItem(k) } catch (e) { } } } })();
   const TURN_DEG_PER_SEC = 150;          // 90° in 0.6 s: matches MS_PER_90 = 600 in the firmware and TURN_SECONDS_PER_90 = 0.6 in yathin_robot.py
   const SIM_CM_PER_SEC = 25;
   const COLORS = { red: "#ef4444", orange: "#f97316", yellow: "#facc15", green: "#22c55e", blue: "#3b82f6", purple: "#a855f7", pink: "#ec4899", white: "#ffffff", off: null };

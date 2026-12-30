@@ -11,7 +11,8 @@
   "use strict";
   function create(hooks) {
   const H = Object.assign({ log() { }, toast() { }, showHelp() { }, lost() { }, setProfile() { }, RS: () => window.robotStudio || {}, rawDebug: () => false }, hooks || {});
-  const L = localStorage;
+  const L = (function () { var s = null, m = {}; try { s = window.localStorage; s.getItem("x") } catch (e) { s = null }   /* storage blocked: keep values in memory so the page still works */
+    return { getItem: function (k) { try { return s ? s.getItem(k) : (k in m ? m[k] : null) } catch (e) { return k in m ? m[k] : null } }, setItem: function (k, v) { m[k] = String(v); try { if (s) s.setItem(k, v) } catch (e) { } }, removeItem: function (k) { delete m[k]; try { if (s) s.removeItem(k) } catch (e) { } } } })();
   const sleepRaw = ms => new Promise(r => setTimeout(r, ms));
   const NUS = "6e400001-b5a3-f393-e0a9-e50e24dcca9e", NUS_RX = "6e400002-b5a3-f393-e0a9-e50e24dcca9e", NUS_TX = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
   const MB_UART = "e95d93af-251d-470a-a062-fa1922dfa9a8", MB_TX = "e95d9775-251d-470a-a062-fa1922dfa9a8", MB_RX = "e95d23c4-251d-470a-a062-fa1922dfa9a8";

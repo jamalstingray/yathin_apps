@@ -2,7 +2,7 @@
    Network first (skipping the browser's HTTP cache), so a new version shows up on the next load; the cache is only used offline.
    Published sites (/sitefromscratch/s/<id>) load the site page (site/) and fetch the site itself from the network.
    Language runtimes come from free CDNs and are cached by the browser itself; Yathin AI and Google are never cached here. */
-const VERSION = "sfs-2026-12-30-9";
+const VERSION = "sfs-2026-12-30-10";
 const CACHE = "site-from-scratch-" + VERSION;
 const SHELL = ["./", "index.html", "site/", "app.css", "app.js", "langs.js", "preview.js", "runner.js", "store.js", "modes.js", "robot-mode.js", "board-mode.js", "bot-mode.js", "data-mode.js", "arduino-stub.js", "modes.css", "xrun-worker.js", "ai-helper.js", "ai-helper.css",
   "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "gemini-logo.png", "vendor/cm6.js",
