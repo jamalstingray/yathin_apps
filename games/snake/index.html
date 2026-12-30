@@ -102,7 +102,7 @@ try{const o=JSON.parse(LS.getItem('snake_opts')||'null'),ok={speed:['slow','norm
 let W=0,H=0,DPR=1,cols=17,rows=15,cell=30,ox=0,oy=0;
 let body=[],prevBody=[],dir={x:1,y:0},queue=[],apples=[],score=0,state='menu',acc=0,stepMs=125;
 let particles=[],floaters=[],shake=0,lastT=performance.now(),deadAt=0,blinkT=0,eatPulse=0;
-let muted=LS.getItem('gc_muted')==='1';
+let muted=LS.getItem('gc_muted')==='1',hiAtStart=0;
 
 /* ---------- audio ---------- */
 let AC=null;
@@ -145,7 +145,7 @@ function newGame(menuPreview){
   body=[{x:sx,y:sy},{x:sx-1,y:sy},{x:sx-2,y:sy}];
   prevBody=body.map(p=>({...p}));dir={x:1,y:0};queue=[];apples=[];score=0;acc=0;particles=[];floaters=[];
   const n=+opts.apples;for(let i=0;i<n;i++)spawnApple(i===0?{x:Math.min(cols-2,sx+Math.ceil(cols/2)),y:sy}:null);
-  $('score').textContent=0;$('best').textContent=getHi();
+  $('score').textContent=0;$('best').textContent=getHi();hiAtStart=getHi();
   if(!menuPreview){state='ready';$('hint').classList.remove('hidden');}
 }
 function spawnApple(pref){
@@ -203,7 +203,7 @@ function showOver(won){
   state='over';const hi=Math.max(getHi(),score);LS.setItem(hiKey(),hi);
   $('overTitle').textContent=won?'You win! 🎉':'Game over';
   $('oScore').textContent=score;$('oBest').textContent=hi;
-  $('overMsg').textContent=won?'You filled the whole board!':(score>0&&score>=hi?'New high score!':'');
+  $('overMsg').textContent=won?'You filled the whole board!':(score>0&&score>hiAtStart?'New high score!':'');
   $('over').classList.remove('hidden');
 }
 function play(){ $('menu').classList.add('hidden');$('over').classList.add('hidden');newGame(false);beep(600,.06,'sine',.05);}
@@ -216,6 +216,7 @@ addEventListener('keydown',e=>{
   const k=KEYS[e.code];
   if(k){e.preventDefault();inputDir({x:k[0],y:k[1]});return;}
   if(e.code==='Space'||e.code==='Enter'){
+    if(e.target.closest&&e.target.closest('button,a'))return; // let a focused option/button do its own click
     if(state==='menu'||state==='over'){e.preventDefault();play();}
   }
 });
