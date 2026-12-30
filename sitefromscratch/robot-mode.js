@@ -37,13 +37,14 @@ export function createRobotMode(app) {
     nodevice: "No robot picked. Plug in the cable (a data cable, not a charge-only one), turn the robot on, press Connect and pick its port.",
     busy: "The port is busy: close Robot Studio, the Arduino Serial Monitor or other tabs using the robot, then Connect again."
   };
-  const LINK = window.YRLink ? window.YRLink.create({
+  // the shared link reads localStorage, which throws when the browser blocks storage: without a link only real robots are off, the app still opens
+  const LINK = (() => { try { return window.YRLink ? window.YRLink.create({
     log, toast: t => toast(t), showHelp: why => { if (helpText[why]) log("💡 " + helpText[why]) },
     lost: (why, src) => { if (!hw || (src && hw.port !== src && hw.dev !== src)) return; const h = hw; hw = null; try { h.link && h.link.kill() } catch (e) { } try { h.close(true) } catch (e) { } if (running) stop(); log("⚠️ " + why, "e"); draw() },
     setProfile: id => { const P = app.project(); if (P && P.mode === "robot" && P.robot !== id && ROBOTS.includes(id)) { P.robot = id; app.save(); log("🤖 Found a " + RS().getProfile(id).name); draw() } },
     RS: () => ({ detectProfile: RS().detectProfile, profile: profile(), capsProfile: caps => log("🤖 The robot says it has: " + String(caps).replace(/^CAPS\s*/, "")) }),
     httpsBlocked: host => log("Couldn't reach http://" + host + ". Secure (https) pages like this one can't talk to robots on your Wi-Fi by plain http. Fix: in Chrome, click the 🔒 next to the address › Site settings › Insecure content › Allow, reload, and Connect again. Or use 🔌 USB / 🔵 Bluetooth.", "e")
-  }) : null;
+  }) : null } catch (e) { return null } })();
   if ("serial" in navigator) navigator.serial.addEventListener("disconnect", e => { if (hw && hw.port === e.target) { const h = hw; hw = null; try { h.close(true) } catch (x) { } if (running) stop(); log("⚠️ USB cable unplugged", "e"); draw() } });
 
   async function connect() {

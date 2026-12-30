@@ -21,6 +21,8 @@ function el(tag, attrs, kids) {
   return e;
 }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+// localStorage throws in some browsers (all cookies blocked, some private modes): reading it unguarded stopped the whole app
+const LS = { get(k) { try { return localStorage.getItem(k) } catch (e) { return null } }, set(k, v) { try { localStorage.setItem(k, v) } catch (e) { } } };
 function toast(t) { const x = $("#toast"); x.textContent = t; x.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => x.classList.remove("on"), 2600) }
 window.sfsToast = toast;
 const logo = name => "logos/" + (name || "html5") + ".svg";
@@ -93,7 +95,7 @@ function onEdit(st) {
   if (isWeb() && $("#liveChk").checked) { clearTimeout(liveT); liveT = setTimeout(() => refreshPreview(), 700) }
 }
 function setTheme(dark) {
-  document.documentElement.dataset.theme = dark ? "dark" : ""; localStorage.setItem("sfs-theme", dark ? "dark" : "light");
+  document.documentElement.dataset.theme = dark ? "dark" : ""; LS.set("sfs-theme", dark ? "dark" : "light");
   $('meta[name="theme-color"]').content = dark ? "#211f26" : "#f3edf7";
   for (const [p, s] of states) states.set(p, s.update({ effects: themeC.reconfigure(dark ? CM.oneDark : lightTheme) }).state);
   if (view && curPath && states.has(curPath)) view.setState(states.get(curPath));
@@ -143,14 +145,16 @@ function drawTree() {
       const li = el("li", { role: "treeitem", "aria-expanded": collapsed.has(it.path) ? "false" : "true", style: "--d:" + d, tabindex: "0", title: it.path },
         [el("span", { text: collapsed.has(it.path) ? "▸" : "▾", style: "width:16px;text-align:center" }), el("span", { class: "nm", text: name }),
           el("span", { class: "acts" }, [el("button", { type: "button", title: "New file here", "aria-label": "New file in " + it.path, text: "+", onclick: e => { e.stopPropagation(); newFile(it.path + "/") } }), el("button", { type: "button", title: "Rename folder", "aria-label": "Rename " + it.path, text: "✎", onclick: e => { e.stopPropagation(); renamePath(it.path, true) } }), el("button", { type: "button", title: "Delete folder", "aria-label": "Delete " + it.path, text: "🗑", onclick: e => { e.stopPropagation(); deletePath(it.path, true) } })])]);
-      li.onclick = () => { collapsed.has(it.path) ? collapsed.delete(it.path) : collapsed.add(it.path); drawTree() };
+      li.onclick = () => { collapsed.has(it.path) ? collapsed.delete(it.path) : collapsed.add(it.path); drawTree(); ul.querySelector(`li[title="${CSS.escape(it.path)}"]`)?.focus() };
+      // folders took focus but no keys: Enter/Space open or close them, like a click
+      li.onkeydown = e => { if (e.target !== li) return; if (e.key === "Enter" || e.key === " ") { e.preventDefault(); li.onclick() } if (e.key === "F2") renamePath(it.path, true); if (e.key === "Delete") deletePath(it.path, true) };
       ul.append(li); continue;
     }
     const li = el("li", { role: "treeitem", class: it.path === curPath ? "cur" : "", style: "--d:" + d, tabindex: "0", title: it.path },
       [el("img", { src: fileIcon(it.path), alt: "" }), el("span", { class: "nm", text: name }), L.kind === "run" && it.path === mainP ? el("span", { class: "main", title: "▶ Run runs this file", text: "main" }) : null,
         el("span", { class: "acts" }, [el("button", { type: "button", title: "Rename", "aria-label": "Rename " + it.path, text: "✎", onclick: e => { e.stopPropagation(); renamePath(it.path) } }), el("button", { type: "button", title: "Delete", "aria-label": "Delete " + it.path, text: "🗑", onclick: e => { e.stopPropagation(); deletePath(it.path) } })])]);
     li.onclick = () => openFile(it.path);
-    li.onkeydown = e => { if (e.key === "Enter") openFile(it.path); if (e.key === "Delete") deletePath(it.path); if (e.key === "F2") renamePath(it.path) };
+    li.onkeydown = e => { if (e.target !== li) return; if (e.key === "Enter") openFile(it.path); if (e.key === "Delete") deletePath(it.path); if (e.key === "F2") renamePath(it.path) };
     ul.append(li);
   }
   // page picker for the preview
@@ -188,7 +192,7 @@ async function renamePath(path, folder) {
   for (const [a, b] of moves) {
     P.files[b] = P.files[a]; delete P.files[a];
     if (states.has(a)) { states.delete(a) }
-    P.open = P.open.map(x => x === a ? b : x); if (curPath === a) curPath = b; if (P.main === a) P.main = b;
+    P.open = P.open.map(x => x === a ? b : x); if (curPath === a) curPath = b; if (P.main === a) P.main = b; if (P.page === a) P.page = b;
   }
   if (folder) P.folders = (P.folders || []).map(f => f === path ? to : f.startsWith(path + "/") ? to + f.slice(path.length) : f);
   if (curPath && P.files[curPath]) openFile(curPath); else { drawTabs(); drawTree() }
@@ -211,6 +215,8 @@ async function uploadFiles(list) {
     else P.files[name] = { text: await f.text() };
     states.delete(name); n++;
   }
+  // a file that replaced the one in the editor: show the new text, or the next keystroke saved the old text over it
+  if (curPath && list.some(f => (curFolder() + f.name).replace(/^\/+/, "") === curPath)) openFile(curPath);
   drawTree(); scheduleSave(); refreshPreviewSoon(); toast("Added " + n + " file" + (n === 1 ? "" : "s"));
 }
 function curFolder() { return curPath && curPath.includes("/") ? curPath.slice(0, curPath.lastIndexOf("/") + 1) : "" }
@@ -247,7 +253,7 @@ async function openProject(p) {
   $("#stdinBox").hidden = web || !$("#inBtn").classList.contains("on"); $("#inBtn").hidden = web;
   clearConsole(); hideSites();
   openFile(P.files[P.active] ? P.active : P.open[0]);
-  localStorage.setItem("sfs-last", P.id); await saveNow();
+  LS.set("sfs-last", P.id); await saveNow();
   if (web) refreshPreview(); else if (rb) info("🤖 Pick your robot and how it connects, press Connect, then ▶ Run " + mainFile() + ". No robot? It runs in the simulator.");
   else if (dm) info("📊 Press ▶ Run to run every cell of " + mainFile() + ". Each answer shows as a table on the right.");
   else if (curMode() === "firmware") { info(P.lang === "arduino" ? "🔌 Press ▶ Run to check " + mainFile() + " with a real C++ compiler and see it run on a pretend board." : "🔌 Press ▶ Run to check " + mainFile() + ". Connect a Pico or ESP32 with MicroPython to run it for real."); runner.preload(BY_ID[P.lang === "arduino" ? "cpp" : "python"]) }
@@ -405,7 +411,7 @@ async function showSites() {
         el("button", { class: "btn text", type: "button", text: "Rename", onclick: async () => { const n = await ask("Rename", "New name:", p.name); if (n && n.trim()) { p.name = n.trim().slice(0, 60); await store.put(p); if (P && P.id === p.id) { P.name = p.name; $("#projName").value = p.name } showSites() } } }),
         el("button", { class: "btn text", type: "button", text: "Duplicate", onclick: async () => { const c2 = JSON.parse(JSON.stringify(p)); c2.id = uid(); c2.name = p.name + " (copy)"; c2.created = Date.now(); delete c2.pub; await store.put(c2); toast("Made a copy"); showSites() } }),
         el("button", { class: "btn text", type: "button", text: "History", onclick: () => historyDialog(p) }),
-        el("button", { class: "btn text", type: "button", text: "Delete", style: "color:var(--md-error)", onclick: async () => { if (await confirmBox("Delete “" + p.name + "”?", "This deletes the project and its saved versions from this device. A published link keeps working until you unpublish it.", "Delete forever")) { await store.remove(p.id); if (P && P.id === p.id) { P = null; localStorage.removeItem("sfs-last") } toast("Deleted"); showSites() } } })])]);
+        el("button", { class: "btn text", type: "button", text: "Delete", style: "color:var(--md-error)", onclick: async () => { if (await confirmBox("Delete “" + p.name + "”?", "This deletes the project and its saved versions from this device. A published link keeps working until you unpublish it.", "Delete forever")) { await store.remove(p.id); if (P && P.id === p.id) { P = null; try { localStorage.removeItem("sfs-last") } catch (e) { } } toast("Deleted"); showSites() } } })])]);
     g.append(c);
   }
   $("#sNew", s).onclick = () => newDialog();
@@ -652,7 +658,7 @@ const PUBERR = { too_big: "This website is bigger than the shared publishing ser
 const SITE_ORIGIN = /\.pages\.dev$/.test(location.hostname) ? location.origin : "https://yathinlooops.pages.dev";
 const siteLink = id => SITE_ORIGIN + "/sitefromscratch/s/" + id;
 const isOldLink = u => /workers\.dev\/s\//.test(u || "");
-function pubDev() { let d = localStorage.getItem("sfs-dev"); if (!/^[a-z0-9]{32}$/.test(d || "")) { d = Array.from(crypto.getRandomValues(new Uint8Array(32)), x => "abcdefghijklmnopqrstuvwxyz0123456789"[x % 36]).join(""); localStorage.setItem("sfs-dev", d) } return d }
+function pubDev() { let d = LS.get("sfs-dev"); if (!/^[a-z0-9]{32}$/.test(d || "")) { d = Array.from(crypto.getRandomValues(new Uint8Array(32)), x => "abcdefghijklmnopqrstuvwxyz0123456789"[x % 36]).join(""); LS.set("sfs-dev", d) } return d }
 const BRAIN = () => (window.YAI && YAI.BRAIN) || "https://yathin-ai.yathinlooops.workers.dev";
 async function pubCall(x) {
   try { const r = await fetch(BRAIN(), { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(Object.assign({ v: 2, mode: "site", dev: pubDev() }, x)) }); return [r.status, await r.json().catch(() => ({}))] }
@@ -660,7 +666,7 @@ async function pubCall(x) {
 }
 // a link from before (Yathin AI guest publishing) can still be taken down from here
 async function oldUnpublish(id) {
-  const signed = !!(window.YAI && YAI.user()), gk = localStorage.getItem("yai-pubgk");
+  const signed = !!(window.YAI && YAI.user()), gk = LS.get("yai-pubgk");
   try { const r = await fetch(BRAIN(), { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(Object.assign({ mode: "site", act: "unpublish", id }, signed ? { auth: YAI.sess() } : { gk })) }); return r.ok } catch (e) { return false }
 }
 async function publishDialog(msg) {
@@ -787,9 +793,9 @@ function dragger(handle, onMove) {
     handle.addEventListener("pointermove", mv); handle.addEventListener("pointerup", up);
   });
 }
-dragger($("#split"), e => { const r = $("#ws").getBoundingClientRect(); const w = Math.max(260, Math.min(r.width - 420, r.right - e.clientX)); $("#ws").style.setProperty("--sidew", w + "px"); localStorage.setItem("sfs-sidew", w) });
+dragger($("#split"), e => { const r = $("#ws").getBoundingClientRect(); const w = Math.max(260, Math.min(r.width - 420, r.right - e.clientX)); $("#ws").style.setProperty("--sidew", w + "px"); LS.set("sfs-sidew", w) });
 dragger($("#vsplit"), e => { const r = $("#side").getBoundingClientRect(); const f = Math.max(.2, Math.min(5, (e.clientY - r.top) / Math.max(40, r.bottom - e.clientY))); $("#side").style.setProperty("--pvflex", f) });
-{ const w = +localStorage.getItem("sfs-sidew"); if (w) $("#ws").style.setProperty("--sidew", w + "px") }
+{ const w = +LS.get("sfs-sidew"); if (w) $("#ws").style.setProperty("--sidew", w + "px") }
 const menu = $("#shareMenu");
 $("#shareBtn").onclick = e => { e.stopPropagation(); const on = !menu.classList.contains("on"); menu.classList.toggle("on", on); document.body.classList.toggle("menu-open", on); $("#shareBtn").setAttribute("aria-expanded", on) };
 document.addEventListener("click", e => { if (!menu.contains(e.target)) { menu.classList.remove("on"); document.body.classList.remove("menu-open"); $("#shareBtn").setAttribute("aria-expanded", "false") } });

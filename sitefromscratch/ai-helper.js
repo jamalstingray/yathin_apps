@@ -10,7 +10,7 @@
 (function () {
   "use strict";
   if (window.__sfsAI) return; window.__sfsAI = 1;
-  var L = localStorage, KP = "sfs-ai-provider", KG = "ya-gemini-key", GEMINI_MODEL = "gemini-2.5-flash";
+  var L = (function () { try { localStorage.getItem("x"); return localStorage } catch (e) { var m = {}; return { getItem: function (k) { return k in m ? m[k] : null }, setItem: function (k, v) { m[k] = String(v) }, removeItem: function (k) { delete m[k] } } } })(), KP = "sfs-ai-provider", KG = "ya-gemini-key", GEMINI_MODEL = "gemini-2.5-flash";
   function $(s, r) { return (r || document).querySelector(s) }
   function el(tag, attrs, kids) {
     var e = document.createElement(tag);
