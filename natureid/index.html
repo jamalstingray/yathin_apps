@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>/* Nature ID: Yathin AI is the default brain for someone who hasn't picked one yet; the switch on the page changes it */try{if(!localStorage.getItem("ya-engine")){localStorage.setItem("ya-engine","yathin");localStorage.setItem("ya-engine-asked","1")}}catch(e){}</script>
+<script src="../yai-brain.js?v=13"></script><script src="../ya-safe.js?v=2"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nature ID – Free bug, rock, bird and cloud identifier from a photo</title>
+<meta name="description" content="Nature ID is free: snap a bug, rock, bird, cloud, shell, leaf or animal track and AI tells you what it is, with 3 fun facts and a safety tip. Save your finds. Made by Yathin Pedamallu.">
+<link rel="canonical" href="https://yathinlooops.pages.dev/natureid/">
+<meta property="og:title" content="Nature ID – What did you find?">
+<meta property="og:description" content="Snap a bug, rock, bird, cloud, shell, leaf or animal track. AI names it, gives 3 fun facts and says if it's safe to touch. Free, made by Yathin Pedamallu.">
+<meta property="og:image" content="https://yathinlooops.pages.dev/natureid/icon-512.png">
+<meta property="og:url" content="https://yathinlooops.pages.dev/natureid/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Yathin Looops">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#16a34a">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Nature ID">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Nature ID","description":"Snap a bug, rock, bird, cloud, shell, leaf or animal track and AI tells you what it is, with fun facts and a safety tip.","url":"https://yathinlooops.pages.dev/natureid/","image":"https://yathinlooops.pages.dev/natureid/icon-512.png","applicationCategory":"EducationalApplication","operatingSystem":"Web browser","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"Yathin Pedamallu"},"publisher":{"@type":"Organization","name":"Yathin Looops","url":"https://yathinlooops.pages.dev/"}}</script>
+<script>/* Gemini thinking-level fallback: if the model rejects a thinking level, retry with low, then with none */(function(){var f=window.fetch;if(!f||f.__ya)return;function nf(u,o){var url=String(u&&u.url||u);if(url.indexOf("generativelanguage.googleapis.com")<0||!o||typeof o.body!=="string"||o.body.indexOf("thinkingConfig")<0)return f.apply(this,arguments);var self=this;return f.call(self,u,o).then(function(r){if(r.status!==400)return r;return r.clone().text().then(function(t){if(!/thinking/i.test(t))return r;var b=JSON.parse(o.body),g=b.generationConfig||{};var lv=g.thinkingConfig&&g.thinkingConfig.thinkingLevel;if(lv&&lv!=="low"){g.thinkingConfig={thinkingLevel:"low"};}else{delete g.thinkingConfig;}var o2=Object.assign({},o,{body:JSON.stringify(b)});return nf.call(self,u,o2);});});}nf.__ya=1;window.fetch=nf;})();</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f5f5f7,#000);--card:light-dark(#fff,#1c1c1e);--tx:light-dark(#1d1d1f,#f5f5f7);--tx2:light-dark(#636366,#a1a1a6);--line:light-dark(#e5e5ea,#2c2c2e);--fill:light-dark(#f2f2f7,#2c2c2e);--grad:linear-gradient(90deg,#22c55e,#14b8a6,#38bdf8);--r:24px;font-family:"Geist",-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font-size:16px;line-height:1.5}
+a{color:inherit}.wrap{max-width:980px;margin:0 auto;padding:12px 16px 32px}
+.nav{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 8px;border-radius:999px;background:rgba(29,29,31,.92);color:#f5f5f7;position:sticky;top:10px;z-index:50;box-shadow:0 4px 12px rgba(0,0,0,.14)}
+.nav img{width:32px;height:32px;border-radius:9px}.nav b{font-weight:600}.nav .sp{flex:1}.nav a.home{color:#d1d1d6;text-decoration:none;font-size:14px;padding:6px 12px;border-radius:999px}.nav a.home:hover{background:rgba(255,255,255,.12)}
+.hero{margin-top:16px;border-radius:36px;padding:clamp(24px,5vw,48px);background:radial-gradient(circle at 85% 15%,#38bdf855,transparent 45%),linear-gradient(135deg,#14532d,#0f766e 60%,#0c4a6e);color:#fff;display:grid;gap:12px}
+.eyebrow{display:inline-block;justify-self:start;font-size:13px;font-weight:500;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.14)}
+.hero h1{margin:0;font-size:clamp(40px,7vw,72px);line-height:1.02;letter-spacing:-.02em}
+.hero h1 span{background:linear-gradient(90deg,#86efac,#5eead4,#7dd3fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{margin:0;font-size:clamp(17px,2.2vw,21px);max-width:620px;opacity:.95}.emo{font-size:30px;letter-spacing:6px}
+h2{font-size:clamp(24px,3.4vw,34px);letter-spacing:-.01em;margin:36px 0 6px}.sub{color:var(--tx2);margin:0 0 16px}
+.panel{display:grid;gap:18px;padding:clamp(16px,3vw,26px);background:var(--card);border:1px solid var(--line);border-radius:var(--r)}
+.lbl{font-weight:600;font-size:14px;margin:0 0 8px}
+.chips,.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{all:unset;cursor:pointer;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--fill);font-weight:500;font-size:15px}
+.chip[aria-pressed=true]{background:#1d1d1f;color:#fff;border-color:#1d1d1f}
+@media (prefers-color-scheme:dark){.chip[aria-pressed=true]{background:#f5f5f7;color:#111}}
+.chip:focus-visible,.go:focus-visible,.ghost:focus-visible{outline:2px solid #14b8a6;outline-offset:2px}
+.drop{position:relative;display:grid;place-items:center;gap:6px;min-height:200px;padding:20px;border:2px dashed var(--line);border-radius:20px;background:var(--fill);text-align:center;cursor:pointer;overflow:hidden}
+.drop.over{border-color:#14b8a6}.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}.drop strong{font-size:19px}.drop span{color:var(--tx2);font-size:14px}
+.prev{width:100%;height:260px;border-radius:14px;background:center/contain no-repeat}
+.go,.ghost{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 18px;border-radius:999px;font:inherit;font-weight:600;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--tx);text-decoration:none}
+.go{background:var(--grad);color:#062a1f;border-color:transparent}.go:disabled{opacity:.55;cursor:not-allowed}.ghost.danger{color:light-dark(#b4232a,#ff8a8f)}
+.input{min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--fill);color:var(--tx);font:inherit;flex:1 1 220px;max-width:420px}
+.fine{font-size:13px;color:var(--tx2);margin:0}.fine a{color:light-dark(#0f766e,#5eead4)}
+.seg{display:inline-flex;padding:3px;border-radius:999px;background:var(--fill);border:1px solid var(--line)}
+.seg button{all:unset;cursor:pointer;padding:8px 14px;border-radius:999px;font-weight:600;font-size:14px}
+.seg button[aria-pressed=true]{background:#1d1d1f;color:#fff}.seg button.y[aria-pressed=true]{background:linear-gradient(90deg,#a855f7,#ec4899,#38bdf8)}
+@media (prefers-color-scheme:dark){.seg button[aria-pressed=true]{background:#f5f5f7;color:#111}}
+.status{display:flex;align-items:center;gap:12px}.ring{width:30px;height:30px;border-radius:50%;background:conic-gradient(#22c55e,#14b8a6,#38bdf8,transparent 80%);-webkit-mask:radial-gradient(circle,transparent 9px,#000 10px);mask:radial-gradient(circle,transparent 9px,#000 10px);animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+.err{padding:12px 16px;border-radius:14px;border:1px solid #ef4444;margin:0;font-size:15px}
+[hidden]{display:none!important}
+.res{display:grid;gap:18px;grid-template-columns:minmax(0,220px) minmax(0,1fr);align-items:start;margin-top:16px}
+@media (max-width:680px){.res{grid-template-columns:minmax(0,1fr)}}
+.res img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:16px;background:var(--fill)}
+.res h3{margin:0;font-size:clamp(24px,3vw,30px);line-height:1.15}.sci{font-style:italic;color:var(--tx2);margin:2px 0 0}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tag{font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--fill)}
+.meter{height:10px;border-radius:999px;background:var(--fill);overflow:hidden;margin-top:8px}.meter i{display:block;height:100%;background:var(--grad)}
+.facts{margin:0;padding-left:0;list-style:none;display:grid;gap:8px}.facts li{padding:12px 14px;border-radius:14px;background:var(--fill)}
+.safe{padding:12px 14px;border-radius:14px;border:1px solid}.safe b{display:block}
+.safe.ok{border-color:#22c55e;background:light-dark(#f0fdf4,#052e16)}.safe.care{border-color:#f59e0b;background:light-dark(#fffbeb,#2a1a03)}.safe.danger{border-color:#ef4444;background:light-dark(#fef2f2,#2a0a0a)}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+.find{all:unset;cursor:pointer;display:grid;gap:4px;padding:8px 8px 12px;border-radius:20px;background:var(--card);border:1px solid var(--line)}
+.find img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;background:var(--fill)}.find b{padding:0 4px;font-size:16px;line-height:1.25}.find small{padding:0 4px;color:var(--tx2)}
+.empty{padding:26px;border-radius:var(--r);border:1px dashed var(--line);background:var(--card);color:var(--tx2);text-align:center}
+dialog{width:min(640px,calc(100% - 24px));max-height:calc(100% - 24px);padding:clamp(16px,3vw,26px);border:1px solid var(--line);border-radius:var(--r);background:var(--card);color:var(--tx)}
+dialog::backdrop{background:rgb(0 0 0/.5)}dialog header{display:flex;justify-content:flex-end;margin-bottom:4px}
+.steps{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}.step{padding:18px;border-radius:20px;background:var(--card);border:1px solid var(--line)}.step p{margin:4px 0 0;color:var(--tx2)}.step b{font-size:17px}
+.foot{margin-top:40px;padding:20px 0;border-top:1px solid var(--line);color:var(--tx2);font-size:14px;text-align:center}
+</style>
+<script src="/looops-feedback.js" data-app="Nature ID" async></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="nav"><img src="icon-192.png" alt=""><b>Nature ID</b><span class="sp"></span><a class="home" href="/">Yathin Looops</a></header>
+  <main>
+    <section class="hero">
+      <span class="eyebrow">Free · Yathin AI or Gemini · Created by Yathin Pedamallu</span>
+      <h1><span>Nature ID</span></h1>
+      <p>Found something cool outside? Snap a photo and find out what it is, plus 3 fun facts and whether it's safe to touch.</p>
+      <div class="emo" aria-hidden="true">🐞🪨🐦☁️🐚🍂🐾</div>
+      <div><a class="go" href="#snap">Identify a find</a></div>
+    </section>
+
+    <section id="snap">
+      <h2>What did you find?</h2>
+      <p class="sub">Pick what it is, then take a clear, close photo.</p>
+      <form class="panel" id="form">
+        <div>
+          <p class="lbl" id="catLbl">It's a…</p>
+          <div class="chips" id="cats" role="group" aria-labelledby="catLbl"></div>
+        </div>
+        <label class="drop" id="drop">
+          <input type="file" id="photo" accept="image/*" capture="environment">
+          <div class="prev" id="prev" role="img" aria-label="Your photo" hidden></div>
+          <strong id="dropTitle">📷 Take or upload a photo</strong>
+          <span id="dropHint">Tap to use your camera, or drop a picture here</span>
+        </label>
+        <div>
+          <p class="lbl" id="aiLbl">AI</p>
+          <div class="seg" role="group" aria-labelledby="aiLbl"><button type="button" class="y" id="useY" aria-pressed="true">Yathin AI</button><button type="button" id="useG" aria-pressed="false">Gemini</button></div>
+          <p class="fine" id="aiNote" style="margin-top:8px">Yathin AI is free and needs no key.</p>
+          <div id="keyBox" hidden style="margin-top:10px">
+            <div class="row"><input class="input" id="key" type="password" autocomplete="off" placeholder="Paste your Gemini API key" aria-label="Gemini API key"><button class="ghost" type="button" id="forget" hidden>Forget key</button></div>
+            <p class="fine" style="margin-top:6px">Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. It's saved on this device only.</p>
+          </div>
+        </div>
+        <div class="row"><button class="go" type="submit" id="go">Identify it</button></div>
+        <div class="status" id="status" role="status" hidden><span class="ring" aria-hidden="true"></span><span>Looking closely…</span></div>
+        <p class="err" id="error" role="alert" hidden></p>
+      </form>
+      <div id="result" aria-live="polite"></div>
+    </section>
+
+    <section id="finds">
+      <h2>My Finds</h2>
+      <p class="sub">Everything you save stays on this device. Tap a find to see it again.</p>
+      <div id="grid"></div>
+    </section>
+
+    <section id="how">
+      <h2>How it works</h2>
+      <div class="steps">
+        <div class="step"><b>1. Snap</b><p>Pick Bug, Rock, Bird, Cloud or Other, then take or upload a photo.</p></div>
+        <div class="step"><b>2. Find out</b><p>AI gives its best guess, how sure it is, 3 fun facts and a safety tip.</p></div>
+        <div class="step"><b>3. Collect</b><p>Save it to My Finds with its photo and the date.</p></div>
+      </div>
+      <p class="fine" style="margin-top:14px">AI can be wrong, so never touch or eat something just because the app says it's safe. Ask a grown-up first. Photos go only to the AI you picked (Yathin AI, or Google Gemini with your own key).</p>
+    </section>
+  </main>
+  <footer class="foot">Nature ID · made by <a href="/">Yathin Pedamallu</a>, a 10-year-old developer · <a href="/privacy/">Privacy</a></footer>
+</div>
+
+<dialog id="dlg" aria-label="Your find"><header><button class="ghost" type="button" id="dlgClose">Close</button></header><div id="dlgBody"></div><div class="row" style="margin-top:16px"><button class="ghost danger" type="button" id="del">Delete find</button></div></dialog>
+
+<script>
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const mem = {};
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return mem[k] ?? null; } },
+    set(k, v) { try { localStorage.setItem(k, v); return true; } catch { mem[k] = v; return false; } },
+    del(k) { try { localStorage.removeItem(k); } catch { delete mem[k]; } },
+  };
+  const PH = "yathin-ai-brain-no-key-needed", FK = "natureid-finds";
+  const CATS = [["bug", "🐞 Bug"], ["rock", "🪨 Rock"], ["bird", "🐦 Bird"], ["cloud", "☁️ Cloud"], ["other", "🐚 Other"]];
+  const HINT = { bug: "an insect, spider or other bug", rock: "a rock, mineral, crystal or fossil", bird: "a bird (or a feather or nest)", cloud: "a cloud type in the sky", other: "something from nature such as a shell, leaf, flower, animal track, mushroom or animal" };
+  const state = { cat: "other", image: null, thumb: null, last: null, open: null };
+
+  // category chips
+  $("cats").innerHTML = CATS.map(([v, t]) => `<button type="button" class="chip" data-cat="${v}" aria-pressed="${v === state.cat}">${t}</button>`).join("");
+  $("cats").addEventListener("click", (e) => { const b = e.target.closest("[data-cat]"); if (!b) return; state.cat = b.dataset.cat; $("cats").querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", c === b)); });
+
+  // AI picker: Yathin AI (no key) or Gemini (your own key). The shared yai-brain.js sends Gemini-shaped requests to Yathin AI when it's picked.
+  const engine = () => (window.yaiBrain ? window.yaiBrain.engine() : (store.get("ya-engine") === "yathin" ? "yathin" : "gemini"));
+  const realKey = () => { const k = store.get("ya-gemini-key") || ""; return k === PH ? "" : k; };
+  function syncAI() {
+    const y = engine() === "yathin";
+    $("useY").setAttribute("aria-pressed", y); $("useG").setAttribute("aria-pressed", !y);
+    $("keyBox").hidden = y;
+    $("aiNote").textContent = y ? "Yathin AI is free and needs no key." : "Gemini uses your own free API key.";
+    if (!y && !$("key").value.trim()) $("key").value = realKey();
+    $("forget").hidden = !$("key").value.trim();
+  }
+  function setEngine(v) { if (window.yaiBrain) window.yaiBrain.set(v, true); else store.set("ya-engine", v); syncAI(); }
+  $("useY").onclick = () => setEngine("yathin");
+  $("useG").onclick = () => { setEngine("gemini"); if (!realKey()) $("key").focus(); };
+  $("key").addEventListener("input", () => { $("forget").hidden = !$("key").value.trim(); });
+  $("key").addEventListener("change", () => { const k = $("key").value.trim(); k ? store.set("ya-gemini-key", k) : store.del("ya-gemini-key"); });
+  $("forget").onclick = () => { $("key").value = ""; store.del("ya-gemini-key"); syncAI(); $("key").focus(); };
+  document.addEventListener("click", () => setTimeout(syncAI, 0)); // the shared AI switch can change it too
+  addEventListener("storage", syncAI);
+  syncAI();
+
+  // photo
+  function resize(src, max, q) {
+    return new Promise((res, rej) => {
+      const im = new Image();
+      im.onload = () => { const r = Math.min(1, max / Math.max(im.width, im.height)); const c = document.createElement("canvas"); c.width = Math.round(im.width * r); c.height = Math.round(im.height * r); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL("image/jpeg", q)); };
+      im.onerror = rej; im.src = src;
+    });
+  }
+  async function loadFile(file) {
+    if (!file || !/^image\//.test(file.type)) return fail("That isn't a picture. Try a JPEG or PNG photo.");
+    const url = await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(file); });
+    try { state.image = await resize(url, 768, 0.8); state.thumb = await resize(url, 220, 0.7); } catch { return fail("Couldn't read that picture. Try a JPEG or PNG."); }
+    $("prev").style.backgroundImage = `url("${state.image}")`; $("prev").hidden = false;
+    $("dropTitle").textContent = "Photo ready"; $("dropHint").textContent = "Tap to choose a different one"; $("error").hidden = true;
+  }
+  $("photo").addEventListener("change", (e) => loadFile(e.target.files[0]));
+  const drop = $("drop");
+  ["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach((t) => drop.addEventListener(t, () => drop.classList.remove("over")));
+  drop.addEventListener("drop", (e) => { e.preventDefault(); loadFile(e.dataTransfer.files[0]); });
+
+  const prompt = (cat) => `You are a friendly nature guide for kids. The child says this photo shows ${HINT[cat] || HINT.other}. Identify what is in the photo and return ONLY JSON with this shape:
+{"name":"common name","scientific":"scientific name, or empty if it has none (like a cloud type)","kind":"what kind of thing it is in 2 to 4 words, e.g. Beetle (insect), Igneous rock, Songbird, Cumulus cloud, Sea shell, Oak leaf, Raccoon track","confidence":0-100 integer for how sure you are,"facts":["exactly 3 short, fun, true facts a 10-year-old would enjoy"],"safety":{"level":"safe, careful or danger","note":"one or two short sentences, e.g. don't touch stinging insects, wash your hands after touching rocks, never eat wild plants or mushrooms, watch birds from far away"}}
+If the photo doesn't show anything you can identify, set name to "Not sure", confidence 0, and use the facts to give tips for a better photo. Keep everything kind and simple.`;
+
+  const txt = (v) => (typeof v === "string" ? v.trim() : typeof v === "number" ? String(v) : "");
+  function normalize(o) {
+    const s = o.safety && typeof o.safety === "object" ? o.safety : { note: txt(o.safety) };
+    const lvl = /danger/i.test(s.level) ? "danger" : /care/i.test(s.level) ? "careful" : /safe/i.test(s.level) ? "safe" : "careful";
+    return {
+      name: txt(o.name).slice(0, 80) || "Not sure", scientific: txt(o.scientific).slice(0, 80), kind: txt(o.kind).slice(0, 60),
+      confidence: Math.max(0, Math.min(100, Math.round(parseFloat(o.confidence) || 0))),
+      facts: (Array.isArray(o.facts) ? o.facts : []).map(txt).filter(Boolean).slice(0, 3),
+      safety: { level: lvl, note: txt(s.note).slice(0, 300) || "Ask a grown-up before touching anything you don't know." },
+    };
+  }
+
+  async function identify() {
+    $("error").hidden = true;
+    if (!state.image) return fail("Take or upload a photo first.");
+    const y = engine() === "yathin";
+    const key = y ? (store.get("ya-gemini-key") || PH) : $("key").value.trim();
+    if (!y && !key) return fail("Paste your Gemini API key first (free at aistudio.google.com/apikey), or switch to Yathin AI.");
+    if (!y) store.set("ya-gemini-key", key);
+    busy(true);
+    const who = y ? "Yathin AI" : "Gemini";
+    try {
+      const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt(state.cat) }, { inline_data: { mime_type: "image/jpeg", data: state.image.split(",")[1] } }] }], generationConfig: { responseMimeType: "application/json", thinkingConfig: { thinkingLevel: "minimal" } } }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg = (data.error && (data.error.message || data.error)) || "";
+        if (!y && ((res.status === 400 && /key/i.test(msg)) || res.status === 401 || res.status === 403)) throw new Error("That API key didn't work. Check it at aistudio.google.com/apikey and try again.");
+        if (res.status === 429) throw new Error(who + " is busy or a limit was reached. Wait a minute and try again.");
+        throw new Error(who + " couldn't check that. " + (typeof msg === "string" && msg ? msg : "Please try again."));
+      }
+      const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "";
+      let out;
+      try { out = JSON.parse(text.replace(/^```(json)?|```$/g, "").trim()); } catch { throw new Error(who + " sent back something unexpected. Try again with a clearer photo."); }
+      if (Array.isArray(out)) out = out.find((o) => o && typeof o === "object") || {};
+      if (!out || typeof out !== "object" || !txt(out.name)) throw new Error(who + " couldn't identify this. Try a closer, clearer photo.");
+      state.last = { ...normalize(out), cat: state.cat, thumb: state.thumb, date: Date.now() };
+      $("result").innerHTML = card(state.last, true);
+      $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (err) {
+      fail(err instanceof TypeError ? "Couldn't reach " + who + ". Check your connection and try again." : err.message);
+    } finally { busy(false); }
+  }
+  function busy(on) { $("status").hidden = !on; $("go").disabled = on; }
+  function fail(msg) { $("error").textContent = msg; $("error").hidden = false; }
+  $("form").addEventListener("submit", (e) => { e.preventDefault(); identify(); });
+
+  const SAFE = { safe: ["ok", "✅ Safe to look at"], careful: ["care", "⚠️ Be careful"], danger: ["danger", "⛔ Don't touch"] };
+  const fmtDate = (t) => new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  const catName = (c) => (CATS.find((x) => x[0] === c) || CATS[4])[1];
+  function card(f, fresh) {
+    const s = SAFE[f.safety.level] || SAFE.careful;
+    return `<div class="panel res"><img src="${esc(f.thumb)}" alt="Photo of ${esc(f.name)}">
+      <div style="display:grid;gap:14px">
+        <div><h3>${esc(f.name)}</h3>${f.scientific ? `<p class="sci">${esc(f.scientific)}</p>` : ""}
+          <div class="tags">${f.kind ? `<span class="tag">${esc(f.kind)}</span>` : ""}<span class="tag">${esc(catName(f.cat))}</span>${fresh ? "" : `<span class="tag">Found ${esc(fmtDate(f.date))}</span>`}</div></div>
+        <div><p class="lbl" style="margin:0">How sure: ${f.confidence}%</p><div class="meter" role="img" aria-label="${f.confidence} percent sure"><i style="width:${f.confidence}%"></i></div></div>
+        ${f.facts.length ? `<div><p class="lbl">Fun facts</p><ul class="facts">${f.facts.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+        <div class="safe ${s[0]}"><b>${s[1]}</b>${esc(f.safety.note)}</div>
+        ${fresh ? `<div class="row"><button class="go" type="button" id="save">⭐ Save to My Finds</button></div><p class="fine" id="saveNote" role="status"></p>` : ""}
+      </div></div>`;
+  }
+
+  // My Finds
+  let finds = [];
+  try { finds = JSON.parse(store.get(FK) || "[]"); } catch { finds = []; }
+  finds = (Array.isArray(finds) ? finds : []).filter((f) => f && typeof f === "object" && f.id && f.name).map((f) => ({ ...normalize(f), id: String(f.id), cat: CATS.some((c) => c[0] === f.cat) ? f.cat : "other", date: +f.date || Date.now(), thumb: typeof f.thumb === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(f.thumb) ? f.thumb : "" }));
+  const saveFinds = () => store.set(FK, JSON.stringify(finds));
+  function drawFinds() {
+    $("grid").innerHTML = finds.length
+      ? `<div class="grid">${finds.map((f) => `<button type="button" class="find" data-id="${esc(f.id)}"><img src="${esc(f.thumb)}" alt=""><b>${esc(f.name)}</b><small>${esc(fmtDate(f.date))}</small></button>`).join("")}</div>`
+      : `<div class="empty">No finds yet. Snap something cool and tap “Save to My Finds”.</div>`;
+  }
+  $("result").addEventListener("click", (e) => {
+    if (e.target.id !== "save" || !state.last) return;
+    const f = { ...state.last, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) };
+    finds.unshift(f);
+    if (!saveFinds()) { finds.shift(); $("saveNote").textContent = "Your device is out of space for finds. Delete an old find and try again."; return; }
+    drawFinds(); e.target.disabled = true; e.target.textContent = "Saved ✓"; $("saveNote").textContent = "Saved to My Finds."; state.last = null;
+  });
+  $("grid").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-id]"); if (!b) return;
+    const f = finds.find((x) => x.id === b.dataset.id); if (!f) return;
+    state.open = f.id; $("dlgBody").innerHTML = card(f, false); $("dlg").showModal();
+  });
+  $("dlgClose").onclick = () => $("dlg").close();
+  $("dlg").addEventListener("click", (e) => { if (e.target === $("dlg")) $("dlg").close(); });
+  $("del").onclick = () => { if (!confirm("Delete this find?")) return; finds = finds.filter((x) => x.id !== state.open); saveFinds(); drawFinds(); $("dlg").close(); };
+  drawFinds();
+})();
+</script>
+<script>(function(){try{var b="https://abacus.jasoncameron.dev/hit/praveenp-natureid/";fetch(b+"visits",{mode:"cors"}).catch(function(){});if(!localStorage.getItem("nid_seen")){localStorage.setItem("nid_seen","1");fetch(b+"visitors",{mode:"cors"}).catch(function(){});}}catch(e){}})();</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
+<script src="/click-pop.js" defer></script>
+</body>
+</html>

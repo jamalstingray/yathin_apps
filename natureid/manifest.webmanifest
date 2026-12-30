@@ -1,0 +1,16 @@
+{
+ "name": "Nature ID",
+ "short_name": "Nature ID",
+ "description": "Snap a bug, rock, bird, cloud, shell, leaf or animal track and find out what it is. Made by Yathin Pedamallu.",
+ "id": "/natureid/",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#f5f5f7",
+ "theme_color": "#16a34a",
+ "categories": ["education", "kids"],
+ "icons": [
+  { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+  { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+ ]
+}
