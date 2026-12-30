@@ -67,6 +67,7 @@
       .x-seg button { all: unset; cursor: pointer; padding: 8px 14px; border-radius: var(--r-pill); font: var(--type-label); font-weight: var(--weight-medium); }
       .x-seg button[aria-pressed="true"] { background-color: #facc15; background-image: var(--x-grad); color: #1d1d1f; }
       .x-seg button:focus-visible { outline: 2px solid #0ea5e9; }
+      @media (max-width: 440px) { .x-seg { display: flex; flex-wrap: nowrap; justify-self: stretch; } .x-seg button { flex: 1 1 0; min-width: 0; text-align: center; padding: 8px 6px; font-size: 14px; } }
       .x-status { display: flex; align-items: center; gap: 12px; font: var(--type-body); }
       [hidden] { display: none !important; }
       .x-ring { width: 32px; height: 32px; border-radius: 50%; background: conic-gradient(#f97316, #facc15, #0ea5e9, transparent 80%); -webkit-mask: radial-gradient(circle, transparent 10px, #000 11px); mask: radial-gradient(circle, transparent 10px, #000 11px); animation: x-spin 0.9s linear infinite; flex: none; }
@@ -208,7 +209,8 @@
           });
         }
         async function loadFile(file) {
-          if (!file || !file.type.startsWith("image/")) return;
+          if (!file) return;
+          if (!file.type.startsWith("image/")) return fail("That isn't a photo. Pick a picture (JPG or PNG).");
           const url = await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(file); });
           try { state.image = await resize(url, 1024, 0.8); state.thumb = await resize(url, 300, 0.75); } catch { return fail("Couldn't read that image. Try a JPEG or PNG."); }
           $("preview").style.backgroundImage = `url("${state.image}")`; $("preview").hidden = false;
