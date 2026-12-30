@@ -134,7 +134,7 @@ $("#brand").onclick = () => go("chat");
 /* ---------------- views ---------------- */
 const HERO = () => `<section class="hero"><img src="yathinai_logo.svg" alt="Yathin AI logo">
  <h1><em>Yathin AI</em> — Instant, All-in-One AI for Chat, Code, 3D, Physics, Learning &amp; Games.</h1>
- <p class="by">Part of Yathin Looops (<a href="https://yathinlooops.pages.dev/">yathinlooops.pages.dev</a>) · Created by Yathin Pedamallu</p>
+ <p class="by">Part of Yathin Looops (<a href="https://yathinlooops.com/">yathinlooops.com</a>) · Created by Yathin Pedamallu</p>
  <p class="lead">Open the page and start creating in one click—no complex setup walls, no API keys, and no technical settings in your way. Unlike ordinary text-only chatbots, Yathin AI combines frontier open-weight intelligence with custom-built interactive engines that turn your prompts into live 3D worlds, real-time physics simulations, working code, and playable study games right inside your browser—complete with a dedicated Kids Mode for Learning.</p></section>`;
 const PLANS = () => `<section class="plans" id="plans"><h2>Choose Your Plan</h2><div class="pgrid">
  <div class="plan"><img src="yathinai_logo.svg" alt=""><h3>Free</h3><span class="tag">Free Forever</span><ul>
@@ -164,11 +164,13 @@ const PH = { image: "Describe the image you want", chat: "Message Yathin AI", co
 
 /* info pill (What it does / Plans) */
 document.querySelectorAll(".pill [data-info]").forEach(b => b.onclick = () => {
-  const d = document.createElement("div"); d.id = "infoBox";
+  const old = document.getElementById("infoBox"); if (old) old.remove();   /* one box at a time */
+  const d = document.createElement("div"); d.id = "infoBox"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true");
   d.innerHTML = `<div><button class="x" aria-label="Close">✕</button>${b.dataset.info === "plans" ? PLANS() : HERO()}</div>`;
   d.onclick = e => { if (e.target === d || e.target.classList.contains("x")) d.remove() };
-  document.body.appendChild(d);
+  document.body.appendChild(d); const x = d.querySelector(".x"); if (x) x.focus();
 });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { const d = document.getElementById("infoBox"); if (d) d.remove() } });
 let CL = null;
 
 /* about-only page: show what Yathin AI does + plans, with a button to the real AI */
