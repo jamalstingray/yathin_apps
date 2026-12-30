@@ -165,11 +165,11 @@ function start(){gen++;document.getElementById('start').classList.add('hide');do
 document.getElementById('play').onclick=start;document.getElementById('again').onclick=start;
 document.getElementById('hint').onclick=()=>{if(!running)return;const m=findMove();if(m){hintCell=m;timeLeft=Math.max(1,timeLeft-5);fx.push({kind:'txt',x:m[0],y:m[1],t:.9,T:.9,txt:'−5s',col:'#ffa94d',size:.5});tone(990,.08);updHud();}};
 cv.addEventListener('pointerdown',e=>{e.preventDefault();const r=cv.getBoundingClientRect();const x=Math.floor((e.clientX-r.left)/cell),y=Math.floor((e.clientY-r.top-cell*.2)/cell);tap(x,y);});
-window.addEventListener('resize',()=>{const oc=COLS,or=ROWS;pickDims();if(running&&(oc!==COLS||or!==ROWS)){COLS=oc;ROWS=or;}const wr=document.getElementById('wrap');const aw=wr.clientWidth-16,ah=wr.clientHeight-16;cell=Math.max(16,Math.floor(Math.min(aw/COLS,ah/(ROWS+.25))));dpr=Math.min(2,window.devicePixelRatio||1);cv.width=COLS*cell*dpr;cv.height=(ROWS*cell+cell*.25)*dpr;cv.style.width=COLS*cell+'px';cv.style.height=(ROWS*cell+cell*.25)+'px';});
-document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!running){e.preventDefault();start();}});
+window.addEventListener('resize',()=>{const oc=COLS,or=ROWS;pickDims();if(running&&(oc!==COLS||or!==ROWS)){COLS=oc;ROWS=or;}else if(oc!==COLS||or!==ROWS)generate(); /* idle board must match the new size */const wr=document.getElementById('wrap');const aw=wr.clientWidth-16,ah=wr.clientHeight-16;cell=Math.max(16,Math.floor(Math.min(aw/COLS,ah/(ROWS+.25))));dpr=Math.min(2,window.devicePixelRatio||1);cv.width=COLS*cell*dpr;cv.height=(ROWS*cell+cell*.25)*dpr;cv.style.width=COLS*cell+'px';cv.style.height=(ROWS*cell+cell*.25)+'px';});
+document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('a,button'))return;if((e.key==='Enter'||e.key===' ')&&!running){e.preventDefault();start();}});
 let last=performance.now();
 function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;now+=dt;
- if(running){timeLeft-=dt;if(timeLeft<=0){timeLeft=0;endGame('time');}if(Math.floor(timeLeft*5)!==Math.floor((timeLeft+dt)*5))updHud();}
+ if(running){timeLeft-=dt;if(timeLeft<=0){timeLeft=0;endGame(cleared>=total?'clear':'time');}if(Math.floor(timeLeft*5)!==Math.floor((timeLeft+dt)*5))updHud();}
  fx=fx.filter(f=>(f.t-=dt)>0);rays=rays.filter(r=>(r.t-=dt)>0);shakeT=Math.max(0,shakeT-dt);
  parts=parts.filter(p=>(p.t-=dt)>0);parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=cell*12*dt;p.rot+=p.vr*dt;});
  draw();requestAnimationFrame(loop);}
