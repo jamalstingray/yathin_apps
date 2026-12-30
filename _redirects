@@ -1,2 +1,11 @@
 # Site from Scratch: published websites live at /sitefromscratch/s/<id> (the viewer page fetches the site and shows it)
 /sitefromscratch/s/*  /sitefromscratch/site/  200
+/natureID /natureid/ 301
+/NatureID /natureid/ 301
+/nature-id /natureid/ 301
+/fixitcam /fixitcam/ 301
+/FixItCam /fixitcam/ 301
+/fix-it-cam /fixitcam/ 301
+/focusshield /focusshield/ 301
+/FocusShield /focusshield/ 301
+/focus-shield /focusshield/ 301
