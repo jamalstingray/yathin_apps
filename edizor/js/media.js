@@ -1,7 +1,7 @@
 /* Media: import, probe, thumbnails, waveforms, proxies. Files are read in small slices
    (mediabunny BlobSource), so a 2-hour video never has to fit in memory. */
 import { Input, BlobSource, ALL_FORMATS, CanvasSink, AudioSampleSink, Output, Mp4OutputFormat, StreamTarget, Conversion } from 'mediabunny';
-import * as store from './store.js?v=12';
+import * as store from './store.js?v=13';
 
 export const MEDIA = new Map();
 const VID = /\.(mp4|m4v|mov|webm|mkv|ogv|avi|3gp)$/i, AUD = /\.(mp3|m4a|aac|wav|ogg|oga|opus|flac|weba)$/i, IMG = /\.(png|jpe?g|gif|webp|bmp|avif|svg)$/i;
@@ -85,13 +85,16 @@ async function pump() {
   if (busyTh) return; busyTh = true;
   try {
     while (queue.length) {
-      const j = queue.pop();
+      // one decode pass per file for all its waiting thumbnails, in time order (a separate seek for each one
+      // re-decoded from the keyframe every time, so after a reload the thumbnails trickled in one by one)
+      const j = queue.pop(), batch = [j]; for (let i = queue.length - 1; i >= 0 && batch.length < 40; i--) if (queue[i].m === j.m) batch.push(queue.splice(i, 1)[0]);
+      batch.sort((a, b) => a.t - b.t); let i = 0;
       try {
         if (!j.m.thSink) j.m.thSink = new CanvasSink(j.m.vtrack, { width: 96, height: 54, fit: 'cover', poolSize: 0 });
-        const r = await j.m.thSink.getCanvas(j.t);
-        if (r) { const b = await createImageBitmap(r.canvas); TH.set(j.key, b); while (TH.size > MAXTH) { const k = TH.keys().next().value, v = TH.get(k); if (v && v.close) v.close(); TH.delete(k) } j.redraw && j.redraw() }
-        else TH.delete(j.key);
-      } catch (e) { TH.delete(j.key) }
+        for await (const r of j.m.thSink.canvasesAtTimestamps(batch.map(x => x.t))) { const x = batch[i++];
+          if (r) { const b = await createImageBitmap(r.canvas); TH.set(x.key, b); while (TH.size > MAXTH) { const k = TH.keys().next().value, v = TH.get(k); if (v && v.close) v.close(); TH.delete(k) } } else TH.delete(x.key) }
+        j.redraw && j.redraw();
+      } catch (e) { for (const x of batch.slice(i)) TH.delete(x.key) }
     }
   } finally { busyTh = false }
 }

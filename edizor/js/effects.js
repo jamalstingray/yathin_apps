@@ -400,10 +400,12 @@ export function capWords(tx, dur) {
 export function autoKeys(words) { let best = -1, bl = 3; words.forEach((x, i) => { const w = x.w.replace(/[^\p{L}\p{N}']/gu, '').toLowerCase(); if (!STOP.has(w) && w.length > bl) { bl = w.length; best = i } }); return best }
 function drawCaptions(ctx, W, H, tx, lt, dur) {
   const words = capWords(tx, dur); if (!words.length) return;
-  const size = Math.max(8, (tx.size || .06) * H), caps = tx.caps !== false, font = (FONTS.find(f => f[0] === tx.font) || FONTS[0])[1].replace('{s}', Math.round(size));
-  ctx.font = font; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-  const keys = new Set(String(tx.keys || '').toLowerCase().split(/[,\s]+/).filter(Boolean)), maxW = W * (tx.maxW || .86), per = tx.perPage || 7, lh = size * 1.28, sp = ctx.measureText(' ').width;
-  const label = w => caps ? w.toUpperCase() : w;
+  const caps = tx.caps !== false, fnt = s => (FONTS.find(f => f[0] === tx.font) || FONTS[0])[1].replace('{s}', Math.round(s)); let size = Math.max(8, (tx.size || .06) * H);
+  ctx.font = fnt(size); ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  const label = w => caps ? w.toUpperCase() : w, maxW = W * (tx.maxW || .86);
+  // like drawText: size is a share of the frame height, so on 9:16 a long word ran off the sides; shrink so the widest word fits
+  const mw = Math.max(...words.map(x => ctx.measureText(label(x.w)).width)); if (mw > maxW) { size = Math.max(8, size * maxW / mw); ctx.font = fnt(size) }
+  const keys = new Set(String(tx.keys || '').toLowerCase().split(/[,\s]+/).filter(Boolean)), per = tx.perPage || 7, lh = size * 1.28, sp = ctx.measureText(' ').width;
   // pages of up to 2 lines
   const pages = []; let pg = null, line = 0, lw = 0;
   words.forEach((x, i) => { const w = ctx.measureText(label(x.w)).width; const gap = pg && i > 0 && x.t - words[i - 1].t > (tx.pageGap || 1.6);

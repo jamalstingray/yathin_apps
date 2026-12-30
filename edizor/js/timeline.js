@@ -1,8 +1,8 @@
 /* Canvas timeline: ruler, tracks, clips with thumbnails / waveforms, playhead, beat markers.
    Drag to move (snaps to clips, playhead and beats), drag edges to trim, click the ruler to seek. */
-import { S, track, end, srcTime, commit, place, trim, clipAt, changed, maxDur, gapAt } from './model.js?v=12';
-import { MEDIA, thumb, peaksAt } from './media.js?v=12';
-import { getFx } from './effects.js?v=12';
+import { S, track, end, srcTime, commit, place, trim, clipAt, changed, maxDur, gapAt } from './model.js?v=13';
+import { MEDIA, thumb, peaksAt } from './media.js?v=13';
+import { getFx } from './effects.js?v=13';
 
 const HW = 132, RH = 26, ROWH = { video: 62, audio: 48, text: 34 }, CATC = { beat: '#facc15', style: '#a78bfa', motion: '#38bdf8', transition: '#f472b6', speed: '#fb923c', text: '#34d399' };
 const STEPS = [.1, .25, .5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600];
@@ -31,7 +31,7 @@ export class Timeline {
   xt(x) { return (x - this.hw) / this.pps + this.sx }
   zoom(f, at) { const t = at == null ? this.p.t : at, x = this.tx(t); this.pps = Math.max(.02, Math.min(400, this.pps * f)); this.sx = Math.max(0, t - (x - this.hw) / this.pps); this.redraw(); this.ui.onZoom && this.ui.onZoom(this.pps) }
   setPps(v) { const t = this.p.t, x = this.tx(t); this.pps = v; this.sx = Math.max(0, t - (x - this.hw) / this.pps); this.redraw() }
-  fit() { const d = Math.max(5, ...S.p.clips.map(end)); this.pps = Math.max(.02, (this.W - this.hw - 30) / d); this.sx = 0; this.redraw(); this.ui.onZoom && this.ui.onZoom(this.pps) }
+  fit() { const d = Math.max(5, ...S.p.clips.map(end)); this.pps = Math.max(.02, (this.W - this.hw - Math.min(150, (this.W - this.hw) * .35)) / d); /* room after the end for + Add videos */ this.sx = 0; this.redraw(); this.ui.onZoom && this.ui.onZoom(this.pps) }
   follow() { const x = this.tx(this.p.t); if (x > this.W - 40 || x < this.hw) { this.sx = Math.max(0, this.p.t - (this.W - this.hw) * .15 / this.pps); this.redraw() } }
   hit(e) {
     const r = this.c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, t = this.xt(x), out = { x, y, t };
@@ -66,12 +66,12 @@ export class Timeline {
     if (h.head && h.row) { this.headClick(h); return }
     if (h.clip) {
       if (h.fx) { this.ui.select(h.clip, false, h.fx); this.redraw(); return }
-      const add = e.shiftKey || e.ctrlKey || e.metaKey; if (!S.sel.has(h.clip.id) || add) this.ui.select(h.clip, add);
+      const add = e.shiftKey || e.ctrlKey || e.metaKey; if (!S.sel.has(h.clip.id) || add) this.ui.select(h.clip, add); this.selTrack = h.clip.track;
       if (h.edge) this.drag = { kind: 'trim', c: h.clip, side: h.edge, x0: h.x, orig: JSON.stringify(h.clip), origStart: h.clip.start };
       else this.drag = { kind: 'move', c: h.clip, x0: h.x, y0: h.y, t0: h.t, moved: false, orig: [...S.sel].map(id => S.p.clips.find(c => c.id === id)).filter(Boolean).map(c => ({ c, start: c.start, track: c.track })) };
       this.redraw(); return;
     }
-    this.ui.select(null); if (h.gap) this.selGap = h.gap; this.drag = { kind: 'scrub' }; this.p.seek(Math.max(0, h.t)); this.redraw();
+    this.ui.select(null); this.selTrack = h.row ? h.row.t.id : null; if (h.gap) this.selGap = h.gap; this.drag = { kind: 'scrub' }; this.p.seek(Math.max(0, h.t)); this.redraw();
   }
   headClick(h) {
     const t = h.row.t, lx = h.x, iy = h.y - h.row.y; const icons = this.headIcons(h.row);
@@ -237,7 +237,7 @@ export class Timeline {
 function circ(x, cx, cy, r, bg, ch, fg) { x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fillStyle = bg; x.fill(); x.lineWidth = 1.5; x.strokeStyle = 'rgba(255,255,255,.85)'; x.stroke(); x.fillStyle = fg || '#fff'; x.font = '700 ' + Math.round(r * 1.25) + 'px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(ch, cx, cy + 1); x.textAlign = 'start' }
 function rr(x, a, b, w, h, r) { r = Math.min(r, w / 2, h / 2); x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath() }
 function niceStep(s) { for (const v of [.25, .5, 1, 2, 5, 10, 20, 30, 60, 120, 300, 600]) if (v >= s) return v; return 1200 }
-function lab(t, step) { const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60; const ss = step < 1 ? s.toFixed(step < .5 ? 2 : 1) : String(Math.round(s)); return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + (s < 10 ? '0' : '') + ss }
+function lab(t, step) { t = Math.round(t * 1000) / 1000; const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60; const ss = step < 1 ? s.toFixed(step < .5 ? 2 : 1) : String(Math.round(s)); return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + (s < 10 ? '0' : '') + ss }
 function fmt(t) { const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + s.toFixed(2).padStart(5, '0') }
 
 function sameGap(a, b) { return a === b || (!!a && !!b && a.track === b.track && Math.abs(a.t0 - b.t0) < 1e-6 && Math.abs(a.t1 - b.t1) < 1e-6) }

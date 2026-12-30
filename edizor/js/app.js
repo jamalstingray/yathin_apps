@@ -1,17 +1,17 @@
 /* Edizor app: panels, inspector, keyboard, autosave, beat sync, Yathin AI and export wiring. */
-import { EFFECTS, CATS, PRESETS, POPULAR, presetFromWords, getFx, FONTS, COUNTS, autoKeys } from './effects.js?v=12';
-import * as FXP from './fxpreview.js?v=12';
-import { analyzeRef } from './reference.js?v=12';
-import { check as exportCheck, exportMp4 } from './export.js?v=12';
-import { S, nextAdj, blank, commit, resetHistory, undo, redo, canUndo, canRedo, onChange, changed, clip, track, trackClips, end, duration, clipAt, appendMedia, newText, splitAt, deleteClips, duplicate, addEffect, addTrack, firstTrack, mainVideo, gapsOf, gapAt, closeGap, closeAllGaps, place, prevAdj, maxDur, srcTime, srcOffset, fmt, ASPECTS, trackFor, newClip } from './model.js?v=12';
-import { MEDIA, addFile, onMedia, kindOf, url, makeProxy, loadProxy, decodeMono, forget, meta, uid } from './media.js?v=12';
-import { Player } from './player.js?v=12';
-import { MODE } from './render.js?v=12';
-import { Timeline } from './timeline.js?v=12';
-import { detectBeats } from './beats.js?v=12';
-import * as store from './store.js?v=12';
-import * as AI from './ai.js?v=12';
-import * as YT from './youtube.js?v=12';
+import { EFFECTS, CATS, PRESETS, POPULAR, presetFromWords, getFx, FONTS, COUNTS, autoKeys } from './effects.js?v=13';
+import * as FXP from './fxpreview.js?v=13';
+import { analyzeRef } from './reference.js?v=13';
+import { check as exportCheck, exportMp4 } from './export.js?v=13';
+import { S, nextAdj, blank, commit, resetHistory, undo, redo, canUndo, canRedo, onChange, changed, clip, track, trackClips, end, duration, clipAt, appendMedia, newText, splitAt, deleteClips, duplicate, addEffect, addTrack, firstTrack, mainVideo, gapsOf, gapAt, closeGap, closeAllGaps, place, prevAdj, maxDur, srcTime, srcOffset, fmt, ASPECTS, trackFor, newClip } from './model.js?v=13';
+import { MEDIA, addFile, onMedia, kindOf, url, makeProxy, loadProxy, decodeMono, forget, meta, uid } from './media.js?v=13';
+import { Player } from './player.js?v=13';
+import { MODE } from './render.js?v=13';
+import { Timeline } from './timeline.js?v=13';
+import { detectBeats } from './beats.js?v=13';
+import * as store from './store.js?v=13';
+import * as AI from './ai.js?v=13';
+import * as YT from './youtube.js?v=13';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -125,7 +125,7 @@ function addMediaToTimeline(m, at, tr) {
   let c;
   if (tr && ((tr.kind === 'audio') === (m.kind === 'audio')) && tr.kind !== 'text') { c = newClip(m, tr.id, at || 0); S.p.clips.push(c); place(c, tr.id, at || 0) }
   else { c = appendMedia(m, at); if (at != null) place(c, c.track, at) }
-  if (!S.p.clips.some(x => x !== c) && m.w && m.h) { const r = m.w / m.h; S.p.aspect = r < .7 ? '9:16' : r < .9 ? '4:5' : r < 1.2 ? '1:1' : '16:9' }
+  if (!S.p.clips.some(x => x !== c) && m.w && m.h && !S.p.aspectSet) { const r = m.w / m.h; S.p.aspect = r < .7 ? '9:16' : r < .9 ? '4:5' : r < 1.2 ? '1:1' : '16:9' }
   if (!S.p.clips.some(x => x !== c)) setTimeout(() => tl.fit(), 30);
   ui.select(c); commit(); return c;
 }
@@ -137,7 +137,7 @@ function autoTransitions(list) { const id = $('#autoTr').value; if (!id || !getF
 function placeMany(ms, mode, at, tr) {
   const vis = ms.filter(m => m.status === 'ready' && m.kind !== 'audio'), aud = ms.filter(m => m.status === 'ready' && m.kind === 'audio');
   const first = !S.p.clips.length, made = [];
-  if (first && vis[0] && vis[0].w && vis[0].h) { const r = vis[0].w / vis[0].h; S.p.aspect = r < .7 ? '9:16' : r < .9 ? '4:5' : r < 1.2 ? '1:1' : '16:9' }
+  if (first && vis[0] && vis[0].w && vis[0].h && !S.p.aspectSet) { const r = vis[0].w / vis[0].h; S.p.aspect = r < .7 ? '9:16' : r < .9 ? '4:5' : r < 1.2 ? '1:1' : '16:9' }
   if (!/^(tracks|pip|split[234])$/.test(mode) || vis.length < 2 && !(mode === 'pip' && !first)) mode = 'append';
   if (mode === 'append') {
     const T = tr && tr.kind === 'video' ? tr : firstTrack('video'); let st = at != null ? at : trackEnd(T.id);
@@ -379,7 +379,7 @@ function inspect() {
   if (!sel.length) {
     const d = duration();
     box.innerHTML = `<h3>Project</h3>${row('Length', `<b>${fmt(d, true)}</b>`)}${row('Clips', `<b>${S.p.clips.length}</b>`)}${row('Beats', `<b>${(S.p.beats || []).length}</b>`)}
-      <h3>Shortcuts</h3><ul class="keys"><li><kbd>Space</kbd> play / pause</li><li><kbd>S</kbd> split at the playhead</li><li><kbd>Del</kbd> delete</li><li><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> undo / redo</li><li><kbd>Ctrl</kbd>+<kbd>D</kbd> duplicate</li><li><kbd>←</kbd> <kbd>→</kbd> one frame (<kbd>Shift</kbd> 1 s)</li><li><kbd>+</kbd> <kbd>−</kbd> zoom, <kbd>Ctrl</kbd>+wheel zoom</li></ul>
+      <h3>Shortcuts</h3><ul class="keys"><li><kbd>Space</kbd> play / pause</li><li><kbd>S</kbd> split the selected clip (<kbd>Shift</kbd>+<kbd>S</kbd> every track)</li><li><kbd>Del</kbd> delete</li><li><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> undo / redo</li><li><kbd>Ctrl</kbd>+<kbd>D</kbd> duplicate</li><li><kbd>←</kbd> <kbd>→</kbd> one frame (<kbd>Shift</kbd> 1 s)</li><li><kbd>+</kbd> <kbd>−</kbd> zoom, <kbd>Ctrl</kbd>+wheel zoom</li></ul>
       <p class="muted">Click a clip to change its volume, speed, effects and more.</p>`;
     return;
   }
@@ -453,8 +453,8 @@ $('#insp').addEventListener('input', e => {
   else if (k === 'tr.d') { c.tr.d = v; if (out) out.textContent = v.toFixed(2) + 's' }
   else if (k === 'text.boxOn') { c.text.box = v ? 'rgba(0,0,0,.55)' : null }
   else if (k === 'text.content') { c.text.content = v; c.name = v.slice(0, 30); if (c.text.words) { const ws = v.split(/\s+/).filter(Boolean), old = c.text.words; let last = 0; c.text.words = ws.map((w, i) => { const t = old[i] ? old[i].t : last + .3; last = t; return { w, t, hi: old[i] && old[i].w === w ? old[i].hi : 0 } }) } }
-  else { setK(c, k, v); if (out) out.textContent = /size|stroke/.test(k) ? Math.round(v * 100) : /text\.[xy]|xf\.s|op/.test(k) ? Math.round(v * 100) + '%' : /xf\.r/.test(k) ? v + '°' : /fade/.test(k) ? v.toFixed(1) + 's' : Math.round(v * 100) }
-  player.dirty = true; player.sync(false); tl.redraw();
+  else { setK(c, k, v); if (/^xf\.[xy]$/.test(k)) { clampXf(c); e.target.value = c.xf[k[3]] } if (out) out.textContent = /size|stroke/.test(k) ? Math.round(v * 100) : /text\.[xy]|xf\.s|op/.test(k) ? Math.round(v * 100) + '%' : /xf\.r/.test(k) ? v + '°' : /fade/.test(k) ? v.toFixed(1) + 's' : Math.round(v * 100) }
+  if (/^xf\.(s|pct)$/.test(k)) clampXf(c); player.dirty = true; player.sync(false); tl.redraw();
 });
 $('#insp').addEventListener('change', e => { if (!e.target.dataset.k) return; inspect.editing = false; commit(); });
 $('#insp').addEventListener('click', e => {
@@ -477,21 +477,25 @@ $('#insp').addEventListener('click', e => {
 // ───────── "+ Add videos" at the end of the main track ─────────
 function placeAddEnd() {
   const b = $('#addEnd'); if (!b || !tl.W) return; const T = mainVideo(); const row = T && tl.rows().find(r => r.t === T);
-  let x = tl.tx(T ? trackEnd(T.id) : 0) + 10; const clamped = x > tl.W - 140; b.classList.toggle('mini', clamped);
-  const bw = b.offsetWidth || 120, bh = b.offsetHeight || 34; x = Math.max(tl.hw + 6, Math.min(tl.W - bw - 8, x));
-  // past the visible end it waits in the ruler corner, so it never covers a clip
-  let y = clamped ? 2 : row ? row.y + (row.h - bh) / 2 : 30; if (!clamped) y = Math.max(28, Math.min(tl.H - bh - 4, y)); b.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
+  let x = tl.tx(T ? trackEnd(T.id) : 0) + 10; b.classList.toggle('mini', x > tl.W - 140);
+  let bw = b.offsetWidth || 120, bh = b.offsetHeight || 34; const clamped = x + bw > tl.W - 8; x = Math.max(tl.hw + 6, Math.min(tl.W - bw - 8, x));
+  let y = row ? row.y + (row.h - bh) / 2 : 30; y = Math.max(28, Math.min(tl.H - bh - 4, y));
+  // past the visible end: in the empty space under the tracks, else a small round + at the ruler's right end, so it never covers a clip
+  // or the ruler's time labels (it used to sit on top of the last labels)
+  const rs = tl.rows(), low = rs.length ? rs[rs.length - 1].y + rs[rs.length - 1].h + 4 : 30;
+  b.classList.toggle('dot', clamped && tl.H - low < bh + 4); b.textContent = b.classList.contains('dot') ? '+' : '+ Add videos'; bw = b.offsetWidth || bw; bh = b.offsetHeight || bh;
+  if (clamped) { x = tl.W - bw - 8; y = b.classList.contains('dot') ? 2 : tl.H - bh - 6 } b.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
 }
 // ───────── move / resize the selected video on the preview (picture-in-picture, split cells) ─────────
 function xfRect(c) {
   const cv = $('#screen'), vw = $('#view'), cr = cv.getBoundingClientRect(), vr = vw.getBoundingClientRect(), m = MEDIA.get(c.media); if (!m || !cr.width) return null;
-  const x = c.xf || {}, cw = cr.width, ch = cr.height, cell = x.cell; const rot = ((Math.round((m.rot || 0) / 90) % 4) + 4) % 4;
-  const sw = (rot % 2 ? m.h : m.w) || cw, sh = (rot % 2 ? m.w : m.h) || ch;
+  const x = c.xf || {}, cw = cr.width, ch = cr.height, cell = x.cell;
+  const sw = m.w || cw, sh = m.h || ch; // m.w/m.h are the size as shown (rotation already applied)
   const ox = cell ? cell[0] * cw : 0, oy = cell ? cell[1] * ch : 0, RW = cell ? cell[2] * cw : cw, RH = cell ? cell[3] * ch : ch, s = x.s == null ? 1 : x.s;
   let w, h; if (x.fit === 'fill') { w = RW * s; h = RH * s } else { const k = x.fit === 'cover' ? Math.max(RW / sw, RH / sh) : Math.min(RW / sw, RH / sh); w = sw * k * s; h = sh * k * s }
   const cx = ox + RW / 2 + (x.x || 0) * RW, cy = oy + RH / 2 + (x.y || 0) * RH;
   let l = cx - w / 2, t = cy - h / 2, r = cx + w / 2, b = cy + h / 2; if (cell) { l = Math.max(l, ox); t = Math.max(t, oy); r = Math.min(r, ox + RW); b = Math.min(b, oy + RH) }
-  return { l: cr.left - vr.left + l, t: cr.top - vr.top + t, w: r - l, h: b - t, RW, RH, cx: cr.left + cx, cy: cr.top + cy };
+  return { l: cr.left - vr.left + l, t: cr.top - vr.top + t, w: r - l, h: b - t, W: w, H: h, RW, RH, cx: cr.left + cx, cy: cr.top + cy };
 }
 function updateXfBox() {
   const box = $('#xfBox'), sel = [...S.sel].map(clip).filter(Boolean), c = sel.length === 1 ? sel[0] : null;
@@ -500,6 +504,10 @@ function updateXfBox() {
   const r = xfRect(c); if (!r) { box.hidden = true; return }
   box.hidden = false; Object.assign(box.style, { left: r.l + 'px', top: r.t + 'px', width: Math.max(8, r.w) + 'px', height: Math.max(8, r.h) + 'px' });
 }
+// moving is kept inside the frame (or its split cell): a zoomed-in picture can't be dragged so far that its edge shows,
+// a smaller one can't leave the frame. Rotated pictures are left free (their box isn't a rectangle on the frame).
+function clampXf(c) { const x = c.xf, r = x && !((x.r || 0) % 360) && xfRect(c); if (!r || !r.RW || !r.RH) return;
+  const lx = Math.abs(r.W / r.RW - 1) / 2, ly = Math.abs(r.H / r.RH - 1) / 2; x.x = Math.max(-lx, Math.min(lx, x.x || 0)); x.y = Math.max(-ly, Math.min(ly, x.y || 0)) }
 const xfDrag = { on: false };
 $('#xfBox').addEventListener('pointerdown', e => {
   const c = clip([...S.sel][0]); if (!c) return; e.preventDefault(); e.stopPropagation(); const r = xfRect(c); if (!r) return;
@@ -509,7 +517,7 @@ $('#xfBox').addEventListener('pointerdown', e => {
 $('#xfBox').addEventListener('pointermove', e => {
   if (!xfDrag.on) return; const d = xfDrag, c = d.c;
   if (d.resize) c.xf.s = Math.max(.1, Math.min(5, d.s0 * Math.hypot(e.clientX - d.cx, e.clientY - d.cy) / d.d0));
-  else { c.xf.x = Math.max(-3, Math.min(3, d.sx + (e.clientX - d.x0) / d.rw)); c.xf.y = Math.max(-3, Math.min(3, d.sy + (e.clientY - d.y0) / d.rh)) }
+  else { c.xf.x = Math.max(-3, Math.min(3, d.sx + (e.clientX - d.x0) / d.rw)); c.xf.y = Math.max(-3, Math.min(3, d.sy + (e.clientY - d.y0) / d.rh)) } clampXf(c);
   player.dirty = true; const r = xfRect(c); if (r) Object.assign($('#xfBox').style, { left: r.l + 'px', top: r.t + 'px', width: Math.max(8, r.w) + 'px', height: Math.max(8, r.h) + 'px' });
 });
 // drag the video on the preview to move it, pinch / wheel to zoom (any selected video or picture; else the top one under the pointer)
@@ -531,14 +539,14 @@ function panMove(e) {
   if (!pan.c || !pan.pts.has(e.pointerId)) return; pan.pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); const c = pan.c, P = [...pan.pts.values()];
   const mx = P.reduce((a, p) => a + p.x, 0) / P.length, my = P.reduce((a, p) => a + p.y, 0) / P.length;
   if (P.length > 1 && pan.d0) c.xf.s = Math.max(.1, Math.min(5, pan.s0 * Math.hypot(P[0].x - P[1].x, P[0].y - P[1].y) / pan.d0));
-  c.xf.x = Math.max(-3, Math.min(3, pan.x0 + (mx - pan.mx) / pan.rw)); c.xf.y = Math.max(-3, Math.min(3, pan.y0 + (my - pan.my) / pan.rh)); pan.moved = true;
+  c.xf.x = Math.max(-3, Math.min(3, pan.x0 + (mx - pan.mx) / pan.rw)); c.xf.y = Math.max(-3, Math.min(3, pan.y0 + (my - pan.my) / pan.rh)); clampXf(c); pan.moved = true;
   player.dirty = true; updateXfBox(); liveXf(c);
 }
 function panEnd(e) { if (!pan.pts.has(e.pointerId)) return; pan.pts.delete(e.pointerId); if (pan.pts.size) { panBase(); return } const c = pan.c; pan.c = null; if (c && pan.moved) { commit(); inspect() } }
 function liveXf(c) { const z = $('#insp .zpct'); if (z) { z.value = Math.round((c.xf.s || 1) * 100); const r = z.parentElement.querySelector('input[type=range]'); if (r) r.value = c.xf.s } }
 $('#view').addEventListener('pointerdown', panStart); $('#view').addEventListener('pointermove', panMove); $('#view').addEventListener('pointerup', panEnd); $('#view').addEventListener('pointercancel', panEnd);
 $('#view').addEventListener('wheel', e => { const c = viewTarget(e.clientX, e.clientY); if (!c) return; e.preventDefault(); if (!S.sel.has(c.id)) ui.select(c); c.xf = c.xf || { x: 0, y: 0, s: 1, r: 0, op: 1, fit: 'contain' };
-  c.xf.s = Math.max(.1, Math.min(5, (c.xf.s == null ? 1 : c.xf.s) * Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0015)))); player.dirty = true; updateXfBox(); liveXf(c); clearTimeout(xfEnd.h); xfEnd.h = setTimeout(() => { commit(); inspect() }, 350) }, { passive: false });
+  c.xf.s = Math.max(.1, Math.min(5, (c.xf.s == null ? 1 : c.xf.s) * Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0015)))); clampXf(c); player.dirty = true; updateXfBox(); liveXf(c); clearTimeout(xfEnd.h); xfEnd.h = setTimeout(() => { commit(); inspect() }, 350) }, { passive: false });
 const xfEnd = () => { if (!xfDrag.on) return; xfDrag.on = false; commit(); };
 $('#xfBox').addEventListener('pointerup', xfEnd); $('#xfBox').addEventListener('pointercancel', xfEnd);
 false && $('#xfBox').addEventListener('wheel', e => { const c = clip([...S.sel][0]); if (!c || !c.xf) return; e.preventDefault(); c.xf.s = Math.max(.05, Math.min(4, (c.xf.s || 1) * Math.exp(-e.deltaY * .0015))); player.dirty = true; updateXfBox(); clearTimeout(xfEnd.h); xfEnd.h = setTimeout(() => commit(), 300) }, { passive: false });
@@ -708,7 +716,11 @@ function applyRef(r) {
 }
 
 // ───────── edit actions ─────────
-function doSplit() { const made = splitAt(player.t, S.sel.size ? S.sel : null); if (!made.length) { toast('Put the playhead inside a clip to split it.', 2500, 'warn'); return } commit(); toast('Split ✂') }
+// S splits the selected clip(s); with nothing selected, only the clip under the playhead on the track you last clicked
+// (else the main video track, else the top track that has one). Shift+S splits every track.
+function doSplit(all) { let ids = S.sel.size ? S.sel : null;
+  if (!ids && all !== true) { const T = (tl.selTrack && track(tl.selTrack)) || mainVideo(); const c = (T && clipAt(T.id, player.t)) || S.p.tracks.map(t => clipAt(t.id, player.t)).find(Boolean); ids = new Set([c ? c.id : '-']) }
+  const made = splitAt(player.t, ids); if (!made.length) { toast('Put the playhead inside a clip to split it.', 2500, 'warn'); return } commit(); toast('Split ✂') }
 function doDelete() {
   const sc = clip([...S.sel][0]); if (sc && ui.selFx) { const e = (sc.fx || []).find(f => f.id === ui.selFx); if (e) { removeFx(sc, e); return } }
   if (tl.selJoin && tl.selJoin.c && clip(tl.selJoin.c.id) && clip(tl.selJoin.c.id).tr) { removeTr(clip(tl.selJoin.c.id)); return }
@@ -765,7 +777,7 @@ $('#play').onclick = () => player.toggle(); $('#home').onclick = () => player.se
 $('#fb').onclick = () => player.seek(player.t - 1 / 30); $('#ff').onclick = () => player.seek(player.t + 1 / 30);
 $('#full').onclick = () => { const v = $('#view'); document.fullscreenElement ? document.exitFullscreen() : v.requestFullscreen && v.requestFullscreen() };
 $('#pname').onchange = e => { S.p.name = e.target.value.trim().slice(0, 80) || 'My video'; commit() };
-$('#aspect').onchange = e => { S.p.aspect = e.target.value; commit(); player.resize() };
+$('#aspect').onchange = e => { S.p.aspect = e.target.value; S.p.aspectSet = true; commit(); player.resize() }; // a shape the user picked is kept when videos are added
 $('#import').onclick = () => pickFiles(); $('#import2').onclick = () => pickFiles(); $('#emptyImport').onclick = () => pickFiles(); $('#addEnd').onclick = () => pickFiles({ mode: 'append' });
 $('#newp').onclick = () => newProject();
 
@@ -781,7 +793,7 @@ document.addEventListener('keydown', e => {
   if (mod) return;
   if (/^(arrowleft|arrowright|home|end)$/.test(k)) stopReplay();
   if (k === 'g') { e.preventDefault(); jumpBox(); return }
-  if (k === 's') { e.preventDefault(); doSplit() }
+  if (k === 's') { e.preventDefault(); doSplit(e.shiftKey) }
   else if (k === 'delete' || k === 'backspace') { e.preventDefault(); doDelete() }
   else if (k === 'escape' && tl.selGap) { tl.selGap = null; tl.redraw() }
   else if (k === 'arrowleft') { e.preventDefault(); player.seek(player.t - (e.shiftKey ? 1 : 1 / 30)) }
@@ -1016,7 +1028,10 @@ function saveSoon() { clearTimeout(saveT); saveT = setTimeout(save, 700) }
 // an edit made just before closing or reloading the tab is never lost
 const flushSave = () => { if (saveT) { clearTimeout(saveT); saveT = null; save() } };
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSave() }); window.addEventListener('pagehide', flushSave);
-async function save() { saveT = null; try { await store.set('project', JSON.parse(JSON.stringify(S.p))); $('#saved').textContent = 'Saved'; $('#saved').title = 'Saved on this device ' + new Date().toLocaleTimeString() } catch (e) { $('#saved').textContent = 'Not saved' } }
+async function save() { saveT = null; try { await store.set('project', JSON.parse(JSON.stringify(S.p)));
+    // undo history (last 60 steps, ≤ ~8 MB) and the Ripple switch survive a reload
+    let k = Math.max(0, S.hist.length - 60), sz = 0; for (let i = S.hist.length - 1; i >= k; i--) { sz += S.hist[i].length; if (sz > 8e6) { k = i + 1; break } } k = Math.min(k, Math.max(0, S.hi));
+    await store.set('hist', { id: S.p.id, hi: S.hi - k, hist: S.hist.slice(k), ripple: S.ripple }); $('#saved').textContent = 'Saved'; $('#saved').title = 'Saved on this device ' + new Date().toLocaleTimeString() } catch (e) { $('#saved').textContent = 'Not saved' } }
 async function saveMedia() { try { const list = [...MEDIA.values()].filter(m => m.status === 'ready').map(meta).concat(window.__missing || []); await store.set('media', list) } catch (e) { console.warn('media save', e) } }
 // ───────── files that can't be opened right now: one banner, one button, all clips at once ─────────
 const MISS = () => window.__missing || (window.__missing = []);
@@ -1096,20 +1111,24 @@ async function restore() {
   try { p = await store.get('project'); metas = (await store.get('media')) || [] } catch (e) { }
   if (p && p.tracks) { S.p = Object.assign(blank(), p) }
   resetHistory(); window.__missing = [];
+  try { const h = await store.get('hist'); if (h && p && h.id === S.p.id && h.hist && h.hi >= 0 && h.hi < h.hist.length) { S.hist = h.hist; S.hi = h.hi; S.hist[S.hi] = JSON.stringify(S.p); if (h.ripple) { S.ripple = true; $('#ripple').classList.add('on'); $('#ripple').setAttribute('aria-pressed', 'true') } } } catch (e) { }
   // older projects: a clip whose file was never listed still gets a reconnect entry (named after the clip)
   const known = new Set(metas.map(x => x.id));
   for (const c of S.p.clips) if (c.media && !known.has(c.media)) { known.add(c.media); const t = track(c.track); metas.push({ id: c.media, name: c.name || 'video', kind: t && t.kind === 'audio' ? 'audio' : 'video', size: 0, dur: 0 }) }
   const late = [];
-  for (const x of metas) {
-    const used = S.p.clips.some(c => c.media === x.id); let f = null, fromCopy = false;
+  // all files at once (one after another, the last clips waited for every earlier file's probe before showing a picture)
+  const look = async x => { let f = null, fromCopy = false;
     // the private copy (also found by id for projects saved before the copy was recorded)
     f = await store.opfsFile('edizor-media', x.opfs || x.id); if (f && x.size && f.size !== x.size) f = null; fromCopy = !!f;
     if (!f && x.handle) { try { if (await x.handle.queryPermission({ mode: 'read' }) === 'granted') f = await x.handle.getFile() } catch (e) { } }
     // the private copy is stored under its id (no extension), so give it back its real name and type
     if (f && f.name !== x.name) f = new File([f], x.name, { type: x.type || f.type, lastModified: x.lastModified || Date.now() });
+    return [f, fromCopy] };
+  const found = await Promise.all(metas.map(look));
+  const one = async (x, i) => { const [f, fromCopy] = found[i], used = S.p.clips.some(c => c.media === x.id);
     if (f) { try { const m = await addFile(f, { id: x.id, handle: x.handle, opfs: fromCopy ? (x.opfs || x.id) : null }); if (x.proxy) { m.proxy = x.proxy; await loadProxy(m).catch(() => { }) } if (!m.opfs) late.push(m) } catch (e) { if (used) MISS().push(x) } }
-    else if (used) MISS().push(x);
-  }
+    else if (used) MISS().push(x) };
+  let nx = 0; await Promise.all([0, 1, 2, 3].map(async () => { while (nx < metas.length) { const i = nx++; await one(metas[i], i) } }));
   changed('load'); renderMedia(); saveMedia(); setTimeout(() => tl.fit(), 50);
   late.forEach(keepCopy); armFirstClick();
   // tidy the private disk: copies of files no project uses any more

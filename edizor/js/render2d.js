@@ -49,7 +49,7 @@ export class Renderer2D {
   fit(ctx, img, L) {
     const W = this.w, H = this.h, x = L.xf || {}, rot = ((Math.round((L.rot || 0) / 90) % 4) + 4) % 4;
     const iw = img.displayWidth || img.videoWidth || img.width, ih = img.displayHeight || img.videoHeight || img.height; if (!iw || !ih) return;
-    const sw = L.sw || (rot % 2 ? ih : iw), sh = L.sh || (rot % 2 ? iw : ih); // display size after rotation
+    const w0 = L.sw || iw, h0 = L.sh || ih, sw = rot % 2 ? h0 : w0, sh = rot % 2 ? w0 : h0; // L.sw/L.sh are the source's own size (like render.js); sw/sh = size after rotation
     let RW = W, RH = H, bx = W / 2, by = H / 2; const cl = x.cell;
     ctx.save();
     if (cl && cl[2] > 0) { const g = 1.5, ox = cl[0] * W, oy = cl[1] * H; RW = cl[2] * W; RH = cl[3] * H; bx = ox + RW / 2; by = oy + RH / 2; ctx.beginPath(); ctx.rect(ox + g, oy + g, RW - 2 * g, RH - 2 * g); ctx.clip() }
