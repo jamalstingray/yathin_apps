@@ -638,7 +638,8 @@
         var b = document.getElementById("share-btn"); if (!b) return;
         var url = "https://yathinlooops.pages.dev/";
         var data = { title: "Yathin Looops", text: "Free apps, all in one place. Created by Yathin Pedamallu.", url: url };
-        function done(t) { var o = b.textContent; b.textContent = t; setTimeout(function () { b.textContent = o; }, 1800); }
+        var label = b.textContent, dt = 0; // two quick taps used to leave the button stuck on "Link copied!"
+        function done(t) { b.textContent = t; clearTimeout(dt); dt = setTimeout(function () { b.textContent = label; }, 1800); }
         b.addEventListener("click", function () {
           if (navigator.share) { navigator.share(data).catch(function () {}); return; }
           if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { done("Link copied!"); }, function () { prompt("Copy this link:", url); });
