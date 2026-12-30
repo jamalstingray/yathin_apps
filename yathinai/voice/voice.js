@@ -6,7 +6,7 @@
   const isSafari = /^((?!chrome|chromium|android|crios|edg|fxios).)*safari/i.test(navigator.userAgent);
   const WAKE = /\b(hey|hi|okay|ok|a|hay)[ ,]+(yathin|yatin|yathan|yeah thin|ya thin|nathan|within|yatheen|ya then)\b/i;
   const KIDBAD = /\b(sex|porn|nude|naked|kill|suicide|drug|weed|vape|alcohol|beer|gun|bomb|gambl|casino|dating|boyfriend|girlfriend)/i;
-  const S = Object.assign({ wake: !!SR && !isSafari, kid: false, voice: "", rate: 1 }, JSON.parse(L.getItem("yv-settings") || "{}"));
+  const S = Object.assign({ wake: !!SR && !isSafari, kid: false, voice: "", rate: 1 }, (() => { try { const j = JSON.parse(L.getItem("yv-settings") || "{}"); return j && typeof j === "object" && !Array.isArray(j) ? j : {} } catch (e) { return {} } })());
   const saveS = () => L.setItem("yv-settings", JSON.stringify(S));
   let rec = null, mode = "off", awakeUntil = 0, speaking = false, history = [], ringing = null, sw = null;
   const orb = $("#orbWrap");
@@ -45,7 +45,7 @@
   window.yvSay = say;
 
   /* ---------------- alarms & reminders ---------------- */
-  const loadA = () => { try { return JSON.parse(L.getItem("yv-alarms") || "[]") } catch (e) { return [] } };
+  const loadA = () => { try { const a = JSON.parse(L.getItem("yv-alarms") || "[]"); return Array.isArray(a) ? a.filter(x => x && typeof x === "object" && isFinite(x.at)) : [] } catch (e) { return [] } };
   const saveA = a => { L.setItem("yv-alarms", JSON.stringify(a)); drawA() };
   const fmt = t => { const d = new Date(t), n = new Date(), tm = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); if (d.toDateString() === n.toDateString()) return tm; const tmr = new Date(n.getTime() + 864e5); if (d.toDateString() === tmr.toDateString()) return tm + " tomorrow"; return tm + " " + d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }) };
   function addAlarm(at, text, kind) { const a = loadA(); const it = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), at: +at, text: text || "", kind: kind || "alarm" }; a.push(it); saveA(a); return it }
@@ -74,7 +74,7 @@
     document.querySelectorAll("#tmr").forEach(el => { const s = Math.max(0, Math.round((+el.dataset.at - now) / 1000)); el.textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") });
     if (sw) { const s = (now - sw) / 1000; $("#swTime").textContent = Math.floor(s / 60) + ":" + (s % 60).toFixed(1).padStart(4, "0") }
     const a = loadA(), due = a.filter(x => x.at <= now);
-    if (due.length && !ringing) { saveA(a.filter(x => x.at > now)); ring(due[0]) }
+    if (due.length && !ringing) { const x = due.sort((p, q) => p.at - q.at)[0]; ring(x); saveA(a.filter(y => y !== x)) }   /* one at a time: the others ring after this one is stopped */
   }
   setInterval(tick, 250);
   window.addEventListener("storage", e => { if (e.key === "yv-alarms") drawA() });
