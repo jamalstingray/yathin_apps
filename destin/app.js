@@ -174,13 +174,14 @@ async function resolveStyle(key) {
 }
 
 function parseHash() {
-  let h = location.hash.slice(1); try { h = decodeURIComponent(h); } catch { } // a broken %-code in a link used to stop the whole app
-  const [pos, ...rest] = h.split('&');
+  // split first, then decode each part: a place name with "&" (Ben & Jerry's) used to be cut short
+  const dec = x => { try { return decodeURIComponent(x); } catch { return x; } }; // a broken %-code in a link used to stop the whole app
+  const [pos0, ...rest] = location.hash.slice(1).split('&'); const pos = dec(pos0 || '');
   const out = {};
   const m = pos && pos.split('/').map(Number);
   // shared links can carry anything: only real map positions count (lat 999 used to crash the map)
   if (m && m.length >= 3 && m.every(n => isFinite(n)) && Math.abs(m[1]) <= 85 && Math.abs(m[2]) <= 180) Object.assign(out, { zoom: Math.min(22, Math.max(0, m[0])), lat: m[1], lon: m[2] });
-  rest.forEach(kv => { const i = kv.indexOf('='); if (i > 0) { const k = kv.slice(0, i); if (/^[a-z]{1,12}$/i.test(k) && !(k in out)) out[k] = kv.slice(i + 1).slice(0, 200); } });
+  rest.forEach(kv => { const i = kv.indexOf('='); if (i > 0) { const k = kv.slice(0, i); if (/^[a-z]{1,12}$/i.test(k) && !(k in out)) out[k] = dec(kv.slice(i + 1)).slice(0, 200); } });
   return out;
 }
 const H = parseHash();
@@ -432,6 +433,8 @@ $$('[data-back]').forEach(b => (b.onclick = () => { if (viewStack[viewStack.leng
 function itemHTML(ico, t, st, extra = '') {
   return `<span class="ico">${ico}</span><span class="tx"><div class="t">${esc(t)}</div>${st ? `<div class="st">${esc(st)}</div>` : ''}</span>${extra}`;
 }
+// div items with role=button (they hold a remove button inside) need Enter/Space like a real button
+function kbItem(el) { el.tabIndex = 0; el.addEventListener('keydown', e => { if (e.target === el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); el.click(); } }); }
 function renderHome() {
   const saved = LS.get('saved', []), recent = LS.get('recent', []);
   const sl = $('#savedList'); sl.innerHTML = saved.length ? '' : '<div class="empty">Save places to find them fast, even offline.</div>';
@@ -439,7 +442,7 @@ function renderHome() {
     const b = document.createElement('div'); b.className = 'item'; b.role = 'button';
     b.innerHTML = itemHTML('<span class="ms fill" style="color:#1a73e8">bookmark</span>', p.name, p.address || p.cat, `<button class="icon-btn rm" title="Remove" aria-label="Remove"><span class="ms">close</span></button>`);
     b.onclick = e => { if (e.target.closest('.rm')) { saved.splice(i, 1); LS.set('saved', saved); renderHome(); return; } showPlace(p); };
-    sl.appendChild(b);
+    kbItem(b); sl.appendChild(b);
   });
   const rl = $('#recentList'); rl.innerHTML = recent.length ? '' : '<div class="empty">Your recent searches show up here.</div>';
   recent.slice(0, 8).forEach(p => {
@@ -458,12 +461,12 @@ function renderHome() {
   ol.innerHTML = areas.length ? '' : '<div class="empty">Use the download button on the map to save an area for offline use.</div>';
   areas.forEach(a => {
     const b = document.createElement('div'); b.className = 'item'; b.role = 'button';
-    b.innerHTML = itemHTML('<span class="ms">offline_pin</span>', a.name, `${a.count} tiles · ${(a.bytes / 1048576).toFixed(1)} MB · zoom ≤ ${a.maxZ} · ${new Date(a.ts).toLocaleDateString()}`, `<button class="icon-btn rm" title="Delete all offline tiles"><span class="ms">delete</span></button>`);
+    b.innerHTML = itemHTML('<span class="ms">offline_pin</span>', a.name, `${a.count} tiles · ${(a.bytes / 1048576).toFixed(1)} MB · zoom ≤ ${a.maxZ} · ${new Date(a.ts).toLocaleDateString()}`, `<button class="icon-btn rm" title="Delete all offline tiles" aria-label="Delete all offline tiles"><span class="ms">delete</span></button>`);
     b.onclick = async e => {
       if (e.target.closest('.rm')) { if (!confirm('Delete all downloaded offline map tiles?')) return; await caches.delete(TILE_CACHE); LS.set('offline', []); renderHome(); toast('Offline tiles deleted'); return; }
       map.fitBounds(a.bounds, { padding: 30 });
     };
-    ol.appendChild(b);
+    kbItem(b); ol.appendChild(b);
   });
 }
 
@@ -507,6 +510,7 @@ function fitPad() {
 }
 async function submitSearch(q) {
   if (!q) return;
+  $('#btnClear').hidden = !$('#q').value;
   $('#suggest').hidden = true; $('#q').blur();
   if (!S.online) { const l = localMatches(q); showResults('Saved & recent', l, { note: 'Offline — showing saved and recent places only', markers: true }); return; }
   addRecentQuery(q);
@@ -990,7 +994,7 @@ document.addEventListener('click', e => { if (!e.target.closest('#layersPop,#btn
 
 /* ---------- top search ---------- */
 wireAutocomplete($('#q'), $('#suggest'), {
-  onPick: p => { $('#suggest').hidden = true; $('#q').blur(); if (p.q) { $('#q').value = p.q; return submitSearch(p.q); } $('#q').value = p.name; showPlace(p); },
+  onPick: p => { $('#suggest').hidden = true; $('#q').blur(); if (p.q) { $('#q').value = p.q; return submitSearch(p.q); } $('#q').value = p.name; $('#btnClear').hidden = false; showPlace(p); },
   onSubmit: submitSearch,
 });
 $('#q').addEventListener('input', () => ($('#btnClear').hidden = !$('#q').value));
@@ -1033,10 +1037,13 @@ $('#btnOffline').onclick = () => {
   $('#offInfo').innerHTML = `<b>${tiles.length.toLocaleString()} tiles</b> · zoom 0–${maxZ} · about <b>${(tiles.length * EST_TILE / 1048576).toFixed(0)}–${(tiles.length * EST_TILE * 2 / 1048576).toFixed(0)} MB</b>` +
     (tooBig ? `<br>This view is large, so street detail stops at zoom ${maxZ}. Zoom in and download smaller areas one at a time for full detail.` : maxZ < 14 ? `<br>Detail limited to zoom ${maxZ} to stay under 3,000 tiles.` : '');
   $('#offProg').hidden = true; $('#offStatus').textContent = S.online ? '' : 'You are offline — connect to download.';
-  $('#offGo').disabled = !S.online || !('caches' in window); if (!('caches' in window)) $('#offStatus').textContent = 'This browser does not support offline storage.';
+  $('#offGo').disabled = offRunning || !S.online || !('caches' in window); if (!('caches' in window)) $('#offStatus').textContent = 'This browser does not support offline storage.';
   $('#dlgOffline').showModal();
 };
 $('#offCancel').onclick = () => { offCancel = true; $('#dlgOffline').close(); };
+// Esc closes the dialog too: treat it like Close, so a download never keeps running unseen
+$('#dlgOffline').addEventListener('close', () => { offCancel = true; });
+let offRunning = false;
 async function tileTemplate() {
   const src = map.getSource('openmaptiles');
   if (src?.tiles?.[0]) return src.tiles[0];
@@ -1053,12 +1060,16 @@ async function cacheMapAssets() {
   await Promise.all([...new Set(urls)].map(async u => { try { if (await mc.match(u)) return; const r = await fetch(u); if (r.ok) await mc.put(u, r); } catch {} }));
 }
 $('#offGo').onclick = async () => {
-  if (!offPlan) return;
+  if (!offPlan || offRunning) return;
+  offRunning = true;
+  try { await offDownload(); } finally { offRunning = false; $('#offGo').disabled = false; }
+};
+async function offDownload() {
   offCancel = false; $('#offGo').disabled = true; $('#offProg').hidden = false;
   const { tiles, maxZ, bounds } = offPlan, tc = await caches.open(TILE_CACHE);
   let done = 0, bytes = 0, failed = 0, idx = 0, stopped = '';
   const tpl = await tileTemplate().catch(() => null);
-  if (!tpl) { $('#offStatus').textContent = 'Could not reach OpenFreeMap.'; $('#offGo').disabled = false; return; }
+  if (!tpl) { $('#offStatus').textContent = 'Could not reach OpenFreeMap.'; return; }
   await cacheMapAssets();
   const upd = () => { $('#offBar').style.width = (100 * done / tiles.length).toFixed(1) + '%'; $('#offStatus').textContent = `${done.toLocaleString()} / ${tiles.length.toLocaleString()} tiles · ${(bytes / 1048576).toFixed(1)} MB${failed ? ` · ${failed} failed` : ''}`; };
   async function worker() {
@@ -1086,8 +1097,7 @@ $('#offGo').onclick = async () => {
     $('#offStatus').textContent += stopped ? ` · stopped: ${stopped}` : ' · done ✓ This area now works offline.';
     toast('Area saved for offline use');
   }
-  $('#offGo').disabled = false;
-};
+}
 
 /* ---------- Yathin AI ---------- */
 const AI_URL = 'https://yathin-ai.yathinlooops.workers.dev';

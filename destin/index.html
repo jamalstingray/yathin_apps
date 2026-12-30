@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&display=block">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="app.css?v=2">
 <link rel="canonical" href="https://yathinlooops.com/destin/" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Yathin Looops" />
@@ -102,13 +102,13 @@
     </div>
     <!-- Results -->
     <div class="view" id="vResults" hidden>
-      <div class="view-head"><button class="icon-btn" data-back><span class="ms">arrow_back</span></button><h3 id="resTitle">Results</h3></div>
+      <div class="view-head"><button class="icon-btn" data-back aria-label="Back"><span class="ms">arrow_back</span></button><h3 id="resTitle">Results</h3></div>
       <div id="resNote" class="note" hidden></div>
       <div id="resList" class="list"></div>
     </div>
     <!-- Place -->
     <div class="view" id="vPlace" hidden>
-      <div class="view-head"><button class="icon-btn" data-back><span class="ms">arrow_back</span></button><span class="grow"></span><button class="icon-btn" id="btnClosePlace"><span class="ms">close</span></button></div>
+      <div class="view-head"><button class="icon-btn" data-back aria-label="Back"><span class="ms">arrow_back</span></button><span class="grow"></span><button class="icon-btn" id="btnClosePlace" aria-label="Close"><span class="ms">close</span></button></div>
       <h2 id="pName" class="p-name"></h2>
       <div id="pCat" class="p-cat"></div>
       <div class="actions">
@@ -121,7 +121,7 @@
     </div>
     <!-- Directions -->
     <div class="view" id="vDir" hidden>
-      <div class="view-head"><button class="icon-btn" data-back><span class="ms">arrow_back</span></button>
+      <div class="view-head"><button class="icon-btn" data-back aria-label="Back"><span class="ms">arrow_back</span></button>
         <div class="modes" role="tablist">
           <button class="mode active" data-mode="driving" title="Drive"><span class="ms">directions_car</span></button>
           <button class="mode" data-mode="foot" title="Walk"><span class="ms">directions_walk</span></button>
@@ -131,8 +131,8 @@
       <div class="ab">
         <div class="ab-dots"><span class="dot a"></span><span class="vline"></span><span class="ms dotb">location_on</span></div>
         <div class="ab-inputs">
-          <input id="inA" placeholder="Choose starting point" autocomplete="off">
-          <input id="inB" placeholder="Choose destination" autocomplete="off">
+          <input id="inA" aria-label="Starting point" placeholder="Choose starting point" autocomplete="off">
+          <input id="inB" aria-label="Destination" placeholder="Choose destination" autocomplete="off">
         </div>
         <button class="icon-btn" id="btnSwap" title="Swap start and destination" aria-label="Swap"><span class="ms">swap_vert</span></button>
       </div>
@@ -175,7 +175,7 @@
     <button class="chip" data-q="What's fun nearby?">What's fun nearby?</button>
     <button class="chip" data-q="How's this place?">How's this place?</button>
   </div>
-  <form id="aiForm" class="ai-form"><input id="aiIn" maxlength="1000" placeholder="Ask about places, routes, stops…" autocomplete="off"><button class="icon-btn send" aria-label="Send"><span class="ms fill">send</span></button></form>
+  <form id="aiForm" class="ai-form"><input id="aiIn" aria-label="Ask Yathin AI" maxlength="1000" placeholder="Ask about places, routes, stops…" autocomplete="off"><button class="icon-btn send" aria-label="Send"><span class="ms fill">send</span></button></form>
 </section>
 
 <!-- Dialogs -->
@@ -198,11 +198,11 @@
   <div class="loc-st">Search results and nearby places are sorted by distance from you.</div></div>
   <div class="dlg-actions"><button class="act" id="locLater" type="button">Not now</button><button class="act primary" id="locAllow" type="button"><span class="ms">near_me</span>Allow</button></div>
 </div>
-<div id="toast" class="toast" hidden></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>window.YA_ACCOUNT={css:"top:auto;right:auto;left:12px;bottom:12px"}</script><script src="../ya-account.js" defer></script>
-<script src="app.js"></script>
+<script src="app.js?v=2"></script>
 <script src="/click-pop.js" defer></script>
 </body>
 </html>
