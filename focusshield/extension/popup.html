@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Focus Shield</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+body{width:330px;padding:14px}
+.hd{display:flex;align-items:center;gap:10px}.hd img{width:34px;height:34px}.hd b{font-size:17px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-top:10px}
+.pre{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.pre button{border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:999px;padding:7px 12px;font:600 13px system-ui,sans-serif;cursor:pointer}
+.pre button.on{border-color:var(--a2);background:rgba(139,92,246,.12)}
+.big{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
+.sites{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.sites span{background:rgba(249,115,22,.12);border-radius:999px;padding:3px 6px 3px 10px;font-size:13px;display:inline-flex;align-items:center;gap:4px}
+.sites button{border:0;background:none;cursor:pointer;color:var(--mut);font-size:14px;padding:0 4px}
+.add{display:flex;gap:6px}
+a{color:#7c3aed}
+</style>
+</head>
+<body>
+<div class="hd"><img src="icons/icon48.png" alt=""><b>Focus Shield</b></div>
+<div class="card" id="idle">
+  <div class="mut" style="font-size:13px">Start a focus session. Your sites are blocked until the timer ends.</div>
+  <div class="pre" id="pre"><button data-m="15" type="button">15 min</button><button data-m="25" class="on" type="button">25 min</button><button data-m="45" type="button">45 min</button></div>
+  <div class="add"><input class="inp" id="custom" type="number" min="1" max="240" placeholder="Custom minutes"><button class="btn" id="start" type="button">Start</button></div>
+</div>
+<div class="card" id="busy" hidden>
+  <div class="mut" style="font-size:13px">Focusing — blocked sites are paused</div>
+  <div class="big" id="left">--:--</div>
+  <div id="pinrow" hidden style="margin:6px 0"><input class="inp" id="pin" type="password" inputmode="numeric" maxlength="8" placeholder="Parent PIN to stop early"></div>
+  <button class="btn ghost" id="stop" type="button">Stop early</button>
+</div>
+<div class="err" id="err"></div>
+<div class="card">
+  <b style="font-size:14px">Sites to block</b>
+  <div class="sites" id="sites"></div>
+  <div class="add"><input class="inp" id="newsite" placeholder="e.g. twitch.tv"><button class="btn ghost" id="addsite" type="button">Add</button></div>
+  <div class="mut" id="sitenote" style="font-size:12px;margin-top:6px"></div>
+</div>
+<p class="mut" style="font-size:12px;margin:10px 2px 0">Timer, streaks and parent PIN: <a href="https://yathinlooops.pages.dev/focusshield/" target="_blank" rel="noopener">Focus Shield website</a></p>
+<script src="popup.js"></script>
+</body>
+</html>

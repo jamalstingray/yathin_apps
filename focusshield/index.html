@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Focus Shield – Free kid-friendly focus timer and site blocker</title>
+<meta name="description" content="Focus Shield is free: a kid-friendly Pomodoro focus timer (15, 25, 45 minutes or your own) with breaks, streaks, a gentle chime and an optional parent PIN. Add the free Chrome extension to block distracting sites during a session." />
+<link rel="icon" href="focusshield_icon.png"><link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#8b5cf6">
+<meta property="og:title" content="Focus Shield – Free kid-friendly focus timer and site blocker" /><meta property="og:description" content="A kid-friendly focus timer with breaks, streaks and a parent PIN. Add the free Chrome extension to block distracting sites during a session." /><meta property="og:image" content="https://yathinlooops.pages.dev/focusshield/focusshield_hero.jpg" />
+<link rel="canonical" href="https://yathinlooops.pages.dev/focusshield/" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Yathin Looops" />
+<meta property="og:url" content="https://yathinlooops.pages.dev/focusshield/" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Focus Shield – Free kid-friendly focus timer and site blocker" />
+<meta name="twitter:description" content="A kid-friendly focus timer with breaks, streaks and a parent PIN. Add the free Chrome extension to block distracting sites during a session." />
+<meta name="twitter:image" content="https://yathinlooops.pages.dev/focusshield/focusshield_hero.jpg" />
+<script type="application/ld+json" id="seo-ld">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Focus Shield","description":"Free kid-friendly focus timer with breaks, streaks and a parent PIN, plus a Chrome extension that blocks chosen sites during a session.","url":"https://yathinlooops.pages.dev/focusshield/","applicationCategory":"EducationalApplication","operatingSystem":"Web browser, Chrome","image":"https://yathinlooops.pages.dev/focusshield/focusshield_hero.jpg","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"Yathin Pedamallu"},"publisher":{"@type":"Organization","name":"Yathin Looops","url":"https://yathinlooops.pages.dev/"}}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--a1:#fb923c;--a2:#f97316;--a3:#8b5cf6;--bg:#f5f5f7;--card:#fff;--tx:#1d1d1f;--mut:#6e6e73;--line:#e5e5ea;--ring:#efeaf8}
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;font-family:Geist,system-ui,sans-serif;background:var(--bg);color:var(--tx);line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:#7c3aed}
+.nav{position:sticky;top:12px;z-index:9;margin:12px auto 0;width:fit-content;max-width:calc(100% - 24px);display:flex;align-items:center;gap:4px;padding:6px;border-radius:999px;background:rgba(29,29,31,.9);backdrop-filter:blur(12px);box-shadow:0 4px 12px rgba(0,0,0,.2);overflow-x:auto}
+.nav a,.nav button{color:#fff;text-decoration:none;font:500 14px Geist,sans-serif;padding:8px 14px;border-radius:999px;border:0;background:none;cursor:pointer;white-space:nowrap}
+.nav a:hover,.nav button:hover{background:rgba(255,255,255,.12)}
+main{max-width:1000px;margin:0 auto;padding:20px 20px 60px}
+.hero{border-radius:32px;padding:56px 28px 70px;text-align:center;color:#fff;background:linear-gradient(180deg,rgba(0,0,0,.05),rgba(0,0,0,.35)),url(focusshield_hero.jpg) center/cover;min-height:320px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.hero img{width:84px;height:84px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.25))}
+.hero h1{font-size:60px;font-weight:800;margin:10px 0 6px;letter-spacing:-.02em;background:linear-gradient(90deg,#fde68a,#fdba74,#ddd6fe);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{margin:0 auto;max-width:620px;font-size:20px;line-height:1.5}
+.chip{display:inline-block;margin-top:14px;background:rgba(255,255,255,.22);padding:6px 14px;border-radius:999px;font-size:13px;font-weight:500}
+.card{background:var(--card);border-radius:24px;padding:26px;box-shadow:0 1px 3px rgba(0,0,0,.06);margin-top:22px}
+.card h2{margin:0 0 12px;font-size:22px}
+.timer{margin-top:-36px;position:relative;z-index:2;display:grid;grid-template-columns:320px 1fr;gap:26px;align-items:center}
+.ringwrap{position:relative;width:300px;height:300px;margin:0 auto}
+.ringwrap svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ringwrap circle{fill:none;stroke-width:18}
+#rbg{stroke:var(--ring)}#rfg{stroke:url(#g);stroke-linecap:round;transition:stroke-dashoffset .3s linear}
+body.brk #rfg{stroke:#22c55e}
+.rtext{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.rtime{font-size:64px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1}
+.rphase{font-size:15px;font-weight:600;color:var(--mut);margin-top:8px}
+label.l{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:14px 0 6px}
+.inp{width:100%;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font:16px Geist,sans-serif;background:#fff;color:var(--tx)}
+.pills{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.pills button{border:1px solid var(--line);background:#fff;color:var(--tx);border-radius:999px;padding:9px 16px;font:600 15px Geist,sans-serif;cursor:pointer}
+.pills button.on{border-color:var(--a3);background:#f5f3ff;color:#6d28d9}
+.pills .inp{width:110px;padding:8px 12px;border-radius:999px}
+.btn{border:0;border-radius:999px;padding:14px 24px;font:700 16px Geist,sans-serif;cursor:pointer;color:#fff;background:linear-gradient(90deg,var(--a2),var(--a3));white-space:nowrap;text-decoration:none;display:inline-block}
+.btn.ghost{background:#efeff3;color:var(--tx)}.btn:disabled{opacity:.5;cursor:default}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.mut{color:var(--mut)}.small{font-size:14px}
+.err{color:#d70015;font-size:14px;min-height:1.2em;margin-top:8px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.stat{background:#faf7ff;border:1px solid #ede9fe;border-radius:18px;padding:16px;text-align:center}
+.stat b{display:block;font-size:34px;line-height:1.1}.stat span{font-size:13px;color:var(--mut);font-weight:600}
+.week{display:flex;gap:8px;align-items:flex-end;height:110px;margin-top:18px}
+.week div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:12px;color:var(--mut)}
+.week i{display:block;width:100%;max-width:46px;border-radius:10px 10px 4px 4px;background:linear-gradient(180deg,var(--a1),var(--a3));min-height:4px}
+.sites{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+.sites span{background:#fff7ed;border:1px solid #fed7aa;border-radius:999px;padding:6px 8px 6px 14px;font-size:15px;display:inline-flex;align-items:center;gap:4px}
+.sites button{border:0;background:none;cursor:pointer;color:var(--mut);font-size:15px;padding:0 6px;border-radius:999px}.sites button:hover{background:#fde2c8}
+.add{display:flex;gap:8px}.add .inp{flex:1}
+.note{background:#fefce8;border:1px solid #fde68a;border-radius:16px;padding:12px 14px;font-size:14px;margin-top:14px}
+.status{display:inline-flex;align-items:center;gap:8px;font-weight:700;border-radius:999px;padding:6px 14px;font-size:14px;background:#f4f4f5}
+.status.ok{background:#dcfce7;color:#166534}.status.no{background:#fff1f2;color:#9f1239}
+ol.steps{padding-left:22px;margin:12px 0}ol.steps li{margin:6px 0}
+code{background:#f4f4f5;border-radius:6px;padding:1px 6px;font-size:14px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal.on{display:flex}.modal .box{background:var(--card);border-radius:24px;padding:24px;max-width:380px;width:100%}
+.modal h3{margin:0 0 6px}
+footer{text-align:center;color:var(--mut);font-size:13px;margin-top:28px}
+@media(max-width:780px){.timer{grid-template-columns:1fr}.hero h1{font-size:42px}.hero p{font-size:17px}.ringwrap{width:260px;height:260px}.rtime{font-size:54px}.stats{grid-template-columns:repeat(3,1fr)}.stat b{font-size:26px}}
+body.dark{--bg:#111114;--card:#1c1c21;--tx:#f4f4f5;--mut:#a1a1aa;--line:#2e2e35;--ring:#2a2633}
+body.dark .inp,body.dark .pills button{background:#18181c;color:var(--tx)}body.dark .pills button.on{background:#2e1f4d;color:#ddd6fe}
+body.dark .stat{background:#1f1b2b;border-color:#3b2f5c}body.dark .sites span{background:#2a1f14;border-color:#7c2d12}body.dark .note{background:#2a2414;border-color:#92400e}
+body.dark .btn.ghost,body.dark .status,body.dark code{background:#2a2a31;color:var(--tx)}body.dark .status.ok{background:#14532d;color:#bbf7d0}body.dark .status.no{background:#4c0519;color:#fecdd3}
+body.dark main a:not(.btn){color:#c4b5fd}
+</style>
+<script src="/looops-feedback.js" async></script>
+</head>
+<body>
+<nav class="nav">
+  <a href="../">← Yathin Looops</a>
+  <a href="#timer">Timer</a>
+  <a href="#sites">Sites</a>
+  <a href="#extension">Extension</a>
+  <button id="dark" type="button" aria-label="Dark mode">🌙</button>
+</nav>
+<main>
+  <section class="hero">
+    <img src="focusshield_icon.png" alt="Focus Shield icon">
+    <h1>Focus Shield</h1>
+    <p>A friendly focus timer for homework and practice. Work, take a break, build a streak.</p>
+    <span class="chip">Free · No sign-in · Saves on this device · Made by Yathin Pedamallu</span>
+  </section>
+
+  <section class="card timer" id="timer">
+    <div class="ringwrap">
+      <svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f97316"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs><circle id="rbg" cx="100" cy="100" r="88"/><circle id="rfg" cx="100" cy="100" r="88"/></svg>
+      <div class="rtext"><div class="rtime" id="rtime">25:00</div><div class="rphase" id="rphase">Ready to focus</div></div>
+    </div>
+    <div>
+      <div id="setup">
+        <label class="l">Focus time</label>
+        <div class="pills" id="fpre"><button data-m="15" type="button">15 min</button><button data-m="25" class="on" type="button">25 min</button><button data-m="45" type="button">45 min</button><input class="inp" id="fcustom" type="number" min="1" max="240" placeholder="Custom" aria-label="Custom focus minutes"></div>
+        <label class="l">Break after</label>
+        <div class="pills" id="bpre"><button data-m="0" type="button">No break</button><button data-m="3" type="button">3 min</button><button data-m="5" class="on" type="button">5 min</button><button data-m="10" type="button">10 min</button><button data-m="15" type="button">15 min</button></div>
+      </div>
+      <div class="btns">
+        <button class="btn" id="go" type="button">▶ Start focus</button>
+        <button class="btn ghost" id="stop" type="button" hidden>■ Stop early</button>
+        <button class="btn ghost" id="skip" type="button" hidden>Skip break</button>
+        <button class="btn ghost" id="chime" type="button" title="Hear the end-of-session chime">🔔 Test chime</button>
+      </div>
+      <div class="small mut" id="blockline" style="margin-top:12px"></div>
+      <div class="err" id="err"></div>
+    </div>
+  </section>
+
+  <section class="card" id="stats">
+    <h2>🔥 Your focus</h2>
+    <div class="stats">
+      <div class="stat"><b id="sToday">0</b><span>minutes today</span></div>
+      <div class="stat"><b id="sSess">0</b><span>sessions today</span></div>
+      <div class="stat"><b id="sStreak">0</b><span>day streak</span></div>
+    </div>
+    <div class="week" id="week"></div>
+    <p class="small mut" style="margin:12px 0 0">A finished focus session counts all its minutes. Stopping early counts the minutes you did. Your streak grows each day you finish at least one session. All of this stays in this browser.</p>
+  </section>
+
+  <section class="card" id="sites">
+    <h2>🚫 Sites to block during focus</h2>
+    <div class="sites" id="slist"></div>
+    <div class="add"><input class="inp" id="snew" placeholder="Add a site, like twitch.tv" aria-label="Add a site"><button class="btn ghost" id="sadd" type="button">Add</button></div>
+    <div class="err" id="sErr"></div>
+    <div class="btns" style="margin-top:4px"><button class="btn ghost" id="sreset" type="button" style="padding:9px 16px;font-size:14px">Reset to defaults</button></div>
+    <div class="note"><b>Honest note:</b> blocking only works when the Focus Shield Chrome extension is installed in this browser. Without it, the timer, chime and streaks still work, and this list is saved, but no sites are blocked. Blocking covers the whole site, including parts like <code>m.youtube.com</code>.</div>
+  </section>
+
+  <section class="card" id="lock">
+    <h2>🔒 Parent lock (optional)</h2>
+    <p class="mut small" style="margin:0 0 10px">Set a PIN, and it must be typed to stop a focus session early. The PIN is saved on this device as a hash (a scrambled code), never as the PIN itself. With the extension, the same PIN is needed to stop early from the extension's button too.</p>
+    <div id="pinOff">
+      <div class="add"><input class="inp" id="pin1" type="password" inputmode="numeric" maxlength="8" placeholder="New PIN (4 to 8 digits)" aria-label="New PIN"><input class="inp" id="pin2" type="password" inputmode="numeric" maxlength="8" placeholder="Type it again" aria-label="Repeat PIN"><button class="btn ghost" id="pinSet" type="button">Set PIN</button></div>
+    </div>
+    <div id="pinOn" hidden><span class="status ok">🔒 Parent lock is on</span> <button class="btn ghost" id="pinDel" type="button" style="padding:9px 16px;font-size:14px;margin-left:6px">Remove PIN</button></div>
+    <div class="err" id="pinErr"></div>
+    <p class="small mut" style="margin:6px 0 0">This is a gentle lock for focus, not a security system: someone who knows how can turn off the extension in Chrome or clear this site's data. Forgot the PIN? Clearing this site's data in the browser removes it (and your streaks).</p>
+  </section>
+
+  <section class="card" id="extension">
+    <h2>🧩 Chrome extension</h2>
+    <p style="margin:0 0 10px"><span class="status no" id="extStatus">Checking for the extension…</span></p>
+    <p class="small" style="margin:0 0 6px">With the extension, starting a focus session here starts blocking. Blocked sites show a friendly <b>"Stay focused — X min left"</b> page until the timer ends. The extension also has its own button to start or stop a session and edit the list.</p>
+    <div class="btns" style="margin-top:12px"><a class="btn" href="FocusShield-extension.zip" download>⬇ Download the extension (zip)</a></div>
+    <ol class="steps">
+      <li>Unzip <b>FocusShield-extension.zip</b>. You get a folder called <b>FocusShield-extension</b>.</li>
+      <li>In Chrome, open <code>chrome://extensions</code> (type it in the address bar).</li>
+      <li>Turn on <b>Developer mode</b> (top right).</li>
+      <li>Click <b>Load unpacked</b> and pick the unzipped <b>FocusShield-extension</b> folder.</li>
+      <li>Come back to this page and reload it. The box above turns green when it's connected.</li>
+    </ol>
+    <p class="small mut" style="margin:0">It is not in the Chrome Web Store, so Chrome shows a Developer mode reminder. Chrome warns that it can "read and change your data on all websites": that's needed so it can send any site on your list to the Stay focused page. It sends nothing anywhere, has no ads, and only this page (yathinlooops.pages.dev) can talk to it. Works in Chrome and other Chromium browsers that allow unpacked extensions.</p>
+  </section>
+
+  <footer>Focus Shield · Part of <a href="../">Yathin Looops</a> · made by Yathin Pedamallu, a 10-year-old developer · <a href="/privacy/">Privacy</a></footer>
+</main>
+
+<div class="modal" id="pinModal" role="dialog" aria-modal="true" aria-labelledby="pmT">
+  <div class="box">
+    <h3 id="pmT">Parent PIN</h3>
+    <p class="small mut" style="margin:0 0 10px">Type the parent PIN to stop this focus session early.</p>
+    <input class="inp" id="pmPin" type="password" inputmode="numeric" maxlength="8" placeholder="PIN" aria-label="Parent PIN">
+    <div class="err" id="pmErr"></div>
+    <div class="btns" style="margin-top:8px"><button class="btn" id="pmOk" type="button">Stop session</button><button class="btn ghost" id="pmNo" type="button">Keep focusing</button></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var EXT_ID = "cepdlkkcmaihabkdbcbbcmibgdbhfejk";
+  var DEF = ["youtube.com", "tiktok.com", "roblox.com", "instagram.com", "reddit.com"];
+  var $ = function (id) { return document.getElementById(id) };
+  function ls(k, v) { try { if (v === undefined) { var x = localStorage.getItem(k); return x === null ? null : JSON.parse(x) } if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)) } catch (e) { return null } }
+  function dayKey(d) { d = d || new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") }
+  function cleanSite(s) { s = String(s || "").trim().toLowerCase().replace(/^[a-z]+:\/\//, "").replace(/^www\./, "").split(/[\/?#:]/)[0].replace(/\.+$/, ""); return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(s) && s.length <= 120 ? s : "" }
+
+  /* ---------- dark mode ---------- */
+  if (ls("fs_dark")) document.body.classList.add("dark");
+  $("dark").onclick = function () { var on = document.body.classList.toggle("dark"); ls("fs_dark", on); $("dark").textContent = on ? "☀️" : "🌙" };
+  $("dark").textContent = document.body.classList.contains("dark") ? "☀️" : "🌙";
+
+  /* ---------- chime ---------- */
+  var AC = null;
+  function chime() {
+    try {
+      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+      if (AC.state === "suspended") AC.resume();
+      var t = AC.currentTime;
+      [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) {
+        var o = AC.createOscillator(), g = AC.createGain();
+        o.type = "sine"; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t + i * 0.22);
+        g.gain.exponentialRampToValueAtTime(0.18, t + i * 0.22 + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.22 + 1.6);
+        o.connect(g); g.connect(AC.destination); o.start(t + i * 0.22); o.stop(t + i * 0.22 + 1.7);
+      });
+    } catch (e) { }
+  }
+  $("chime").onclick = chime;
+
+  /* ---------- extension bridge ---------- */
+  var ext = null; // {version, session} when connected
+  function extSend(msg) {
+    return new Promise(function (res) {
+      try {
+        if (!(window.chrome && chrome.runtime && chrome.runtime.sendMessage)) return res(null);
+        chrome.runtime.sendMessage(EXT_ID, msg, function (r) { var e = chrome.runtime.lastError; res(e ? null : r || null) });
+      } catch (e) { res(null) }
+    });
+  }
+  function drawExt() {
+    var s = $("extStatus");
+    if (ext) { s.className = "status ok"; s.textContent = "✓ Extension connected (v" + ext.version + "). Starting focus here blocks your sites." }
+    else { s.className = "status no"; s.textContent = "Extension not found in this browser. The timer works, but sites are not blocked." }
+    drawBlockLine();
+  }
+  function checkExt() {
+    return extSend({ type: "ping" }).then(function (r) {
+      ext = r && r.ok && r.app === "focusshield" ? r : null;
+      // a session started from the extension's own button shows here too
+      if (ext && ext.session && ext.session.endAt > Date.now() && !(run && run.phase === "focus")) setRun({ phase: "focus", startAt: ext.session.startAt, endAt: ext.session.endAt, focusMin: ext.session.minutes, breakMin: bMin });
+      drawExt(); return ext;
+    });
+  }
+
+  /* ---------- sites ---------- */
+  var sites = ls("fs_sites"); if (!Array.isArray(sites)) sites = DEF.slice();
+  function saveSites() { ls("fs_sites", sites); drawSites(); if (ext) extSend({ type: "setSites", sites: sites }).then(function (r) { if (r && r.note) $("sErr").textContent = r.note }) }
+  function drawSites() {
+    var box = $("slist"); box.textContent = "";
+    sites.forEach(function (s) {
+      var sp = document.createElement("span"); sp.textContent = s;
+      var x = document.createElement("button"); x.type = "button"; x.textContent = "✕"; x.setAttribute("aria-label", "Remove " + s);
+      x.onclick = function () { sites = sites.filter(function (y) { return y !== s }); saveSites() };
+      sp.appendChild(x); box.appendChild(sp);
+    });
+    if (!sites.length) box.textContent = "No sites on the list.";
+    drawBlockLine();
+  }
+  $("sadd").onclick = function () {
+    $("sErr").textContent = "";
+    var raw = $("snew").value, c = cleanSite(raw);
+    if (!raw.trim()) return;
+    if (!c) { $("sErr").textContent = "That doesn't look like a website. Try something like example.com"; return }
+    if (sites.indexOf(c) < 0) sites.push(c);
+    $("snew").value = ""; saveSites();
+  };
+  $("snew").onkeydown = function (e) { if (e.key === "Enter") $("sadd").click() };
+  $("sreset").onclick = function () { sites = DEF.slice(); saveSites() };
+
+  /* ---------- parent PIN (salted SHA-256, stored locally) ---------- */
+  function hex(buf) { return Array.prototype.map.call(new Uint8Array(buf), function (x) { return ("0" + x.toString(16)).slice(-2) }).join("") }
+  function hashPin(salt, pin) { return crypto.subtle.digest("SHA-256", new TextEncoder().encode(salt + ":" + pin)).then(hex) }
+  function pinData() { var p = ls("fs_pin"); return p && p.hash && p.salt ? p : null }
+  function drawPin() { var on = !!pinData(); $("pinOn").hidden = !on; $("pinOff").hidden = on }
+  $("pinSet").onclick = function () {
+    var a = $("pin1").value, b = $("pin2").value; $("pinErr").textContent = "";
+    if (!/^\d{4,8}$/.test(a)) { $("pinErr").textContent = "Use 4 to 8 digits."; return }
+    if (a !== b) { $("pinErr").textContent = "The two PINs don't match."; return }
+    var salt = hex(crypto.getRandomValues(new Uint8Array(16)));
+    hashPin(salt, a).then(function (h) { ls("fs_pin", { salt: salt, hash: h }); $("pin1").value = $("pin2").value = ""; drawPin() });
+  };
+  $("pinDel").onclick = function () { askPin("Type the parent PIN to remove it.").then(function (ok) { if (ok) { ls("fs_pin", null); drawPin() } }) };
+  var pinResolve = null;
+  function askPin(text) {
+    var p = pinData(); if (!p) return Promise.resolve(true);
+    $("pmT").nextElementSibling.textContent = text || "Type the parent PIN to stop this focus session early.";
+    $("pmErr").textContent = ""; $("pmPin").value = ""; $("pinModal").classList.add("on"); setTimeout(function () { $("pmPin").focus() }, 30);
+    return new Promise(function (res) { pinResolve = res });
+  }
+  function closePin(v) { $("pinModal").classList.remove("on"); var r = pinResolve; pinResolve = null; if (r) r(v) }
+  $("pmNo").onclick = function () { closePin(false) };
+  $("pmPin").onkeydown = function (e) { if (e.key === "Enter") $("pmOk").click(); if (e.key === "Escape") closePin(false) };
+  $("pmOk").onclick = function () {
+    var p = pinData(), v = $("pmPin").value;
+    hashPin(p.salt, v).then(function (h) { if (h === p.hash) { lastPin = v; closePin(true) } else { $("pmErr").textContent = "That PIN isn't right." } });
+  };
+  var lastPin = "";
+
+  /* ---------- stats ---------- */
+  function hist() { var h = ls("fs_hist"); return h && typeof h === "object" ? h : {} }
+  function credit(min, done) {
+    var h = hist(), k = dayKey(); h[k] = h[k] || { min: 0, n: 0 };
+    h[k].min += Math.max(0, Math.round(min)); if (done) h[k].n += 1;
+    var keys = Object.keys(h).sort(); while (keys.length > 400) delete h[keys.shift()];
+    ls("fs_hist", h); drawStats();
+  }
+  function streak() {
+    var h = hist(), d = new Date(), n = 0;
+    if (!(h[dayKey(d)] && h[dayKey(d)].n)) d.setDate(d.getDate() - 1);
+    while (h[dayKey(d)] && h[dayKey(d)].n > 0) { n++; d.setDate(d.getDate() - 1) }
+    return n;
+  }
+  function drawStats() {
+    var h = hist(), t = h[dayKey()] || { min: 0, n: 0 };
+    $("sToday").textContent = t.min; $("sSess").textContent = t.n; $("sStreak").textContent = streak();
+    var w = $("week"); w.textContent = ""; var days = [], max = 1;
+    for (var i = 6; i >= 0; i--) { var d = new Date(); d.setDate(d.getDate() - i); var e = h[dayKey(d)] || { min: 0 }; days.push([d, e.min]); max = Math.max(max, e.min) }
+    days.forEach(function (x, i) {
+      var c = document.createElement("div"), b = document.createElement("i"), s = document.createElement("span"), m = document.createElement("small");
+      b.style.height = Math.round(x[1] / max * 70) + "%"; m.textContent = x[1] ? x[1] + "m" : "";
+      s.textContent = i === 6 ? "Today" : x[0].toLocaleDateString(undefined, { weekday: "short" });
+      c.appendChild(m); c.appendChild(b); c.appendChild(s); c.title = x[1] + " focus minutes"; w.appendChild(c);
+    });
+  }
+
+  /* ---------- timer ---------- */
+  var fMin = ls("fs_fmin") || 25, bMin = ls("fs_bmin"); if (bMin === null) bMin = 5;
+  var run = ls("fs_run"); // {phase, startAt, endAt, focusMin, breakMin}
+  var C = 2 * Math.PI * 88; $("rfg").style.strokeDasharray = C;
+  function pickPills(box, val) { Array.prototype.forEach.call($(box).querySelectorAll("button"), function (b) { b.classList.toggle("on", +b.dataset.m === val) }) }
+  pickPills("fpre", fMin); pickPills("bpre", bMin); if ([15, 25, 45].indexOf(fMin) < 0) $("fcustom").value = fMin;
+  $("fpre").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; fMin = +b.dataset.m; $("fcustom").value = ""; ls("fs_fmin", fMin); pickPills("fpre", fMin); draw() };
+  $("fcustom").oninput = function () { var v = Math.round(+this.value); if (v >= 1 && v <= 240) { fMin = v; ls("fs_fmin", v); pickPills("fpre", v); draw() } };
+  $("bpre").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; bMin = +b.dataset.m; ls("fs_bmin", bMin); pickPills("bpre", bMin) };
+  function mmss(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") }
+  function drawBlockLine() {
+    var l = $("blockline");
+    if (run && run.phase === "focus") l.textContent = ext ? "🛡️ Blocking " + sites.length + " site" + (sites.length === 1 ? "" : "s") + " until the timer ends." : "Sites are not blocked (the extension isn't connected in this browser).";
+    else l.textContent = ext ? "🛡️ When you start, the extension blocks your " + sites.length + " site" + (sites.length === 1 ? "" : "s") + "." : "Tip: add the Chrome extension so your sites get blocked while you focus.";
+  }
+  function draw() {
+    var now = Date.now(), left, total, label;
+    document.body.classList.toggle("brk", !!(run && run.phase === "break"));
+    if (run) { left = (run.endAt - now) / 1000; total = (run.endAt - run.startAt) / 1000; label = run.phase === "focus" ? "Focusing… you've got this!" : "Break time! Stretch 🧘" }
+    else { left = total = fMin * 60; label = "Ready to focus" }
+    $("rtime").textContent = mmss(left); $("rphase").textContent = label;
+    $("rfg").style.strokeDashoffset = run ? C * (1 - Math.max(0, Math.min(1, left / total))) : 0;
+    $("go").hidden = !!run; $("stop").hidden = !(run && run.phase === "focus"); $("skip").hidden = !(run && run.phase === "break");
+    $("setup").style.opacity = run ? .45 : 1; $("setup").style.pointerEvents = run ? "none" : "";
+    document.title = run ? mmss(left) + (run.phase === "focus" ? " · Focus" : " · Break") + " – Focus Shield" : "Focus Shield – Free kid-friendly focus timer and site blocker";
+    drawBlockLine();
+  }
+  function setRun(r) { run = r; ls("fs_run", r); draw() }
+  function startFocus() {
+    $("err").textContent = "";
+    if (AC === null) { try { AC = new (window.AudioContext || window.webkitAudioContext)() } catch (e) { } } // unlock audio on a tap
+    var now = Date.now(), r = { phase: "focus", startAt: now, endAt: now + fMin * 60000, focusMin: fMin, breakMin: bMin };
+    setRun(r);
+    if (ext) {
+      var p = pinData(), msg = { type: "start", minutes: fMin, sites: sites };
+      if (p) { msg.pinHash = p.hash; msg.pinSalt = p.salt }
+      extSend(msg).then(function (x) { if (x && !x.ok) $("err").textContent = "Extension: " + x.error });
+    }
+  }
+  function startBreak(min) { var now = Date.now(); setRun({ phase: "break", startAt: now, endAt: now + min * 60000, focusMin: run.focusMin, breakMin: min }) }
+  function finish(quiet) {
+    if (!run) return;
+    if (run.phase === "focus") {
+      credit(run.focusMin, true);
+      if (ext) extSend({ type: "stop" });
+      if (!quiet) chime();
+      if (run.breakMin > 0 && !quiet) { startBreak(run.breakMin); return }
+      setRun(null); if (!quiet) $("rphase").textContent = "Great job! 🎉";
+    } else { if (!quiet) chime(); setRun(null); if (!quiet) $("rphase").textContent = "Break's over. Ready for another?" }
+  }
+  $("go").onclick = startFocus;
+  $("skip").onclick = function () { setRun(null) };
+  $("stop").onclick = function () {
+    lastPin = "";
+    askPin().then(function (ok) {
+      if (!ok || !run) return;
+      var done = Math.floor((Date.now() - run.startAt) / 60000);
+      if (done > 0) credit(done, false);
+      if (ext) extSend({ type: "stop", pin: lastPin }).then(function (x) { if (x && !x.ok) $("err").textContent = "Extension: " + x.error });
+      lastPin = ""; setRun(null); $("rphase").textContent = "Stopped. Try again anytime!";
+    });
+  };
+  // a session that ended while the page was closed still counts
+  if (run && run.endAt <= Date.now()) finish(true);
+  setInterval(function () { if (run && run.endAt <= Date.now()) finish(false); else if (run) draw() }, 250);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) { checkExt(); drawStats() } });
+
+  drawSites(); drawPin(); drawStats(); draw(); checkExt();
+  window.__fs = { state: function () { return { run: run, sites: sites, ext: ext, hist: hist() } } };
+})();
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
+<script>(function(){try{var b="https://abacus.jasoncameron.dev/hit/praveenp-focusshield/";fetch(b+"visits",{mode:"cors"}).catch(function(){});if(!localStorage.getItem("fs_seen")){localStorage.setItem("fs_seen","1");fetch(b+"visitors",{mode:"cors"}).catch(function(){});}}catch(e){}})();</script>
+</body>
+</html>
