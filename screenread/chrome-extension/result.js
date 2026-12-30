@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-let imgBlob = null, worker = null, busy = false;
+let imgBlob = null, worker = null, busy = false, again = false;
 const KEY = "ya-gemini-key";
 const status = (t) => { $("status").textContent = t || ""; };
 const prog = (p) => { $("prog").hidden = p == null; $("progBar").style.width = Math.round((p || 0) * 100) + "%"; };
@@ -28,16 +28,18 @@ async function upscale(blob) {
 }
 
 async function readLocal() {
-  if (!imgBlob || busy) return; busy = true; setText(""); prog(0); status("Getting ready…");
+  if (!imgBlob) return; if (busy) { again = true; return; } busy = true; again = false; setText(""); prog(0); status("Getting ready…");
+  const want = imgBlob;
   try {
     const w = await getWorker();
-    const { data } = await w.recognize(await upscale(imgBlob));
+    const { data } = await w.recognize(await upscale(want));
     const t = (data.text || "").replace(/\n{3,}/g, "\n\n").trim();
-    setText(t); status(t ? "Done. Read on your device." : "No text found. Try a bigger box, or Read with Gemini.");
-  } catch (e) { status("Couldn't read it: " + (e.message || e)); }
-  prog(null); busy = false;
+    if (imgBlob === want) { setText(t); status(t ? "Done. Read on your device." : "No text found. Try a bigger box, or Read with Gemini."); }
+  } catch (e) { if (imgBlob === want) status("Couldn't read it: " + (e.message || e)); }
+  prog(null); busy = false; afterBusy();
 }
 
+function afterBusy() { if (again) { again = false; readLocal(); } }
 function keyGet() { return new Promise((r) => chrome.storage.local.get(KEY, (o) => r((o && o[KEY]) || ""))); }
 $("keyBtn").onclick = async () => { $("keyBox").hidden = !$("keyBox").hidden; $("keyIn").value = await keyGet(); };
 function saveKey() { const k = $("keyIn").value.trim(); if (!k) return; chrome.storage.local.set({ [KEY]: k }, () => { $("keyBox").hidden = true; status("Gemini key saved ✓"); }); }
@@ -47,7 +49,7 @@ const b64 = (blob) => new Promise((r) => { const f = new FileReader(); f.onload 
 async function gemini(body, key) {
   const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent";
   let r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body) });
-  if (r.status === 400 && body.generationConfig && body.generationConfig.thinkingConfig) { delete body.generationConfig.thinkingConfig; r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); }
+  if (r.status === 400 && body.generationConfig && body.generationConfig.thinkingConfig) { delete body.generationConfig.thinkingConfig; r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body) }); }
   const j = await r.json(); if (!r.ok) throw new Error((j.error && j.error.message) || r.status);
   return ((j.candidates || [])[0]?.content?.parts || []).map((p) => p.text || "").join("").trim();
 }
@@ -55,14 +57,15 @@ $("gem").onclick = async () => {
   if (!imgBlob) { status("Add a picture first."); return; }
   const key = await keyGet(); if (!key) { $("keyBox").hidden = false; $("keyIn").focus(); status("Add your free Gemini key first."); return; }
   if (busy) return; busy = true; status("Asking Gemini…"); prog(0.3);
+  const want = imgBlob;
   try {
-    const t = await gemini({ contents: [{ parts: [{ text: "Copy all the text in this image exactly, keeping line breaks. Output only the text, nothing else." }, { inline_data: { mime_type: "image/png", data: await b64(imgBlob) } }] }], generationConfig: { temperature: 0, thinkingConfig: { thinkingLevel: "low" } } }, key);
-    setText(t); status(t ? "Done with Gemini." : "Gemini found no text.");
-  } catch (e) { status("Gemini error: " + e.message); }
-  prog(null); busy = false;
+    const t = await gemini({ contents: [{ parts: [{ text: "Copy all the text in this image exactly, keeping line breaks. Output only the text, nothing else." }, { inline_data: { mime_type: /^image\/(png|jpeg|webp|heic|heif)$/.test(want.type) ? want.type : "image/png", data: await b64(want) } }] }], generationConfig: { temperature: 0, thinkingConfig: { thinkingLevel: "low" } } }, key);
+    if (imgBlob === want) { setText(t); status(t ? "Done with Gemini." : "Gemini found no text."); }
+  } catch (e) { if (imgBlob === want) status("Gemini error: " + e.message); }
+  prog(null); busy = false; afterBusy();
 };
 
-$("copy").onclick = async () => { await navigator.clipboard.writeText($("out").value); $("copy").textContent = "Copied ✓"; setTimeout(() => ($("copy").textContent = "Copy text"), 1500); };
+$("copy").onclick = async () => { try { await navigator.clipboard.writeText($("out").value); } catch (e) { $("out").select(); if (!document.execCommand("copy")) { status("Couldn't copy. Select the text and press Ctrl+C."); return; } } $("copy").textContent = "Copied ✓"; setTimeout(() => ($("copy").textContent = "Copy text"), 1500); };
 $("out").addEventListener("input", () => setText($("out").value));
 
 let fullBlob = null;
@@ -109,6 +112,7 @@ function grabScreen() {
     } catch (e) { status("Couldn't grab the screen: " + (e.message || e)); }
   });
 }
+$("pickLbl").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("fileIn").click(); } });
 $("grab").onclick = grabScreen; $("again").onclick = grabScreen;
 
 async function cropShot(shot) {
@@ -121,12 +125,12 @@ async function cropShot(shot) {
   return c.convertToBlob({ type: "image/png" });
 }
 
-$("fileIn").onchange = (e) => { const f = e.target.files[0]; if (f) { fullBlob = f; useBlob(f); } };
+$("fileIn").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) { fullBlob = f; useBlob(f); } };
 document.addEventListener("paste", (e) => { const it = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith("image/")); if (it) { e.preventDefault(); fullBlob = it.getAsFile(); useBlob(fullBlob); } });
 const drop = $("drop");
 ["dragover", "dragenter"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("on"); }));
 ["dragleave", "drop"].forEach((t) => drop.addEventListener(t, () => drop.classList.remove("on")));
-drop.addEventListener("drop", (e) => { e.preventDefault(); const f = [...e.dataTransfer.files].find((f) => f.type.startsWith("image/")); if (f) { fullBlob = f; useBlob(f); } });
+drop.addEventListener("drop", (e) => { e.preventDefault(); const f = [...e.dataTransfer.files].find((f) => f.type.startsWith("image/")); if (f) { fullBlob = f; useBlob(f); } else if (e.dataTransfer.files.length) status("That isn't a picture. Drop a PNG or JPG."); });
 
 (async () => {
   const { shot } = await chrome.storage.session.get("shot");

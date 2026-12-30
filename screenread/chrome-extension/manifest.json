@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Screen Read",
   "short_name": "Screen Read",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Grab text from anything on your screen. Drag a box, get the text, copy it. Free, works on your device. By Yathin Looops.",
   "action": {
     "default_popup": "popup.html",

@@ -251,7 +251,7 @@
   <body>
     <div class="page" id="top">
       <header class="nav glass">
-        <a class="x-back" href="https://yathinlooops.pages.dev/" aria-label="Back to Yathin Looops"
+        <a class="x-back" href="/" aria-label="Back to Yathin Looops"
           ><span aria-hidden="true">←</span><img src="screenread_icon_sq.png" alt="" /><span class="x-back__label">Yathin Looops</span></a
         >
         <nav class="seg" aria-label="Sections">
@@ -738,26 +738,32 @@ Bring a calculator</textarea>
         }
 
         async function readText() {
-          if (!state.image || state.busy) return;
-          state.busy = true;
+          if (!state.image) return;
+          if (state.busy) { state.again = true; return; }
+          state.busy = true; state.again = false;
+          var want = state.image;
           $("read-btn").disabled = true;
           showStatus("");
           try {
             var im = await loadImg(state.image);
             var text = state.mode === "gemini" ? await readGemini(im) : await readFree(im);
             text = text.replace(/\s+$/, "");
+            if (state.image !== want) return;
             progress(null);
             out.value = text;
             updateCount();
             if (!text.trim()) showStatus("No text found. Try a clearer or bigger image.");
             else showStatus("Done. Edit below if needed, then copy.", "ok");
           } catch (e) {
+            if (state.image !== want) return;
             progress(null);
             var msg = e instanceof TypeError && /fetch|network|load failed/i.test(e.message || "") ? "Couldn't reach the internet. Check your connection." : (e && e.message) || "Something went wrong.";
             showStatus(state.mode === "gemini" ? msg + " Try Free mode instead." : msg, "error");
           } finally {
             state.busy = false;
             $("read-btn").disabled = !state.image;
+            if ((state.again || state.image !== want) && state.image) { state.again = false; readText(); }
+            else if (!state.image) progress(null);
           }
         }
         $("read-btn").addEventListener("click", readText);
@@ -773,6 +779,7 @@ Bring a calculator</textarea>
           setTimeout(function () { btn.textContent = "📋 Copy text"; }, 1500);
         });
         $("save").addEventListener("click", function () {
+          if (!out.value.trim()) { showStatus("There's no text to save yet.", "error"); return; }
           var blob = new Blob([out.value], { type: "text/plain;charset=utf-8" });
           var a = document.createElement("a");
           a.href = URL.createObjectURL(blob);
