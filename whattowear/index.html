@@ -71,6 +71,8 @@
         .x-back img { display: none; }
         .x-back { padding-left: 12px; }
       }
+      /* phones: drop the words so the section links fit */
+      @media (max-width: 440px) { .x-back__label { display: none; } .x-back { gap: 6px; padding: 4px 10px; } }
       /* hero title and icon */
       .x-brand { display: flex; align-items: center; gap: 14px; }
       .x-brand img { width: 64px; height: 64px; border-radius: var(--r-s); box-shadow: var(--hark-shadow); flex: none; }
@@ -337,8 +339,8 @@
     </div>
     <div class="page" id="top">
       <header class="nav glass">
-        <a class="x-back" href="https://yathinlooops.pages.dev/"
-          ><img src="whattowear_icon_sq.png" alt="" /><span>← Yathin Looops</span></a
+        <a class="x-back" href="/" aria-label="Back to Yathin Looops"
+          ><span aria-hidden="true">←</span><img src="whattowear_icon_sq.png" alt="" /><span class="x-back__label">Yathin Looops</span></a
         >
         <nav class="seg" aria-label="Sections">
           <a href="#check">Check</a>
@@ -533,6 +535,8 @@
         function msg(el, text, isError) { el.textContent = text || ""; el.classList.toggle("is-error", !!isError); el.classList.remove("is-soft"); }
         function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
+        function windTxt(mph) { return state.unit === "C" ? Math.round(mph * 1.609) + " km/h" : Math.round(mph) + " mph"; }
+        function degDiff(f) { return Math.round(state.unit === "C" ? f * 5 / 9 : f) + "°" + state.unit; }
         function deg(f) { return Math.round(state.unit === "C" ? (f - 32) * 5 / 9 : f) + "°"; }
         function hourLabel(t) {
           var h = parseInt(t.slice(11, 13), 10);
@@ -600,9 +604,9 @@
           if (start >= 0) parts.push(peak + "% rain after " + hourLabel(hr.time[start]) + ", so grab the umbrella.");
           else if (wet) parts.push("Rain is about, so grab the umbrella.");
           else parts.push("Only " + rainMax + "% rain, so leave the umbrella.");
-          if (windy) parts.push("Gusty at " + Math.round(c.wind_speed_10m) + " mph" + (wet ? "; the raincoat blocks it." : ", so zip up a windbreaker."));
+          if (windy) parts.push("Gusty at " + windTxt(c.wind_speed_10m) + (wet ? "; the raincoat blocks it." : ", so zip up a windbreaker."));
           if (sunny) parts.push("UV hits " + Math.round(uv) + ": sunglasses and sunscreen.");
-          if (swing) parts.push("It swings " + Math.round(hi - lo) + "°F today, so bring a layer for later.");
+          if (swing) parts.push("It swings " + degDiff(hi - lo) + " today, so bring a layer for later.");
 
           return { items: items, summary: parts.join(" "), feels: feels, hi: hi, lo: lo, rain: rainMax, uv: uv };
         }
@@ -616,7 +620,7 @@
           $("r-temp").textContent = deg(o.feels);
           $("r-hilo").textContent = deg(o.hi) + " / " + deg(o.lo);
           $("r-rain").textContent = o.rain + "%";
-          $("r-wind").textContent = Math.round(d.current.wind_speed_10m) + " mph";
+          $("r-wind").textContent = windTxt(d.current.wind_speed_10m);
           $("r-uv").textContent = Math.round(o.uv);
           $("r-tiles").innerHTML = o.items.map(function (i) {
             return '<li><span aria-hidden="true">' + i[0] + "</span>" + esc(i[1]) + "</li>";
@@ -630,7 +634,9 @@
           $("locate-btn").disabled = on;
         }
 
+        var wantSeq = 0;
         function loadWeather(place) {
+          var seq = ++wantSeq;
           var url = "https://api.open-meteo.com/v1/forecast?latitude=" + place.lat + "&longitude=" + place.lon +
             "&current=temperature_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,uv_index" +
             "&hourly=temperature_2m,precipitation_probability" +
@@ -642,6 +648,7 @@
             if (!r.ok) throw new Error("busy");
             return r.json();
           }).then(function (data) {
+            if (seq !== wantSeq) return;   // a newer city was picked while this one loaded
             if (!goodWeather(data)) throw new Error("busy");
             state.data = data; state.place = place.name; state.example = false;
             render();
@@ -649,9 +656,10 @@
             msg($("check-msg"), "");
             msg($("hero-msg"), "");
           }).catch(function () {
+            if (seq !== wantSeq) return;
             msg($("check-msg"), "Weather service is busy, try again in a minute.", true);
             msg($("hero-msg"), "Weather service is busy, try again in a minute.", true);
-          }).then(function () { busy(false); });
+          }).then(function () { if (seq === wantSeq) busy(false); });
         }
 
         function pick(place) {
