@@ -468,9 +468,9 @@ $("backHome").onclick = function(){ Music.stop(); show("home"); };
 
 /* ---------------- SETUP ---------------- */
 var selMode = "classic", selMusic = Music.norm(Music.PRESETS["Arcade"]);
-$("modes").innerHTML = Object.keys(MODES).map(function(k){var m=MODES[k];return '<button type="button" class="mode'+(k===selMode?" on":"")+'" data-m="'+k+'"><div class="e">'+m.e+'</div><div class="n">'+m.name+'</div><div class="d">'+m.d+'</div></button>';}).join("");
+$("modes").innerHTML = Object.keys(MODES).map(function(k){var m=MODES[k];return '<button type="button" class="mode'+(k===selMode?" on":"")+'" data-m="'+k+'" aria-pressed="'+(k===selMode)+'"><div class="e">'+m.e+'</div><div class="n">'+m.name+'</div><div class="d">'+m.d+'</div></button>';}).join("");
 function syncTimeInputs(){var self=MODES[selMode].paced==="self";$("qTimeWrap").classList.toggle("hidden",self||selMode==="lightning");$("gTimeWrap").classList.toggle("hidden",!self);}
-$("modes").onclick = function(e){var b=e.target.closest(".mode");if(!b)return;selMode=b.getAttribute("data-m");[].forEach.call(document.querySelectorAll(".mode"),function(x){x.classList.toggle("on",x===b);});syncTimeInputs();};
+$("modes").onclick = function(e){var b=e.target.closest(".mode");if(!b)return;selMode=b.getAttribute("data-m");[].forEach.call(document.querySelectorAll(".mode"),function(x){x.classList.toggle("on",x===b);x.setAttribute("aria-pressed",String(x===b));});syncTimeInputs();};
 $("create").onclick = function(){createGame(false);};
 $("soloBtn").onclick = function(){createGame(true);};
 /* Solo: host and player live in this one tab, talking through a pretend connection */
@@ -487,8 +487,8 @@ $("topic").addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.shiftKe
 function sStatus(t,bad){var s=$("sStatus");s.textContent=t;s.className="status"+(bad?" bad":"");}
 
 var musicNames=Object.keys(Music.PRESETS).concat(["Off"]);
-$("mChips").innerHTML=musicNames.map(function(n){return '<button type="button" class="mchip'+(n==="Arcade"?" on":"")+'" data-n="'+n+'">'+(n==="Off"?"🔇 Off":"🎵 "+n)+'</button>';}).join("");
-function markChip(n){[].forEach.call(document.querySelectorAll(".mchip"),function(x){x.classList.toggle("on",x.getAttribute("data-n")===n);});}
+$("mChips").innerHTML=musicNames.map(function(n){return '<button type="button" class="mchip'+(n==="Arcade"?" on":"")+'" data-n="'+n+'" aria-pressed="'+(n==="Arcade")+'">'+(n==="Off"?"🔇 Off":"🎵 "+n)+'</button>';}).join("");
+function markChip(n){[].forEach.call(document.querySelectorAll(".mchip"),function(x){var on=x.getAttribute("data-n")===n;x.classList.toggle("on",on);x.setAttribute("aria-pressed",String(on));});}
 function mNow(){$("mNow").textContent=selMusic?"Music: "+selMusic.name+" ("+selMusic.bpm+" BPM)":"Music: off";}
 mNow();
 $("mChips").onclick=function(e){var b=e.target.closest(".mchip");if(!b)return;var n=b.getAttribute("data-n");markChip(n);selMusic=n==="Off"?null:Music.norm(Music.PRESETS[n]);mNow();if(Music.isPlaying()){if(selMusic)Music.play(selMusic);else{Music.stop();$("mPrev").textContent="▶ Preview";}}};
@@ -508,8 +508,8 @@ async function generateQuiz(topic,n){
     'Rules: mix easy, medium and hard; every question has exactly 4 short answer choices (under 60 characters each) and exactly one correct answer; questions under 120 characters; facts must be accurate; appropriate for students; no "all of the above".\n'+
     'Return only JSON in this shape: {"title":"short fun game title","questions":[{"q":"question","choices":["A","B","C","D"],"answer":0}]} where answer is the index (0-3) of the correct choice.';
   var obj=await askGemini(prompt,function(t){sStatus("✨ "+t);});
-  var qs=(obj.questions||[]).filter(function(q){return q&&q.q&&Array.isArray(q.choices)&&q.choices.length===4&&q.answer>=0&&q.answer<4;}).map(function(q){
-    var correct=String(q.choices[q.answer]);var ch=shuffle(q.choices.map(String));return {q:String(q.q),choices:ch,answer:ch.indexOf(correct)};});
+  var qs=(obj.questions||[]).filter(function(q){return q&&q.q&&Array.isArray(q.choices)&&q.choices.length===4&&[0,1,2,3].indexOf(+q.answer)>=0;}).map(function(q){
+    var correct=String(q.choices[+q.answer]);var ch=shuffle(q.choices.map(String));return {q:String(q.q),choices:ch,answer:ch.indexOf(correct)};});
   if(qs.length<3)throw new Error("Gemini made too few questions. Press the button again.");
   return {title:String(obj.title||topic).slice(0,60),questions:qs};
 }
@@ -517,6 +517,7 @@ async function generateQuiz(topic,n){
 /* ---------------- HOST ---------------- */
 var H = null;
 async function createGame(solo){solo=solo===true;
+  if($("create").disabled)return; // already making a quiz: a 2nd Enter must not start a 2nd one
   var topic=$("topic").value.trim();
   if(!topic){sStatus("Type a topic first.",true);$("topic").focus();return;}
   if(!getKey()){var key=$("key").value.trim();if(!key){$("keyWrap").classList.remove("hidden");sStatus("Add your Gemini API key to make the quiz.",true);$("key").focus();return;}setKey(key);}
@@ -536,11 +537,11 @@ function openRoom(tries){
   if(typeof Peer==="undefined"){sStatus("Couldn't load the game connection. Check your internet, then reload the page. (Solo play still works.)",true);$("create").disabled=false;$("soloBtn").disabled=false;return;}
   var code=String(Math.floor(1000000+Math.random()*9000000));
   var peer=new Peer(PREFIX+code);
-  peer.on("open",function(id){if(id!==PREFIX+code){peer.destroy();openRoom(tries+1);return;}H.peer=peer;H.code=code;$("create").disabled=false;sStatus("");enterLobby();});
+  peer.on("open",function(id){if(id!==PREFIX+code){peer.destroy();openRoom(tries+1);return;}H.peer=peer;H.code=code;$("create").disabled=false;$("soloBtn").disabled=false;sStatus("");enterLobby();});
   peer.on("error",function(e){
     if(e.type==="unavailable-id"&&tries<30){peer.destroy();openRoom(tries+1);return;}
     if(H&&H.code){if(e.type!=="peer-unavailable")toast("Connection issue: "+e.type);return;}
-    sStatus("Couldn't open a game room ("+e.type+"). Check your internet and try again.",true);$("create").disabled=false;
+    sStatus("Couldn't open a game room ("+e.type+"). Check your internet and try again.",true);$("create").disabled=false;$("soloBtn").disabled=false;
   });
   peer.on("connection",function(conn){conn.on("data",function(d){hostOnData(conn,d);});conn.on("close",function(){hostOnClose(conn);});});
   peer.on("disconnected",function(){try{peer.reconnect();}catch(e){}});
@@ -664,7 +665,7 @@ function nextQuestion(){
 function updateAnswerCount(){var n=plist().filter(function(p){return p.answered;}).length;$("hqCount").innerHTML=n+'<br><span class="small">of '+eligible().length+' answered</span>';}
 function checkAllAnswered(){var el=eligible();if(H.phase==="question"&&el.length&&el.every(function(p){return p.answered;}))reveal();}
 $("hqSkip").onclick=function(){if(H&&H.phase==="question")reveal();};
-$("hqNext").onclick=function(){nextQuestion();};
+$("hqNext").onclick=function(){if(H&&H.phase==="reveal")nextQuestion();}; // a double click skipped a question
 
 function hostOnAnswer(p,d){
   if(MODES[H.mode].paced==="self"){selfAnswer(p,d);return;}
