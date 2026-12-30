@@ -1,7 +1,7 @@
 /* Yathin AI Voice service worker: works offline for the app shell (alarms, timers and on-device skills),
    always tries the network first so updates show up, and never caches Yathin AI answers. */
-const CACHE = "yathin-voice-v2";
-const SHELL = ["./", "index.html", "voice.js?v=2", "manifest.webmanifest", "icon-192.png", "icon-512.png", "../yai-signin.js?v=1", "../yathinai_icon.png?v=3"];
+const CACHE = "yathin-voice-v3";
+const SHELL = ["./", "index.html", "voice.js?v=2", "manifest.webmanifest", "icon-192.png", "icon-512.png", "../yai-signin.js?v=2", "../yathinai_icon.png?v=3"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => { })); self.skipWaiting() });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("yathin-voice-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())) });
 self.addEventListener("fetch", e => {

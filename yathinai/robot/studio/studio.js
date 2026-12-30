@@ -652,7 +652,7 @@ ${hasAlarm ? "\nkeep_running()   # stay on so the alarm can ring (Ctrl+C to quit
     if (b.dataset.p === "pyP") refreshPy();
   });
   function acct() { const el = $("#acct"); if (!window.YAI) { el.textContent = ""; return } const u = YAI.user(); if (u) { el.textContent = u; el.title = "Signed in to Yathin AI"; return } el.innerHTML = '<div id="gb"></div>'; YAI.button($("#gb")) }
-  function withYAI() { if (window.YAI) { YAI.onChange(acct); acct(); return } const s = document.createElement("script"); s.src = "https://yathinlooops.pages.dev/yathinai/yai-signin.js?v=1"; s.onload = () => { YAI.onChange(acct); acct() }; document.head.append(s) }   // opened from a Pi: load sign-in from the site
+  function withYAI() { if (window.YAI) { YAI.onChange(acct); acct(); return } const s = document.createElement("script"); s.src = "https://yathinlooops.pages.dev/yathinai/yai-signin.js?v=2"; s.onload = () => { YAI.onChange(acct); acct() }; document.head.append(s) }   // opened from a Pi: load sign-in from the site
   withYAI();
   let deferred = null; addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; $("#installBtn").style.display = "" });
   $("#installBtn").onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $("#installBtn").style.display = "none" };

@@ -42,7 +42,7 @@
   function signIn(el) {   // Google's own button (via /yathinai/yai-signin.js)
     function go() { window.YAI.onChange(function () { refresh(); closeBox() }); window.YAI.button(el) }
     if (window.YAI && window.YAI.button) return go();
-    var s = document.createElement("script"); s.src = base + "yathinai/yai-signin.js"; s.onload = go; document.head.appendChild(s);
+    var s = document.createElement("script"); s.src = base + "yathinai/yai-signin.js?v=2"; s.onload = go; document.head.appendChild(s);
   }
   function signOut() { try { L.removeItem("yai2-sess"); L.setItem("yai-user", "guest"); L.removeItem("yai-kid") } catch (e) { } clear() }
   var fmt = function (t) { return new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) };

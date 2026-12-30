@@ -3,7 +3,8 @@
 (function () {
   var BRAIN = "https://yathin-ai.yathinlooops.workers.dev";
   var GCID = "148201480683-9894qd6i7mjoqmrujbvq50k0pekqtafs.apps.googleusercontent.com";
-  var L = localStorage, subs = [];
+  var L = (function () { var s = null, m = {}; try { s = window.localStorage; s.getItem("x") } catch (e) { s = null }   /* storage blocked: keep values in memory so the page still works */
+    return { getItem: function (k) { try { return s ? s.getItem(k) : (k in m ? m[k] : null) } catch (e) { return k in m ? m[k] : null } }, setItem: function (k, v) { m[k] = String(v); try { if (s) s.setItem(k, v) } catch (e) { } }, removeItem: function (k) { delete m[k]; try { if (s) s.removeItem(k) } catch (e) { } } } })(), subs = [];
   function sess() { try { var s = JSON.parse(L.getItem("yai2-sess") || "null"); return s && s.u === L.getItem("yai-user") && s.x > Date.now() ? s.t : undefined } catch (e) { } }
   function user() { var u = L.getItem("yai-user"); return u && u !== "guest" && sess() ? u : "" }
   function kid() { return L.getItem("yai-kid") === "1" }
