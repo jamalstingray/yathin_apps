@@ -214,7 +214,7 @@
       </footer>
     </div>
     <script src="hark.js"></script>
-    <script>document.addEventListener("DOMContentLoaded",function(){var s=document.querySelector(".nav .seg");if(s){s.insertAdjacentHTML("afterbegin",'<a href="https://yathinlooops.pages.dev/">← Yathin Looops</a><a href="../">Magic Cursor</a>');}});</script>
+    <script>document.addEventListener("DOMContentLoaded",function(){var s=document.querySelector(".nav .seg");if(s){s.insertAdjacentHTML("afterbegin",'<a href="/">← Yathin Looops</a><a href="../">Magic Cursor</a>');}});</script>
     <script>
       (function () {
         var phone = document.getElementById("phone");
@@ -327,9 +327,9 @@
                 DeviceMotionEvent.requestPermission()
                   .then(function (state) {
                     if (state === "granted") { listen(); enableBtn.hidden = true; }
-                    else status.textContent = "Motion access was declined. Use Simulate shake.";
+                    else { status.textContent = "Motion access was declined. Use Simulate shake."; enableBtn.textContent = "Enable shake"; }
                   })
-                  .catch(function () { status.textContent = "Motion access is blocked. Use Simulate shake."; });
+                  .catch(function () { status.textContent = "Motion access is blocked. Use Simulate shake."; enableBtn.textContent = "Enable shake"; });
               } catch (_) {
                 status.textContent = "Motion access is blocked. Use Simulate shake.";
               }
