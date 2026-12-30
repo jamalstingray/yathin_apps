@@ -58,7 +58,7 @@
     "#yaaccBox{position:fixed;right:12px;top:52px;z-index:99998;width:min(320px,calc(100% - 24px));background:#fff;color:#111;border-radius:18px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.28);font:14px/1.45 Geist,Inter,system-ui,sans-serif}" +
     "#yaaccBox b{font-size:15px}#yaaccBox p{margin:6px 0 10px;color:#444}#yaaccBox .r{display:flex;gap:8px;flex-wrap:wrap}#yaaccBox button{all:unset;cursor:pointer;padding:7px 12px;border-radius:999px;border:1px solid #ddd;font-weight:600;font-size:13px}#yaaccBox button.k{background:#111;color:#fff;border-color:#111}#yaaccBox button.au{background:#f5c518;border-color:#f5c518}" +
     "@media (prefers-color-scheme:dark){.yaacc{background:rgba(24,24,27,.94);color:#eee;border-color:rgba(255,255,255,.15)}#yaaccBox{background:#1c1c1f;color:#eee}#yaaccBox p{color:#bbb}#yaaccBox button{border-color:#444}}" +
-    "html.is-app .yaacc.fl{top:calc(12px + env(safe-area-inset-top))}";
+    "html.is-app .yaacc.fl{top:calc(12px + env(safe-area-inset-top))}.yaacc-row{display:flex;justify-content:flex-end;padding:8px 12px 0;box-sizing:border-box;width:100%;position:relative;z-index:5}.yaacc-row .yaacc{max-width:100%;overflow:hidden;text-overflow:ellipsis}";
   var btn;
   function draw() {
     if (!btn) return; var u = user();
@@ -89,8 +89,18 @@
   function mount(host) {   // host = an element to put the control in (yai-brain's AI switch); otherwise it floats top-right
     if (opt.noUI || !document.body) return;
     if (!btn) { var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st); btn = document.createElement("button"); btn.type = "button"; btn.className = "yaacc"; btn.onclick = openBox }
-    if (host) { btn.classList.remove("fl"); host.appendChild(btn) } else if (!btn.parentNode) { btn.classList.add("fl"); if (opt.css) btn.style.cssText = opt.css; document.body.appendChild(btn) }
+    if (host) { hosted = 1; btn.classList.remove("fl"); host.appendChild(btn); if (arow && arow.parentNode) arow.parentNode.removeChild(arow) } else if (!btn.parentNode) { spot(); try { NW.addEventListener("change", spot) } catch (e) { } }
     draw();
+  }
+  // floating top-right covers the page's own nav on phones, so there it gets a small row of its own right under that nav
+  var NW = window.matchMedia ? matchMedia("(max-width:640px)") : { matches: false }, arow, hosted;
+  function spot() {
+    if (!btn || hosted) return;
+    if (NW.matches && !opt.css) {
+      btn.classList.remove("fl"); if (!arow) { arow = document.createElement("div"); arow.className = "yaacc-row" } arow.appendChild(btn);
+      var top = [].filter.call(document.querySelectorAll("nav,header"), function (e) { return !e.closest("dialog,[role=dialog]") && getComputedStyle(e).position !== "fixed" })[0];
+      if (top && top.parentNode) top.parentNode.insertBefore(arow, top.nextSibling); else document.body.insertBefore(arow, document.body.firstChild);
+    } else { btn.classList.add("fl"); if (opt.css) btn.style.cssText = opt.css; document.body.appendChild(btn); if (arow && arow.parentNode) arow.parentNode.removeChild(arow) }
   }
   window.YAAccount = { sess: sess, user: user, plus: plus, off: off, refresh: refresh, apply: apply, signOut: signOut, mount: mount, open: openBox, planLine: planLine, onChange: function (f) { subs.push(f) } };
   // every Yathin AI answer that carries the server's AI+ answer keeps the cache honest

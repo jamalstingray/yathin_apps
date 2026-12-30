@@ -17,7 +17,7 @@
   // AI+ is decided by the server for the signed-in account; ya-account.js keeps the display copy (signed out = free tier)
   function plus() { try { return !!(window.YAAccount && window.YAAccount.plus() && !window.YAAccount.off()) } catch (e) { return false } }
   function plusOff() { try { return !!(window.YAAccount && window.YAAccount.off()) } catch (e) { return false } }
-  (function () { if (window.YAAccount || document.querySelector('script[src*="ya-account.js"]')) return; var s = document.createElement("script"); s.src = base + "ya-account.js"; s.onload = function () { if (w && window.YAAccount) { window.YAAccount.mount(w); window.YAAccount.onChange(draw) } }; (document.head || document.documentElement).appendChild(s) })();
+  (function () { if (window.YAAccount || document.querySelector('script[src*="ya-account.js"]')) return; var s = document.createElement("script"); s.src = base + "ya-account.js?v=4"; s.onload = function () { if (w && window.YAAccount) { window.YAAccount.mount(w); window.YAAccount.onChange(draw) } }; (document.head || document.documentElement).appendChild(s) })();
 
   var of = window.fetch.bind(window);
   window.fetch = function (u, o) {
