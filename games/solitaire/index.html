@@ -332,7 +332,10 @@ document.getElementById('again').onclick=()=>begin(drawN);
 document.getElementById('menu').onclick=()=>{document.getElementById('end').classList.add('hide');clearCanvas();won=false;showStart();};
 document.getElementById('bNew').onclick=()=>{won=false;clearCanvas();showStart();};
 document.getElementById('bUndo').onclick=undo;document.getElementById('bHint').onclick=hint;document.getElementById('auto').onclick=autoComplete;
-document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'||e.key==='u'){e.preventDefault();undo();}else if(e.key==='h')hint();else if(e.key===' '){e.preventDefault();clickStock();}});
+document.addEventListener('keydown',e=>{
+ if(!document.getElementById('start').classList.contains('hide')||!document.getElementById('end').classList.contains('hide'))return; // menu/win screen open: don't play the hidden board
+ if(e.key===' '&&e.target.closest&&e.target.closest('button,a'))return; // Space on a focused button presses that button
+ if((e.ctrlKey||e.metaKey)&&e.key==='z'||e.key==='u'){e.preventDefault();undo();}else if(e.key==='h')hint();else if(e.key===' '){e.preventDefault();clickStock();}});
 // test hook
 window.__sol={get S(){return S},begin,tryAuto,clickStock,undo,hint,autoComplete,render,
  rig(){ // arrange a near-won board for testing auto-complete
