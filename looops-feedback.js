@@ -60,7 +60,7 @@
     ".ico{all:unset;box-sizing:border-box;cursor:pointer;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;line-height:1;color:var(--fg);background:var(--bg);border:1px solid var(--bd);transition:opacity .15s,transform .1s,background .15s}" +
     ":host(.foot) .ico{opacity:.9}:host(.float) .ico{box-shadow:0 2px 8px rgba(0,0,0,.18);opacity:.85}:host(.float) .ico:hover,:host(.float) .ico:focus-visible{opacity:1}" +
     ":host(.slot) .ico{width:34px;height:34px;font-size:16px;background:transparent;border-color:transparent}:host(.slot) .ico:hover{background:var(--hv)}" +
-    ":host(.slot.ondark) .ico{color:#fff}:host(.slot.ondark) .ico:hover{background:rgba(255,255,255,.14)}" +
+    ":host(.slot.ondark) .ico{color:#fff}:host(.slot.onlight) .ico{color:#1d1d1f}:host(.slot.onlight) .ico:hover{background:rgba(0,0,0,.08)}:host(.slot.ondark) .ico:hover{background:rgba(255,255,255,.14)}" +
     ".ico:active{transform:scale(.92)}.ico:focus-visible{outline:2px solid #4f7cff;outline-offset:2px}.ico[aria-expanded=true]{opacity:1;background:var(--hv)}";
   var OV_CSS = ":host{all:initial;position:fixed;left:0;top:0;width:0;height:0;z-index:2147483001;font:500 13px/1.3 system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color-scheme:light dark}" +
     "@media print{:host{display:none!important}}" +
@@ -106,7 +106,7 @@
     function theme() {
       var d = dark(), v = d ? { bg: "#1d1f24", fg: "#f2f3f5", mut: "#a3a8b3", bd: "#3a3e47", hv: "#2a2d34", in: "#15171b" } : { bg: "#ffffff", fg: "#1b1d22", mut: "#646a75", bd: "#d9dce2", hv: "#f1f2f5", in: "#fafbfc" };
       for (var k in v) { ovh.style.setProperty("--" + k, v[k]); if (host) host.style.setProperty("--" + k, v[k]) }
-      if (host && where === "slot") { var p = host.parentElement, l = null; while (p && l === null) { var c = getComputedStyle(p).backgroundColor, m = c && c.match(/[\d.]+/g); if (m && !(m.length > 3 && +m[3] < 0.3)) l = (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255; p = p.parentElement } host.classList.toggle("ondark", l !== null && l < 0.45) }
+      if (host && where === "slot") { var p = host.parentElement, l = null; while (p && l === null) { var c = getComputedStyle(p).backgroundColor, m = c && c.match(/[\d.]+/g); if (m && !(m.length > 3 && +m[3] < 0.3)) l = (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / (/^color\(/.test(c) ? 1 : 255); p = p.parentElement } host.classList.toggle("ondark", l !== null && l < 0.45); host.classList.toggle("onlight", l !== null && l >= 0.45) }
     }
     function phone() { var p = innerWidth < 600 || (innerWidth < 900 && !!window.matchMedia && matchMedia("(pointer:coarse)").matches); ovh.classList.toggle("phone", p); return p }
     function shown(el) { if (!el || !el.isConnected) return false; var r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden" }

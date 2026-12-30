@@ -14,7 +14,7 @@ const sessTok = () => { const s = getJ("yai2-sess", null); return s && s.u === u
 async function linkGoogle(cred, email) { try { const r = await fetch(BRAIN, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ v: 2, mode: "auth", credential: cred }) }); const j = await r.json(); if (j.ok && j.session) setJ("yai2-sess", { u: (j.email || email), t: j.session, x: Date.now() + (j.days || 30) * 864e5 - 36e5 }) } catch (e) { } }
 const K = k => `yai2-${k}-${user() || "guest"}`;
 const isKid = () => !!user() && getJ("yai-agefor", {})[user()] === 1;
-const plan = () => "free"; // Yathin AI+ is coming soon: there is no way to unlock it yet
+const plan = () => "free"; // this page always runs as Free; AI+ checkout/status is handled by ../yathinai/plus.js
 const WAIT = { free: 12 * 3600e3, plus: 2 * 864e5 };
 const GUEST_MAX = 15;
 /* Looops (counted on the server). Hitting a cap locks Yathin AI for a fixed wait from that moment, then that counter starts at zero
@@ -144,7 +144,7 @@ const PLANS = () => `<section class="plans" id="plans"><h2>Choose Your Plan</h2>
   <li>Built-in Kids Mode for Learning with parent PIN protection</li>
   <li>1,900 Looops a week · <span class="reset">hit it and Yathin AI unlocks at 6:36 PM Central 2 days later, then your week starts at zero</span></li>
   <li>5,555 Looops a month · <span class="reset">hit it and Yathin AI unlocks at 6:36 PM Central 12 days later, then your week and month start at zero</span></li></ul></div>
- <div class="plan plus"><img src="yathinai_plus_logo.svg" alt=""><h3>Yathin AI+</h3><span class="tag">Coming Soon</span>
+ <div class="plan plus"><img src="yathinai_plus_logo.svg" alt=""><h3>Yathin AI+</h3><span class="tag">7-day free trial</span>
   <p style="margin:10px 0 4px">Everything in Free, with a <b style="color:#d99a00;font-weight:800">better</b>, more <b style="color:#d99a00;font-weight:800">advanced</b> AI.</p>
   <div class="prices" style="display:flex;gap:22px;flex-wrap:wrap;margin:8px 0 2px">
    <div><b style="color:#d99a00;font-weight:800;font-size:26px">$5.99</b> <span>per month</span></div>
@@ -158,7 +158,7 @@ const PLANS = () => `<section class="plans" id="plans"><h2>Choose Your Plan</h2>
   <li>Prompt-to-Scene 3D &amp; Physics Builder</li>
   <li>One-Click "Explain &amp; Spawn" Lessons</li>
   <li>Cloud Sync &amp; Project Exports (.zip / .stl)</li></ul>
-  <button class="btn" disabled style="opacity:.6;width:100%;margin-top:10px">Coming Soon</button></div></div></section>`;
+  <button class="btn" disabled style="opacity:.6;width:100%;margin-top:10px">Start 7-day free trial</button></div></div></section>`;
 const EX = { image: ["A candy dragon flying over a city at sunset", "A cozy cabin in snowy mountains, watercolor", "A cute robot chef cooking pancakes"], chat: ["Tell me a fun fact about space", "What's new in AI this week?", "Help me plan a study schedule"], code: ["Make a to-do app with local storage", "Python fizzbuzz with tests", "Make a snake game"], "3d": ["A small rocket", "A phone stand", "A castle with 4 towers"], physics: ["Simulate Mars gravity", "Build a solar system", "A ball falls from 20 m. How long to land?"], learn: ["How do volcanoes work?", "Explain photosynthesis", "What caused World War I?"], games: ["Make a quiz about the planets", "A matching game for French animal words"], shop: ["Best wireless earbuds under $100", "Laptop for a student under $700", "Kid-friendly tablet under $200"] };
 const PH = { image: "Describe the image you want", chat: "Message Yathin AI", code: "Describe an app, game or Python script", "3d": "Describe something to build in 3D", physics: "Ask a physics question or say “Simulate Mars gravity”", learn: "What do you want to learn?", games: "Make a game about…", shop: "What are you shopping for? Add a budget", home: "Message Yathin AI" };
 
