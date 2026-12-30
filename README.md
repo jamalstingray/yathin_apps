@@ -57,4 +57,4 @@ Made by **Yathin Pedamallu**, a 10-year-old developer. These are independent pro
 - **Changelog:** recent releases: https://yathinlooops.pages.dev/changelog/
 - **Check a download:** SHA-256 fingerprints for Yathin OS files: https://yathinlooops.pages.dev/os/#verify
 
-Contact: praveenmarketing26@gmail.com
+Contact: support@yathinlooops.com

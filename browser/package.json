@@ -7,7 +7,7 @@
   "homepage": "https://yathinlooops.pages.dev/",
   "author": {
     "name": "Yathin Pedamallu",
-    "email": "praveenmarketing26@gmail.com"
+    "email": "support@yathinlooops.com"
   },
   "license": "MIT",
   "private": true,
@@ -125,7 +125,7 @@
       "icon": "build/icons",
       "category": "Network;WebBrowser",
       "synopsis": "Prism web browser (Cue Prism) by Yathin Looops",
-      "maintainer": "Yathin Pedamallu <praveenmarketing26@gmail.com>",
+      "maintainer": "Yathin Pedamallu <support@yathinlooops.com>",
       "vendor": "Yathin Looops",
       "mimeTypes": [
         "text/html",

@@ -75,7 +75,7 @@ cat > "$R/DEBIAN/control" <<CTL
 Package: yathinos-core
 Version: $VER
 Architecture: all
-Maintainer: Yathin Looops <praveenmarketing26@gmail.com>
+Maintainer: Yathin Looops <support@yathinlooops.com>
 Installed-Size: $SIZE
 Depends: python3, python3-gi
 Recommends: yathinos-extras
@@ -102,7 +102,7 @@ cat > "$E/DEBIAN/control" <<CTL
 Package: yathinos-extras
 Version: $VER
 Architecture: all
-Maintainer: Yathin Looops <praveenmarketing26@gmail.com>
+Maintainer: Yathin Looops <support@yathinlooops.com>
 Depends: $DEPS
 Section: metapackages
 Priority: optional

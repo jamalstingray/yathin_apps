@@ -917,7 +917,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
       </main>
       <footer class="foot">
         <p><strong>Created by Yathin Pedamallu.</strong> Magic Cursor is an independent project and is not made by Google or Microsoft. Created October 25, 2026. <a class="link" href="https://github.com/praveenp-works/magic_cursor" target="_blank" rel="noopener">GitHub repo</a> · <a href="/privacy/">Privacy</a></p>
-        <p>Contact: <a class="link" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=praveenmarketing26@gmail.com&amp;su=Magic%20Cursor%20feedback" target="_blank" rel="noopener">praveenmarketing26@gmail.com</a></p>
+        <p>Contact: <a class="link" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=support@yathinlooops.com&amp;su=Magic%20Cursor%20feedback" target="_blank" rel="noopener">support@yathinlooops.com</a></p>
         <nav aria-label="Back to sections" data-auto></nav>
       </footer>
     </div>
@@ -985,7 +985,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
     var header = doc.querySelector("header.nav[data-auto]");
     if (header) {
       header.innerHTML = '<nav class="seg" aria-label="Sections"><a href="https://yathinlooops.pages.dev/">&larr; Yathin Looops</a>' +
-        each(sections, function (s) { return '<a href="#' + esc(s.id) + '">' + esc(s.getAttribute("data-nav")) + "</a>"; }) + '<span aria-hidden="true" style="display:inline-block;align-self:center;width:1px;height:22px;background:#8a8a8a;margin:0 6px;flex:none"></span><a href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=praveenmarketing26@gmail.com&amp;su=Magic%20Cursor%20feedback" target="_blank" rel="noopener">Give feedback</a><a href="MagicCursor-Chrome.zip" download="MagicCursor-Chrome.zip">Chrome extension</a>' + "</nav>" +
+        each(sections, function (s) { return '<a href="#' + esc(s.id) + '">' + esc(s.getAttribute("data-nav")) + "</a>"; }) + '<span aria-hidden="true" style="display:inline-block;align-self:center;width:1px;height:22px;background:#8a8a8a;margin:0 6px;flex:none"></span><a href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=support@yathinlooops.com&amp;su=Magic%20Cursor%20feedback" target="_blank" rel="noopener">Give feedback</a><a href="MagicCursor-Chrome.zip" download="MagicCursor-Chrome.zip">Chrome extension</a>' + "</nav>" +
         '<button class="theme-btn" id="theme-btn" type="button" aria-label="Switch to dark theme"></button>';
     }
     [].slice.call(doc.querySelectorAll(".foot nav[data-auto]")).forEach(function (n) {
@@ -1126,7 +1126,7 @@ if(msg.length<2){m.style.color="#d93025";m.textContent="Please write a few words
 var last=fbLast;try{last=Math.max(last,+localStorage.getItem("mc_fb_last")||0)}catch(x){}if(Date.now()-last<60000&&Date.now()>=last){m.style.color="#d93025";m.textContent="Thanks! Please wait a minute before sending more.";return;}
 var d={name:f.name.value.trim().slice(0,80),email:f.email.value.trim().slice(0,120),message:msg.slice(0,3000),_subject:"Magic Cursor feedback",_template:"table",_captcha:"false"};
 fbBusy=true;b.disabled=true;b.textContent="Sending...";
-fetch("https://formsubmit.co/ajax/praveenmarketing26@gmail.com",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(d)}).then(function(r){return r.json();}).then(function(j){if(!j||String(j.success)!=="true")throw 0;m.style.color="#188038";m.textContent="Thanks! Your feedback was sent.";f.reset();fbLast=Date.now();try{localStorage.setItem("mc_fb_last",String(fbLast))}catch(x){}setTimeout(closeFb,1800);}).catch(function(){m.style.color="#d93025";m.textContent="Couldn't send right now. Please email praveenmarketing26@gmail.com";}).then(function(){fbBusy=false;b.disabled=false;b.textContent="Send feedback";});});
+fetch("https://formsubmit.co/ajax/support@yathinlooops.com",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(d)}).then(function(r){return r.json();}).then(function(j){if(!j||String(j.success)!=="true")throw 0;m.style.color="#188038";m.textContent="Thanks! Your feedback was sent.";f.reset();fbLast=Date.now();try{localStorage.setItem("mc_fb_last",String(fbLast))}catch(x){}setTimeout(closeFb,1800);}).catch(function(){m.style.color="#d93025";m.textContent="Couldn't send right now. Please email support@yathinlooops.com";}).then(function(){fbBusy=false;b.disabled=false;b.textContent="Send feedback";});});
 </script>
 <script src="/click-pop.js" defer></script>
 </body>
