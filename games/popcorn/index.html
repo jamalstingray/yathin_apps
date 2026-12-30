@@ -282,7 +282,8 @@ function updateAI(dt){
 }
 
 /* ---------- flow ---------- */
-const logo=$('logo');'Popcorn Party'.split('').forEach((c,i)=>{const s=document.createElement('span');s.textContent=c===' '?'\u00a0':c;s.style.color=['#e8361c','#ff8a00','#ffc400','#e8361c','#3d8bff','#25bf68','#a55cf0'][i%7];s.style.animationDelay=(i*.08)+'s';logo.appendChild(s)});
+const logo=$('logo');{let i=0;'Popcorn Party'.split(' ').forEach((w,wi)=>{if(wi)logo.appendChild(document.createTextNode(' '));const word=document.createElement('span');word.style.cssText='display:inline-block;white-space:nowrap;animation:none;-webkit-text-stroke:0;text-shadow:none'; // keep each word whole on narrow phones
+ w.split('').forEach(c=>{const s=document.createElement('span');s.textContent=c;s.style.color=['#e8361c','#ff8a00','#ffc400','#e8361c','#3d8bff','#25bf68','#a55cf0'][i%7];s.style.animationDelay=(i*.08)+'s';word.appendChild(s);i++;});i++;logo.appendChild(word);});}
 function refreshSeg(){[...$('seg').children].forEach(b=>b.classList.toggle('on',b.dataset.d===difficulty))}
 $('seg').addEventListener('click',e=>{const d=e.target.dataset&&e.target.dataset.d;if(!d)return;difficulty=d;try{localStorage.setItem('popcornParty.diff',d)}catch(_){}refreshSeg();audio();tone(700,.06)});
 refreshSeg();
@@ -328,7 +329,8 @@ function endGame(){
 }
 $('playBtn').onclick=startGame;$('againBtn').onclick=startGame;$('nextBtn').onclick=()=>{audio();nextRound()};
 $('menuBtn').onclick=()=>{state='menu';kernels=[];showBest();show('menu')};
-addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){if(state==='menu')startGame();else if(state==='between')nextRound();else if(state==='end')startGame()}});
+addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('button,a'))return; /* a focused button already clicks itself: acting here too skipped a round */
+  if(e.key==='Enter'||e.key===' '){if(state==='menu')startGame();else if(state==='between')nextRound();else if(state==='end')startGame()}});
 
 /* ---------- input ---------- */
 let shake=0;
