@@ -16,8 +16,10 @@ on:
     paths: ["yathinos-setup/**", ".github/workflows/yathinos-setup.yml"]
   # The ISO workflow deletes every asset of the release when it rebuilds, so build the setup again after it
   # (that also bakes the new ISO's name and SHA-256 into the setup as its fallback).
+  # Chained after the VirtualBox workflow (which itself runs after the ISO), not after the ISO directly:
+  # test S7 needs the new .zip on the release, and running side by side with the .zip build failed S7 every release.
   workflow_run:
-    workflows: ["Yathin OS ISO"]
+    workflows: ["Yathin OS VirtualBox appliance"]
     types: [completed]
 
 permissions:
