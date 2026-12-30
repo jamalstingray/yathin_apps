@@ -1129,5 +1129,6 @@ fbBusy=true;b.disabled=true;b.textContent="Sending...";
 fetch("https://formsubmit.co/ajax/support@yathinlooops.com",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(d)}).then(function(r){return r.json();}).then(function(j){if(!j||String(j.success)!=="true")throw 0;m.style.color="#188038";m.textContent="Thanks! Your feedback was sent.";f.reset();fbLast=Date.now();try{localStorage.setItem("mc_fb_last",String(fbLast))}catch(x){}setTimeout(closeFb,1800);}).catch(function(){m.style.color="#d93025";m.textContent="Couldn't send right now. Please email support@yathinlooops.com";}).then(function(){fbBusy=false;b.disabled=false;b.textContent="Send feedback";});});
 </script>
 <script src="/click-pop.js" defer></script>
+<script src="/share.js" defer></script>
 </body>
 </html>

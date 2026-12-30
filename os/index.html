@@ -396,15 +396,8 @@
     <section class="x-sec" id="share" aria-label="Share Yathin OS" style="padding-bottom:48px">
       <p class="x-eyebrow">Share</p>
       <h2 class="x-h2">Know someone who'd like it?</h2>
-      <div class="x-dlrow">
-        <button class="x-btn" type="button" id="shareCopy" data-url="https://yathinlooops.pages.dev/os/">Copy link</button>
-        <a class="x-btn" href="https://x.com/intent/post?text=Yathin%20OS%3A%20a%20free%20operating%20system%20with%20Yathin%20AI%20built%20in&amp;url=https%3A%2F%2Fyathinlooops.pages.dev%2Fos%2F" target="_blank" rel="noopener noreferrer">Share on X</a>
-        <a class="x-btn" href="https://www.reddit.com/submit?url=https%3A%2F%2Fyathinlooops.pages.dev%2Fos%2F&amp;title=Yathin%20OS%3A%20a%20free%20operating%20system%20with%20Yathin%20AI%20built%20in" target="_blank" rel="noopener noreferrer">Share on Reddit</a>
-        <a class="x-btn" href="https://wa.me/?text=Yathin%20OS%3A%20a%20free%20operating%20system%20with%20Yathin%20AI%20built%20in%20https%3A%2F%2Fyathinlooops.pages.dev%2Fos%2F" target="_blank" rel="noopener noreferrer">Share on WhatsApp</a>
-        <a class="x-btn" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fyathinlooops.pages.dev%2Fos%2F" target="_blank" rel="noopener noreferrer">Share on Facebook</a>
-      </div>
+      <div data-ylshare></div>
     </section>
-    <script>(function(){var b=document.getElementById("shareCopy");if(!b)return;b.addEventListener("click",function(){var u=b.getAttribute("data-url"),done=function(){b.textContent="Link copied";setTimeout(function(){b.textContent="Copy link"},2000)};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(done,function(){prompt("Copy this link:",u)})}else{prompt("Copy this link:",u)}})})();</script>
   </main>
 
   <footer class="foot">
@@ -618,5 +611,6 @@
 <script>(function(){try{var s=document.getElementById("prism");if(s&&"IntersectionObserver"in window){var io=new IntersectionObserver(function(e){if(e[0].isIntersecting){io.disconnect();fetch("https://abacus.jasoncameron.dev/hit/praveenp-prism/visits",{mode:"cors"}).catch(function(){});}});io.observe(s);}}catch(e){}})();</script>
 <script>(function(){try{var b="https://abacus.jasoncameron.dev/hit/praveenp-yathinos/";fetch(b+"visits",{mode:"cors"}).catch(function(){});if(!localStorage.getItem("yos_seen")){localStorage.setItem("yos_seen","1");fetch(b+"visitors",{mode:"cors"}).catch(function(){});}}catch(e){}})();</script>
 <script src="/click-pop.js" defer></script>
+<script src="/share.js" defer></script>
 </body>
 </html>
