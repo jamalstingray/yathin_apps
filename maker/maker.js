@@ -165,8 +165,10 @@
     clearTimeout(svT); svT = setTimeout(save, 700); layersRender();
   }
   function upd() { $("undo").disabled = HI <= 0; $("redo").disabled = HI >= HIST.length - 1 }
-  function restore(s) { MUTE++; cv.loadFromJSON(s, function () { cv.getObjects().forEach(fixObj); cv.requestRenderAll(); MUTE--; ctxRender(); layersRender(); clearTimeout(svT); svT = setTimeout(save, 700) }) }
+  function restore(s) { MUTE++; loadPage(s, function () { cv.getObjects().forEach(fixObj); cv.requestRenderAll(); MUTE--; ctxRender(); layersRender(); clearTimeout(svT); svT = setTimeout(save, 700) }) }
   function fixObj(o) { if (o.isBg) o.set({ selectable: false, evented: false }) }
+  // a damaged saved page used to throw here and leave MUTE stuck, so nothing was ever saved again
+  function loadPage(js, cb) { try { cv.loadFromJSON(js, cb) } catch (e) { toast("Part of this design was damaged, so that page starts blank.", 3500); cv.clear(); buildSpec({ bg: ["#ffffff", "#ffffff"] }, D.w, D.h).then(cb, cb) } }
   $("undo").onclick = function () { if (HI > 0) { HI--; restore(HIST[HI]); upd() } };
   $("redo").onclick = function () { if (HI < HIST.length - 1) { HI++; restore(HIST[HI]); upd() } };
   cv.on("object:modified", changed); cv.on("object:added", function () { if (!MUTE) changed() }); cv.on("object:removed", function () { if (!MUTE) changed() });
@@ -202,8 +204,8 @@
   }
   function openDesign(id) {
     var d; try { d = JSON.parse(L.getItem("mk-d-" + id) || "null") } catch (e) { } if (!d || typeof d !== "object") return toast("That design is gone.");
-    D = { id: id, w: d.w, h: d.h, name: d.name, pages: Array.isArray(d.pages) && d.pages.length ? d.pages : [d.json || ""], pi: 0 }; $("dname").value = d.name; HIST = []; HI = -1; enter();
-    MUTE++; cv.loadFromJSON(D.pages[0], function () { cv.getObjects().forEach(fixObj); MUTE--; cv.requestRenderAll(); changed(); fontsFix() });
+    D = { id: id, w: Math.max(100, Math.min(5000, +d.w || 1080)), h: Math.max(100, Math.min(5000, +d.h || 1080)), name: String(d.name || "Untitled design"), pages: Array.isArray(d.pages) && d.pages.length ? d.pages : [d.json || ""], pi: 0 }; $("dname").value = D.name; HIST = []; HI = -1; enter();
+    MUTE++; loadPage(D.pages[0], function () { cv.getObjects().forEach(fixObj); MUTE--; cv.requestRenderAll(); changed(); fontsFix() });
   }
 
   /* ---------------- log in to make ---------------- */
@@ -224,7 +226,7 @@
   function goPage(i, cb) {
     if (!D || i < 0 || i >= D.pages.length) return; D.pages[D.pi] = snap(); D.pi = i; HIST = []; HI = -1;
     MUTE++; var done = function () { cv.getObjects().forEach(fixObj); MUTE--; cv.requestRenderAll(); changed(); fontsFix(); pagesRender(); ctxRender(); if (cb) cb() };
-    if (D.pages[i]) cv.loadFromJSON(D.pages[i], done); else { cv.clear(); buildSpec({ bg: ["#ffffff", "#ffffff"] }, D.w, D.h).then(done) }
+    if (D.pages[i]) loadPage(D.pages[i], done); else { cv.clear(); buildSpec({ bg: ["#ffffff", "#ffffff"] }, D.w, D.h).then(done) }
   }
   var PTH = {};
   function pagesRender() {
@@ -234,7 +236,7 @@
     st.querySelectorAll("[data-pg]").forEach(function (b) { b.onclick = function () { goPage(+b.dataset.pg) } });
     $("pgAdd").onclick = function () { D.pages[D.pi] = snap(); D.pages.splice(D.pi + 1, 0, ""); goPage(D.pi + 1) };
     $("pgDup").onclick = function () { D.pages[D.pi] = snap(); D.pages.splice(D.pi + 1, 0, D.pages[D.pi]); PTH = {}; goPage(D.pi + 1) };
-    if ($("pgDel")) $("pgDel").onclick = function () { if (!confirm("Delete this page?")) return; D.pages.splice(D.pi, 1); PTH = {}; var n = Math.min(D.pi, D.pages.length - 1); D.pi = n; HIST = []; HI = -1; MUTE++; cv.loadFromJSON(D.pages[n], function () { cv.getObjects().forEach(fixObj); MUTE--; cv.requestRenderAll(); changed() }) };
+    if ($("pgDel")) $("pgDel").onclick = function () { if (!confirm("Delete this page?")) return; D.pages.splice(D.pi, 1); PTH = {}; var n = Math.min(D.pi, D.pages.length - 1); D.pi = n; HIST = []; HI = -1; MUTE++; loadPage(D.pages[n] || "{}", function () { cv.getObjects().forEach(fixObj); MUTE--; cv.requestRenderAll(); changed() }) };
   }
 
   /* ---------------- present (full screen) ---------------- */
@@ -420,6 +422,8 @@
     if (p === "ly") h = '<h4>Layers</h4><p class="muted" style="margin:0 0 8px">Top of the list is in front. Drag to reorder.</p><div id="lyl"></div>';
     P.innerHTML = h; wire(p); if (p === "tpl") lazy(P);
   }
+  // on phones the panel covers the whole design: close it once something is added
+  $("panel").addEventListener("click", function (e) { if (innerWidth > 900) return; var b = e.target.closest("[data-tp],[data-sh],[data-ln],[data-svg],[data-em],[data-tx],[data-cb],[data-up],[data-pa],[data-br],[data-wp],[data-ph]"); if (b) setTimeout(function () { $("panel").classList.remove("open") }, 120) });
   function wire(p) {
     var P = $("panel"), q = function (s) { return P.querySelectorAll(s) };
     q("[data-tp]").forEach(function (b) { b.onclick = async function () { if (!plusOK(TPL[+b.dataset.tp])) return; if (cv.getObjects().length > 1 && !confirm("Replace this page with the template?")) return; MUTE++; cv.clear(); await buildSpec(TPL[+b.dataset.tp], D.w, D.h); MUTE--; cv.requestRenderAll(); changed(); fontsFix() } });
@@ -541,7 +545,8 @@
   }
   cv.on("selection:created", function () { ctxRender(); layersRender() }); cv.on("selection:updated", function () { ctxRender(); layersRender() }); cv.on("selection:cleared", function () { ctxRender(); layersRender() });
   function dup() { var o = sel(); if (!o) return; o.clone(function (c) { cv.discardActiveObject(); c.set({ left: c.left + 30, top: c.top + 30, evented: true }); if (c.type === "activeSelection") { c.canvas = cv; c.forEachObject(function (x) { cv.add(x) }); c.setCoords() } else { c.fx = o.fx; c.anim = o.anim; c.nm = o.nm; c._base = o._base; cv.add(c) } cv.setActiveObject(c); cv.requestRenderAll(); changed() }, PROPS) }
-  function del() { var a = cv.getActiveObjects(); if (!a.length) return; if (a.some(function (x) { return x.isEditing })) return; a.forEach(function (x) { if (!x.isBg) cv.remove(x) }); cv.discardActiveObject(); cv.requestRenderAll() }
+  function del() { var a = cv.getActiveObjects(); if (!a.length) return; if (a.some(function (x) { return x.isEditing })) return; if (a.every(function (x) { return x.locked || x.isBg })) return toast("That element is locked. Unlock it first.");
+    a.forEach(function (x) { if (!x.isBg && !x.locked) cv.remove(x) }); cv.discardActiveObject(); cv.requestRenderAll() }
   var CLIP = null;
   addEventListener("keydown", function (e) {
     if (!document.body.classList.contains("editing")) return; var t = e.target; if (/INPUT|TEXTAREA|SELECT/.test(t.tagName)) return; var o = sel(); if (o && o.isEditing) return;
@@ -550,7 +555,7 @@
     else if (m && k === "d") { e.preventDefault(); dup() } else if (m && k === "c" && o) { o.clone(function (c) { CLIP = c }, PROPS) } else if (m && k === "v" && CLIP) { e.preventDefault(); CLIP.clone(function (c) { c.set({ left: c.left + 30, top: c.top + 30 }); if (c.type === "activeSelection") { c.canvas = cv; c.forEachObject(function (x) { cv.add(x) }) } else cv.add(c); cv.setActiveObject(c); cv.requestRenderAll(); changed() }, PROPS) }
     else if (m && k === "a") { e.preventDefault(); var all = cv.getObjects().filter(function (x) { return !x.isBg && x.visible !== false }); if (all.length) { cv.setActiveObject(new fabric.ActiveSelection(all, { canvas: cv })); cv.requestRenderAll() } }
     else if ((k === "delete" || k === "backspace") && o) { e.preventDefault(); del() }
-    else if (o && /^arrow/.test(k)) { e.preventDefault(); var st = e.shiftKey ? 20 : 2; if (k === "arrowleft") o.left -= st; if (k === "arrowright") o.left += st; if (k === "arrowup") o.top -= st; if (k === "arrowdown") o.top += st; o.setCoords(); cv.requestRenderAll(); clearTimeout(svT); svT = setTimeout(changed, 400) }
+    else if (o && !o.locked && /^arrow/.test(k)) { e.preventDefault(); var st = e.shiftKey ? 20 : 2; if (k === "arrowleft") o.left -= st; if (k === "arrowright") o.left += st; if (k === "arrowup") o.top -= st; if (k === "arrowdown") o.top += st; o.setCoords(); cv.requestRenderAll(); clearTimeout(svT); svT = setTimeout(changed, 400) }
   });
 
   var RBG = null;
