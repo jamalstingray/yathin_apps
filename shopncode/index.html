@@ -56,7 +56,7 @@ textarea{resize:vertical;min-height:90px;line-height:1.5}
 .seg button.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .sp{flex:1}
 .bar .btn{padding:8px 14px;font-size:13px}
-#frame{width:100%;height:640px;border:0;background:#fff;display:block;margin:0 auto;transition:width .25s}
+#frame{width:100%;max-width:100%;height:640px;border:0;background:#fff;display:block;margin:0 auto;transition:width .25s}
 #src{display:none;width:100%;height:640px;border:0;border-radius:0;font:13px/1.55 "Geist Mono",ui-monospace,monospace;background:#0f172a;color:#e2e8f0;padding:18px;resize:none}
 .empty{height:640px;display:grid;place-items:center;text-align:center;color:var(--mut);padding:30px;background:repeating-linear-gradient(45deg,#fafafa,#fafafa 12px,#f4f4f7 12px,#f4f4f7 24px)}
 .empty b{display:block;font-size:20px;color:var(--tx);margin-bottom:6px}
@@ -112,7 +112,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;margin-top:28px}
     <div class="code-wrap">
       <div class="card side">
         <h3>💡 What should we build?</h3>
-        <textarea id="ask" maxlength="4000" placeholder="e.g. A page for my lemonade stand with a menu, prices and a cute yellow theme"></textarea>
+        <textarea id="ask" aria-label="Describe your website" maxlength="4000" placeholder="e.g. A page for my lemonade stand with a menu, prices and a cute yellow theme"></textarea>
         <div class="row"><button class="btn" id="build" type="button">✨ Build it</button><button class="btn ghost" id="newp" type="button">New</button></div>
         <div class="sugg" id="ideas">
           <button>Portfolio for a young artist</button>
@@ -130,7 +130,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;margin-top:28px}
         <div class="bar">
           <div class="dots"><i></i><i></i><i></i></div>
           <div class="seg" id="view"><button class="on" data-v="pre" type="button">Preview</button><button data-v="src" type="button">Code</button></div>
-          <div class="seg" id="size"><button class="on" data-w="100%" type="button">🖥️</button><button data-w="420px" type="button">📱</button></div>
+          <div class="seg" id="size"><button class="on" data-w="100%" type="button" aria-label="Desktop size">🖥️</button><button data-w="420px" type="button" aria-label="Phone size">📱</button></div>
           <span class="sp"></span>
           <button class="btn ghost" id="open" type="button">Open ↗</button>
           <button class="btn ghost" id="copy" type="button">Copy</button>
@@ -146,10 +146,10 @@ footer{text-align:center;color:var(--mut);font-size:13px;margin-top:28px}
   <section class="pane" id="shop">
     <div class="card shop-top">
       <h3>🛍️ Shop every store at once</h3>
-      <div id="locgate" class="locgate"><div class="lg-ic">📍</div><b>Where are you shopping?</b><p class="muted">We use it to show stores and prices near you. It stays on this device.</p><button class="btn" id="locuse" type="button">📍 Use my location</button><div class="lg-or">or type it</div><div class="row" style="margin-top:0;justify-content:center"><input id="locin" class="inp" style="flex:1;max-width:280px" placeholder="City or ZIP code, e.g. Plano, TX"><button class="btn ghost" id="locset" type="button">Shop here</button></div><div class="err" id="locerr"></div></div>
+      <div id="locgate" class="locgate"><div class="lg-ic">📍</div><b>Where are you shopping?</b><p class="muted">We use it to show stores and prices near you. It stays on this device.</p><button class="btn" id="locuse" type="button">📍 Use my location</button><div class="lg-or">or type it</div><div class="row" style="margin-top:0;justify-content:center"><input id="locin" class="inp" aria-label="City or ZIP code" style="flex:1;max-width:280px" placeholder="City or ZIP code, e.g. Plano, TX"><button class="btn ghost" id="locset" type="button">Shop here</button></div><div class="err" id="locerr"></div></div>
       <div id="shopbox">
       <div class="locbar">📍 Shopping near <b id="locname"></b> <button id="locchg" type="button">Change</button></div>
-      <div class="row" style="margin-top:0"><input id="sq" class="inp" style="flex:1;min-width:220px" placeholder="What are you looking for? e.g. wireless earbuds under $50"><button class="btn" id="sgo" type="button">Search</button></div>
+      <div class="row" style="margin-top:0"><input id="sq" class="inp" aria-label="What are you looking for?" style="flex:1;min-width:220px" placeholder="What are you looking for? e.g. wireless earbuds under $50"><button class="btn" id="sgo" type="button">Search</button></div>
       <div class="sugg" id="sideas"><button>Wireless earbuds</button><button>Running shoes</button><button>LEGO sets</button><button>Gaming mouse</button><button>Desk lamp</button></div>
       <div id="stores"></div>
       </div>
@@ -190,7 +190,7 @@ function withShim(h){return /<head[^>]*>/i.test(h)?h.replace(/<head[^>]*>/i,func
 function show(){var has=!!HTML;$("empty").style.display=has?"none":"grid";var v=document.querySelector("#view .on").dataset.v;$("frame").style.display=has&&v==="pre"?"block":"none";$("src").style.display=has&&v==="src"?"block":"none";if(has){$("frame").srcdoc=withShim(HTML);if(document.activeElement!==$("src"))$("src").value=HTML}}
 function pull(t){t=String(t||"");var m=/```(?:html)?\s*([\s\S]*?)```/i.exec(t);if(m&&/<\w/.test(m[1]))t=m[1];var a=t.search(/<!doctype html|<html/i);if(a>0)t=t.slice(a);var b=t.toLowerCase().lastIndexOf("</html>");if(b>0)t=t.slice(0,b+7);t=t.trim();if(!/<\w/.test(t))return "";if(!/<\/html>/i.test(t))t+="\n</body></html>";return t}
 var SYS="You are Shop N' Code's website builder. You write ONE complete, self-contained HTML file: inline <style> and <script>, no external files except Google Fonts or images from https://picsum.photos or emoji. Make it modern, colorful, responsive and polished, with real sample content (no lorem ipsum). Keep it under 350 lines. Kid-safe content only. Reply with ONLY the HTML code, starting with <!doctype html>, no explanations, no markdown.";
-async function build(q){q=String(q||$("ask").value).trim().slice(0,4000);if(!q)return;$("err").style.display="none";if(needKey()){$("err").textContent="Pick Yathin AI or add a Gemini key at the top first.";$("err").style.display="block";return}
+async function build(q){if($("build").disabled)return;q=String(q||$("ask").value).trim().slice(0,4000);if(!q)return;$("err").style.display="none";if(needKey()){$("err").textContent="Pick Yathin AI or add a Gemini key at the top first.";$("err").style.display="block";return}
  $("ask").value="";msg("me",q);var w=msg("ai",HTML?"Updating your website… 🛠️":"Building your website… 🛠️");$("build").disabled=true;
  var prompt=HTML?("Here is the current website:\n\n"+HTML+"\n\nChange it like this: "+q+"\n\nReturn the FULL updated HTML file."):("Build this website: "+q);
  try{var t=await gem([{role:"user",parts:[{text:SYS}]},{role:"model",parts:[{text:"Understood. I will reply with only the HTML file."}]},{role:"user",parts:[{text:prompt}]}],false,6000);var h=pull(t);if(!h)throw new Error("The AI didn't send back a website. Try again or word it differently.");
@@ -199,15 +199,15 @@ async function build(q){q=String(q||$("ask").value).trim().slice(0,4000);if(!q)r
 function setView(v){document.querySelectorAll("#view button").forEach(function(b){b.classList.toggle("on",b.dataset.v===v)});show()}
 $("build").onclick=function(){build()};
 $("ask").addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();build()}});
-document.querySelectorAll("#ideas button").forEach(function(b){b.onclick=function(){if(HTML&&!confirm("Start a new website? Your current one will be replaced."))return;HTML="";HIST=[];$("log").innerHTML="";build(b.textContent)}});
+document.querySelectorAll("#ideas button").forEach(function(b){b.onclick=function(){if(HTML&&!confirm("Start a new website? Your current one will be replaced."))return;HTML="";HIST=[];save();$("log").innerHTML="";show();build(b.textContent)}});
 $("newp").onclick=function(){if(HTML&&!confirm("Start over? This clears your current website."))return;HTML="";HIST=[];save();$("log").innerHTML="";show();$("ask").focus()};
 document.querySelectorAll("#view button").forEach(function(b){b.onclick=function(){setView(b.dataset.v)}});
 document.querySelectorAll("#size button").forEach(function(b){b.onclick=function(){document.querySelectorAll("#size button").forEach(function(x){x.classList.toggle("on",x===b)});$("frame").style.width=b.dataset.w}});
 var st;$("src").addEventListener("input",function(){clearTimeout(st);st=setTimeout(function(){HTML=$("src").value;save();$("frame").srcdoc=withShim(HTML)},500)});
 $("dl").onclick=function(){if(!HTML)return;var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([HTML],{type:"text/html"}));a.download="my-website.html";a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},2000)};
 /* Open in a new tab, but keep the AI-made page in a sandbox: a blob: page would run on this site's own address and could read saved keys and sign-ins */
-$("open").onclick=function(){if(!HTML)return;var wrap='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>My website</title><style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%;display:block}</style></head><body><iframe sandbox="allow-scripts allow-forms allow-modals allow-popups" srcdoc="'+HTML.replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'"></iframe></body></html>';window.open(URL.createObjectURL(new Blob([wrap],{type:"text/html"})),"_blank")};
-$("copy").onclick=function(){if(!HTML)return;navigator.clipboard.writeText(HTML).then(function(){$("copy").textContent="Copied ✓";setTimeout(function(){$("copy").textContent="Copy"},1500)})};
+$("open").onclick=function(){if(!HTML)return;var wrap='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>My website</title><style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%;display:block}</style></head><body><iframe sandbox="allow-scripts allow-forms allow-modals allow-popups" srcdoc="'+withShim(HTML).replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'"></iframe></body></html>';window.open(URL.createObjectURL(new Blob([wrap],{type:"text/html"})),"_blank")};
+$("copy").onclick=function(){if(!HTML)return;if(!navigator.clipboard){$("copy").textContent="Copy failed";return setTimeout(function(){$("copy").textContent="Copy"},1500)}navigator.clipboard.writeText(HTML).then(function(){$("copy").textContent="Copied ✓";setTimeout(function(){$("copy").textContent="Copy"},1500)}).catch(function(){$("copy").textContent="Copy failed";setTimeout(function(){$("copy").textContent="Copy"},1500)})};
 HIST.forEach(function(h){msg("me",h)});if(HTML)msg("ai","Welcome back! Your website is saved. Type a change, or press New.");show();
 
 /* ---------- SHOP ---------- */
@@ -239,7 +239,7 @@ $("aigo").onclick=async function(){var q=$("sq").value.trim();if(!q){$("sq").foc
   if(d&&Array.isArray(d.picks))d.picks=d.picks.filter(function(p){return p&&typeof p==="object"&&p.name}).map(function(p){return{name:String(p.name),price:p.price?String(p.price):"",why:p.why?String(p.why):""}});if(!d||!Array.isArray(d.picks)||!d.picks.length)throw new Error("No picks came back. Try again.");
   $("picks").innerHTML=(d.tip?'<p style="margin:0 0 6px">💡 '+esc(d.tip)+'</p>':'')+d.picks.map(function(p){var n=encodeURIComponent(p.name).replace(/%20/g,"+");return'<div class="pick"><a target="_blank" rel="noopener" href="'+gs(p.name)+'">'+esc(p.name)+'</a>'+(p.price?'<span class="price">'+esc(p.price)+'</span>':'')+'<div class="muted">'+esc(p.why||"")+'</div><div class="minis"><a target="_blank" rel="noopener" href="'+gs(p.name)+'">Google Shopping</a><a target="_blank" rel="noopener" href="https://www.amazon.com/s?k='+n+'">Amazon</a><a target="_blank" rel="noopener" href="https://www.walmart.com/search?q='+n+'">Walmart</a><a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query='+n+'+review">Reviews</a></div></div>'}).join("")+'<p class="muted" style="margin:10px 0 0">Prices are AI guesses. Check the store for the real price.</p>'}
  catch(e){$("picks").innerHTML="";$("serr").textContent="Couldn't get picks: "+(!navigator.onLine||/failed to fetch|networkerror|load failed|network ?error/i.test(String(e&&e.message))?"couldn't reach the internet. Check your connection and try again.":e.message);$("serr").style.display="block"}finally{$("aigo").disabled=false}};
-locUI();shop(localStorage.getItem("snc-q")||"");
+locUI();var _q="";try{_q=localStorage.getItem("snc-q")||""}catch(e){}shop(_q);
 </script>
 <script>(function(){try{var b="https://abacus.jasoncameron.dev/hit/praveenp-shopncode/";fetch(b+"visits",{mode:"cors"}).catch(function(){});if(!localStorage.getItem("snc_seen")){localStorage.setItem("snc_seen","1");fetch(b+"visitors",{mode:"cors"}).catch(function(){});}}catch(e){}})();</script>
 <script src="/click-pop.js" defer></script>
