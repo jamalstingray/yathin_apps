@@ -413,7 +413,7 @@ const ideCtx = {
 function modal(html) { const root = $("#modalRoot"); root.innerHTML = `<div class="modal" role="dialog" aria-modal="true"><div class="box">${html}</div></div>`; const m = $(".modal", root); m.onclick = e => { if (e.target === m) closeModal() }; return $(".box", root) }
 function closeModal() { $("#modalRoot").innerHTML = "" }
 const GCID = "148201480683-9894qd6i7mjoqmrujbvq50k0pekqtafs.apps.googleusercontent.com";
-const GSI_ORIGINS = ["https://praveenp-works.github.io", "https://yathinlooops.pages.dev"]; // add https://yathinlooops.pages.dev here after adding it to the OAuth client's Authorized JavaScript origins
+const GSI_ORIGINS = ["https://praveenp-works.github.io", "https://yathinlooops.pages.dev", "https://yathinlooops.com"]; // add https://yathinlooops.pages.dev here after adding it to the OAuth client's Authorized JavaScript origins
 let gsiP = null; function gsi() { if (!GSI_ORIGINS.includes(location.origin)) return Promise.reject(new Error("origin"));  if (!gsiP) gsiP = loadScript("https://accounts.google.com/gsi/client").then(() => { window.google.accounts.id.initialize({ client_id: GCID, callback: gDone, ux_mode: "popup" }) }).catch(e => { gsiP = null; throw e }); return gsiP }
 function gDone(r) { try { const b = r.credential.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"); const j = JSON.parse(decodeURIComponent(escape(atob(b)))); if (!j.email) throw 0; const e = j.email.toLowerCase(); window.YFix.markGoogle(e); linkGoogle(r.credential, e); L.setItem("yai-name", j.given_name || j.name || e.split("@")[0]); afterLogin(e) } catch (x) { const er = $("#lErr"); if (er) er.textContent = "Google sign-in didn't work. Use email instead." } }
 function openLogin(why) {
