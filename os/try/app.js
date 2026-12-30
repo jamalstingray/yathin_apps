@@ -19,9 +19,9 @@
   }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 
-  var VERSION = "0.2.1";
-  var SITE = "https://yathinlooops.pages.dev";
-  var SITE_HOSTS = ["yathinlooops.pages.dev", "www.yathinlooops.pages.dev", location.host];
+  var VERSION = "0.2.11";
+  var SITE = "https://yathinlooops.com";
+  var SITE_HOSTS = ["yathinlooops.com", "www.yathinlooops.com", "yathinlooops.pages.dev", "www.yathinlooops.pages.dev", location.host];
   var store = {
     get: function (k, d) { try { var v = localStorage.getItem("yos-try-" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set: function (k, v) { try { localStorage.setItem("yos-try-" + k, JSON.stringify(v)); } catch (e) {} }
@@ -966,10 +966,10 @@
       if (n.type === "wall") { setWall(n.id); toast("Wallpaper set to " + YWall.DESIGNS[n.id].name); return; }
       if (n.type === "iso") { toast("That's the real thing — get it from the Yathin OS site"); return; }
       if (n.type === "txt") {
-        var wrap = h("div", { class: "dlg-wrap", onclick: function (e) { if (e.target === wrap) wrap.remove(); } }, [h("div", { class: "dlg", style: "width:480px" }, [h("h3", { text: k }),
+        var wrap = h("div", { class: "dlg-wrap", onclick: function (e) { if (e.target === wrap) wrap.remove(); }, onkeydown: function (e) { if (e.key === "Escape") { e.stopPropagation(); wrap.remove(); } } }, [h("div", { class: "dlg", role: "dialog", "aria-label": k, style: "width:480px" }, [h("h3", { text: k }),
           h("pre", { style: "white-space:pre-wrap;font:14px/1.5 var(--mono);background:var(--win);padding:12px;border-radius:12px;max-height:260px;overflow:auto", text: n.body }),
           h("div", { class: "acts" }, [h("button", { class: "btn primary", text: "Close", onclick: function () { wrap.remove(); } })])])]);
-        body.appendChild(wrap); return;
+        body.appendChild(wrap); setTimeout(function () { var c = wrap.querySelector(".acts .btn"); if (c) c.focus(); }, 30); return;
       }
       toast("Previews of " + k + " work on the real Yathin OS");
     }
