@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script>/^#yl-migrate=/.test(location.hash)&&document.write('<script src="/migrate.js?v=1"><\/script>')</script>
 <script>/* saved data can be damaged (old versions, edits, other tabs): drop what isn't the right shape so the page always starts */
 (function(){var L=localStorage,O=["yai-agefor","yai-plusoff","yai-pinfor","yai-accounts","yai-plusfor","yai-gusers","yai-kidcode","yai-acc2"],A=["yai-projects","yai-psend","yai-panels"],N=["yai2-sess","yai-plus-st"];
 function chk(k,ok){try{var v=L.getItem(k);if(v===null)return;var j=JSON.parse(v);if(!ok(j))L.removeItem(k)}catch(e){try{L.removeItem(k)}catch(x){}}}
