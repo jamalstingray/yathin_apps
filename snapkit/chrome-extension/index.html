@@ -31,7 +31,7 @@ main{max-width:760px;margin:0 auto;padding:20px 16px 60px}
 h2{margin:0 0 6px;font-size:22px}
 .sub{color:var(--mut);margin:0 0 14px}
 .drop{display:block;border:2px dashed #d2d2d7;border-radius:18px;padding:26px 16px;text-align:center;cursor:pointer;color:var(--mut)}
-.drop:hover{border-color:var(--a2)}
+.drop:hover,.drop:focus-visible{border-color:var(--a2)}.drop:focus-visible,.pens i:focus-visible{outline:3px solid var(--a2);outline-offset:2px}
 .drop b{display:block;color:var(--tx);font-size:17px;margin-bottom:4px}
 .pv{display:none;margin-top:12px;max-width:100%;max-height:320px;border-radius:16px}
 input[type=text],input[type=number],select,textarea{width:100%;margin-top:10px;border:1px solid var(--line);border-radius:14px;padding:12px;font:15px Geist,sans-serif;background:#fff}
@@ -74,7 +74,7 @@ td,th{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left;font-s
 .steps span{display:block;font-size:28px}
 footer{text-align:center;color:var(--mut);font-size:13px;margin-top:28px}
 .muted{color:var(--mut);font-size:14px}
-@media(max-width:560px){.hero h1{font-size:34px}.steps,.row{grid-template-columns:1fr}.story{grid-template-columns:1fr}}
+@media(max-width:560px){.nav{gap:2px}.nav a,.nav button{padding:8px 10px;font-size:13px}.hero h1{font-size:34px}.steps,.row{grid-template-columns:1fr}.story{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -94,7 +94,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;margin-top:28px}
   </section>
 
   <div class="tabs" id="tools">
-    <button data-t="coins" class="on"><span>🪙</span>Coin Counter</button>
+    <button data-t="coins" class="on" aria-pressed="true"><span>🪙</span>Coin Counter</button>
     <button data-t="room"><span>🛋️</span>Map My Room</button>
     <button data-t="doodle"><span>✏️</span>Doodle to Story</button>
     <button data-t="ref"><span>🎲</span>Game Referee</button>
@@ -107,16 +107,16 @@ footer{text-align:center;color:var(--mut);font-size:13px;margin-top:28px}
   <!-- 1 Coins -->
   <section class="card tool on" id="t-coins">
     <h2>🪙 Coin Counter</h2><p class="sub">Spread your coins out, snap them, and get the total.</p>
-    <label class="drop"><input type="file" accept="image/*" hidden data-img="coins"><b>📷 Add a photo of coins</b>Coins flat, not stacked</label>
+    <label class="drop" tabindex="0" role="button"><input type="file" accept="image/*" hidden data-img="coins"><b>📷 Add a photo of coins</b>Coins flat, not stacked</label>
     <img class="pv" id="pv-coins" alt="Coins">
-    <label class="f">Savings goal (optional)</label><input type="number" id="goal" placeholder="e.g. 20" min="0" step="0.01">
+    <label class="f" for="goal">Savings goal (optional)</label><input type="number" id="goal" placeholder="e.g. 20" min="0" step="0.01">
     <button class="go" data-go="coins">Count my coins</button><div class="err"></div><div class="out" id="o-coins"></div>
   </section>
 
   <!-- 2 Room -->
   <section class="card tool" id="t-room">
     <h2>🛋️ Map My Room</h2><p class="sub">Snap your room and get 3 new furniture layouts as floor plans.</p>
-    <label class="drop"><input type="file" accept="image/*" hidden data-img="room"><b>📷 Add a photo of your room</b>Stand in a corner to fit the most in</label>
+    <label class="drop" tabindex="0" role="button"><input type="file" accept="image/*" hidden data-img="room"><b>📷 Add a photo of your room</b>Stand in a corner to fit the most in</label>
     <img class="pv" id="pv-room" alt="Room">
     <textarea id="roomWish" placeholder="What do you want? (optional) e.g. more floor space for Lego, desk by the window"></textarea>
     <button class="go" data-go="room">Plan my room</button><div class="err"></div><div class="out" id="o-room"></div>
@@ -126,7 +126,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;margin-top:28px}
   <section class="card tool" id="t-doodle">
     <h2>✏️ Doodle to Story</h2><p class="sub">Draw anything. It becomes a short bedtime story starring your doodle.</p>
     <canvas id="pad"></canvas>
-    <div class="pens" id="pens"><i style="background:#1d1d1f" class="on" data-c="#1d1d1f"></i><i style="background:#ef4444" data-c="#ef4444"></i><i style="background:#f59e0b" data-c="#f59e0b"></i><i style="background:#10b981" data-c="#10b981"></i><i style="background:#0ea5e9" data-c="#0ea5e9"></i><i style="background:#a855f7" data-c="#a855f7"></i><button class="btn2" id="undo">Undo</button><button class="btn2" id="clear">Clear</button></div>
+    <div class="pens" id="pens"><i style="background:#1d1d1f" class="on" data-c="#1d1d1f" role="button" tabindex="0" aria-label="Black pen"></i><i style="background:#ef4444" data-c="#ef4444" role="button" tabindex="0" aria-label="Red pen"></i><i style="background:#f59e0b" data-c="#f59e0b" role="button" tabindex="0" aria-label="Orange pen"></i><i style="background:#10b981" data-c="#10b981" role="button" tabindex="0" aria-label="Green pen"></i><i style="background:#0ea5e9" data-c="#0ea5e9" role="button" tabindex="0" aria-label="Blue pen"></i><i style="background:#a855f7" data-c="#a855f7" role="button" tabindex="0" aria-label="Purple pen"></i><button class="btn2" id="undo">Undo</button><button class="btn2" id="clear">Clear</button></div>
     <input type="text" id="hero" placeholder="Hero's name (optional) e.g. Sir Wobbles">
     <button class="go" data-go="doodle">Make my story</button><div class="err"></div><div class="out" id="o-doodle"></div>
   </section>
@@ -134,7 +134,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;margin-top:28px}
   <!-- 4 Referee -->
   <section class="card tool" id="t-ref">
     <h2>🎲 Game Referee</h2><p class="sub">Snap the board, ask your rules question, get a fair call.</p>
-    <label class="drop"><input type="file" accept="image/*" hidden data-img="ref"><b>📷 Add a photo of the board</b>Chess, checkers, Monopoly, Uno, and more</label>
+    <label class="drop" tabindex="0" role="button"><input type="file" accept="image/*" hidden data-img="ref"><b>📷 Add a photo of the board</b>Chess, checkers, Monopoly, Uno, and more</label>
     <img class="pv" id="pv-ref" alt="Board">
     <input type="text" id="game" placeholder="Game name (optional) e.g. Chess">
     <textarea id="refQ" placeholder="Your question, e.g. Can my knight move here?"></textarea>
@@ -144,7 +144,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;margin-top:28px}
   <!-- 5 Dash -->
   <section class="card tool" id="t-dash">
     <h2>🚗 Dash Light</h2><p class="sub">Snap a warning light on the dashboard. Find out what it means and how urgent it is.</p>
-    <label class="drop"><input type="file" accept="image/*" hidden data-img="dash"><b>📷 Add a photo of the dashboard</b>Only when the car is parked</label>
+    <label class="drop" tabindex="0" role="button"><input type="file" accept="image/*" hidden data-img="dash"><b>📷 Add a photo of the dashboard</b>Only when the car is parked</label>
     <img class="pv" id="pv-dash" alt="Dashboard">
     <input type="text" id="car" placeholder="Car make and model (optional) e.g. Toyota Camry 2019">
     <button class="go" data-go="dash">What does it mean?</button><div class="err"></div><div class="out" id="o-dash"></div>
@@ -153,7 +153,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;margin-top:28px}
   <!-- 6 Sticker -->
   <section class="card tool" id="t-sticker">
     <h2>✂️ Sticker Maker</h2><p class="sub">Snap something on a plain background. It cuts it out as a sticker. No API key needed.</p>
-    <label class="drop"><input type="file" accept="image/*" hidden id="stFile"><b>📷 Add a photo</b>Plain wall or table behind it works best</label>
+    <label class="drop" tabindex="0" role="button"><input type="file" accept="image/*" hidden id="stFile"><b>📷 Add a photo</b>Plain wall or table behind it works best</label>
     <label class="f">Cut strength <span class="muted" id="tolV">40</span></label><input type="range" id="tol" min="10" max="120" value="40" style="width:100%">
     <label class="f"><input type="checkbox" id="outline" checked> White sticker border</label>
     <div class="stk" id="stkWrap"><canvas id="stk"></canvas></div>
@@ -163,10 +163,10 @@ footer{text-align:center;color:var(--mut);font-size:13px;margin-top:28px}
   <!-- 7 Gift -->
   <section class="card tool" id="t-gift">
     <h2>🎁 Gift Finder</h2><p class="sub">Answer 4 quick questions and get 5 gift ideas under your budget.</p>
-    <label class="f">Who is it for?</label><input type="text" id="gWho" placeholder="e.g. my grandma, my best friend">
-    <div class="row"><div><label class="f">Their age</label><input type="number" id="gAge" placeholder="e.g. 10" min="0"></div><div><label class="f">Budget ($)</label><input type="number" id="gBud" placeholder="e.g. 25" min="1"></div></div>
-    <label class="f">What do they love?</label><input type="text" id="gLike" placeholder="e.g. soccer, drawing, cats">
-    <label class="f">Occasion</label><select id="gOcc"><option>Birthday</option><option>Holiday</option><option>Thank you</option><option>Just because</option><option>Get well</option></select>
+    <label class="f" for="gWho">Who is it for?</label><input type="text" id="gWho" placeholder="e.g. my grandma, my best friend">
+    <div class="row"><div><label class="f" for="gAge">Their age</label><input type="number" id="gAge" placeholder="e.g. 10" min="0"></div><div><label class="f" for="gBud">Budget ($)</label><input type="number" id="gBud" placeholder="e.g. 25" min="1"></div></div>
+    <label class="f" for="gLike">What do they love?</label><input type="text" id="gLike" placeholder="e.g. soccer, drawing, cats">
+    <label class="f" for="gOcc">Occasion</label><select id="gOcc"><option>Birthday</option><option>Holiday</option><option>Thank you</option><option>Just because</option><option>Get well</option></select>
     <button class="go" data-go="gift">Find gift ideas</button><div class="err"></div><div class="out" id="o-gift"></div>
   </section>
 
@@ -176,7 +176,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;margin-top:28px}
     <div style="text-align:center"><div class="big" id="wCount">0 / 8</div><div class="muted">glasses today</div><div class="bar"><i id="wBar" style="width:0"></i></div>
     <div id="wCups" style="font-size:30px;margin:12px 0;letter-spacing:4px"></div>
     <button class="go" id="wAdd">+ I drank a glass 💧</button><p><button class="btn2" id="wSub">Undo</button></p></div>
-    <div class="row"><div><label class="f">Daily goal (glasses)</label><input type="number" id="wGoal" min="1" max="20" value="8"></div><div><label class="f">Remind me every</label><select id="wEvery"><option value="0">Off</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="90">90 minutes</option><option value="120">2 hours</option></select></div></div>
+    <div class="row"><div><label class="f" for="wGoal">Daily goal (glasses)</label><input type="number" id="wGoal" min="1" max="20" value="8"></div><div><label class="f" for="wEvery">Remind me every</label><select id="wEvery"><option value="0">Off</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="90">90 minutes</option><option value="120">2 hours</option></select></div></div>
     <div class="box" id="wNext" style="display:none"></div>
     <p class="muted">Reminders pop up even when this tab is closed, as long as Chrome is running. Kids usually need 6 to 8 glasses a day, adults about 8; more when it's hot or you're playing sports.</p>
   </section>
@@ -193,6 +193,6 @@ footer{text-align:center;color:var(--mut);font-size:13px;margin-top:28px}
   <footer>Snap Kit · Part of Yathin Looops · Created by Yathin Pedamallu</footer>
 </main>
 <script src="ya-key.js?v=2"></script>
-<script src="app.js"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
