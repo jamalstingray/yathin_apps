@@ -499,7 +499,7 @@ function openSettings() {
 }
 function openPlans() { modal(PLANS() + '<div class="row2"><button class="btn" id="plOk">Close</button></div>').style.width = "min(980px,100%)"; $("#plOk").onclick = closeModal }
 /* Coach screen (owner only; the brain checks the verified Google sign-in) */
-const COACHES = ["support@yathinlooops.com"];
+const COACHES = ["praveenmarketing26@gmail.com"];
 function coachSrv(set) { return fetch(BRAIN, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ v: 2, mode: "coach", auth: sessTok(), ...(set ? { set } : {}) }) }).then(r => r.json()) }
 async function openCoach() {
   if (!sessTok()) { toast("Sign in with Google to coach Yathin AI."); return }

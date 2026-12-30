@@ -1,6 +1,6 @@
 /* Coach Yathin AI: owner-only screen for rules + example answers (the brain checks the verified Google sign-in) */
 (function () {
-  const BRAIN = "https://yathin-ai.yathinlooops.workers.dev", COACHES = ["support@yathinlooops.com"];
+  const BRAIN = "https://yathin-ai.yathinlooops.workers.dev", COACHES = ["praveenmarketing26@gmail.com"];
   const me = () => (localStorage.getItem("yai-user") || "").toLowerCase();
   const sess = () => { try { const s = JSON.parse(localStorage.getItem("yai2-sess") || "null"); return s && s.u === localStorage.getItem("yai-user") && s.x > Date.now() ? s.t : undefined } catch (e) { } };
   const srv = set => fetch(BRAIN, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ v: 2, mode: "coach", auth: sess(), ...(set ? { set } : {}) }) }).then(r => r.json());
