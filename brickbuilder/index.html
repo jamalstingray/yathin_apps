@@ -66,7 +66,8 @@
       .x-empty { padding: 28px; border-radius: 24px; border: 1px dashed var(--stroke-primary); background: var(--x-card); color: var(--text-secondary); text-align: center; font: var(--type-body); }
       .x-msg { font: var(--type-label); color: var(--text-secondary); min-height: 1.3em; }
       /* Step-by-step view */
-      .x-cook { position: fixed; inset: 0; z-index: 50; display: grid; grid-template-rows: auto 1fr auto; gap: 20px; padding: clamp(20px, 5vw, 56px); background: var(--fill-primary-on); color: var(--text-primary); overflow: hidden; }
+      #results, #ask, #builder { scroll-margin-top: 88px; }
+.x-cook { position: fixed; inset: 0; z-index: 9995; display: grid; grid-template-rows: auto 1fr auto; gap: 20px; padding: clamp(20px, 5vw, 56px); background: var(--fill-primary-on); color: var(--text-primary); overflow: hidden; }
       .x-cook[hidden] { display: none; }
       .x-cook header { display: flex; justify-content: space-between; align-items: center; gap: 12px; font: var(--type-label); color: var(--text-secondary); }
       .x-cook__body { display: grid; align-content: center; justify-items: center; gap: 18px; min-height: 0; text-align: center; }
@@ -418,6 +419,8 @@
           return `<div class="x-brick" data-size="${s}">${svg}<b>${label(s)}</b><span class="x-step"><button type="button" data-d="-1" aria-label="One less ${label(s)}">−</button><output aria-live="polite" aria-label="${label(s)} pieces">0</output><button type="button" data-d="1" aria-label="One more ${label(s)}">+</button></span></div>`;
         };
         $("picker").innerHTML = SIZES.map(pickCard).join("");
+        // bring back the bricks counted last time (counts used to vanish on reload)
+        try { const saved = JSON.parse(localStorage.getItem("bb_have") || "{}"); SIZES.forEach((s) => { const n = Math.round(+saved[s]); if (n > 0) have[s] = Math.min(99, n); }); } catch (_) {}
         const BASE = SIZES.length;
         // Any other piece Gemini spots in a photo (plates, round bricks, 1x3s...) gets its own card.
         function addPiece(name, width) {
@@ -440,6 +443,7 @@
             el.classList.toggle("is-on", n > 0);
           });
           $("total").textContent = t + (t === 1 ? " brick" : " bricks");
+          try { localStorage.setItem("bb_have", JSON.stringify(have)); } catch (_) {}
         }
         $("picker").addEventListener("click", (e) => {
           const b = e.target.closest("button[data-d]");
@@ -591,6 +595,7 @@
         document.addEventListener("keydown", (e) => {
           if ($("cook").hidden) return;
           if (e.key === "Escape") close();
+          if (e.key === "Tab") { const f = [...$("cook").querySelectorAll("button:not([disabled])")]; if (f.length) { const i = f.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 : i === f.length - 1 || i < 0) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); } } }
           if (e.key === "ArrowRight") $("cookNext").click();
           if (e.key === "ArrowLeft" && !$("cookBack").disabled) $("cookBack").click();
         });
