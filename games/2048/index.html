@@ -168,10 +168,12 @@ function showEnd(win){
   if(win)[523,659,784,1046,1318].forEach((f,i)=>setTimeout(()=>beep(f,.2,"triangle",.08),i*110));
   else [330,262,196].forEach((f,i)=>setTimeout(()=>beep(f,.25,"sawtooth",.04),i*150));
 }
-$("keep").onclick=()=>{if(over){undo();return;}keepPlaying=true;hide();};
+$("keep").onclick=()=>{if(over){undo();return;}keepPlaying=true;hide();if(!canMove()){over=true;showEnd(false);}};
 $("again").onclick=newGame;$("play").onclick=newGame;$("newg").onclick=newGame;$("undo").onclick=undo;
 $("startBest").textContent="Best score: "+best;
 document.addEventListener("keydown",e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey)return; // Ctrl+S, Cmd+A etc. belong to the browser, not the board
+  if((e.key==="Enter"||e.key===" ")&&e.target.closest&&e.target.closest("a,button"))return; // focused link/button keeps its own Enter
   const map={ArrowUp:0,ArrowRight:1,ArrowDown:2,ArrowLeft:3,w:0,d:1,s:2,a:3,W:0,D:1,S:2,A:3};
   if(!$("start").classList.contains("hidden")||!$("end").classList.contains("hidden")){if(e.key==="Enter"||e.key===" "){e.preventDefault();if(!$("start").classList.contains("hidden"))newGame();}return;}
   if(e.key in map){e.preventDefault();move(map[e.key]);}
