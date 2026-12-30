@@ -253,7 +253,7 @@ body.dark .wiz{background:#19161f}body.dark .copyrow{background:#18181c}body.dar
     </div>
 
     <p class="small" style="margin:14px 0 6px">With the extension, starting a focus session here starts blocking. Blocked sites show a friendly <b>"Stay focused — X min left"</b> page until the timer ends. The extension also has its own button to start or stop a session and edit the list.</p>
-    <p class="small mut" style="margin:0">It is not in the Chrome Web Store, so Chrome shows a Developer mode reminder. Chrome warns that it can "read and change your data on all websites": that's needed so it can send any site on your list to the Stay focused page. It sends nothing anywhere, has no ads, and only this page (yathinlooops.pages.dev) can talk to it. Works in Chrome and other Chromium browsers that allow unpacked extensions.</p>
+    <p class="small mut" style="margin:0">It is not in the Chrome Web Store, so Chrome shows a Developer mode reminder. Chrome warns that it can "read and change your data on all websites": that's needed so it can send any site on your list to the Stay focused page. It sends nothing anywhere, has no ads, and only the Focus Shield page on yathinlooops.com can talk to it. Works in Chrome and other Chromium browsers that allow unpacked extensions.</p>
   </section>
 
   <footer>Focus Shield · Part of <a href="../">Yathin Looops</a> · made by Yathin Pedamallu, a 10-year-old developer · <a href="/privacy/">Privacy</a></footer>
@@ -332,7 +332,7 @@ body.dark .wiz{background:#19161f}body.dark .copyrow{background:#18181c}body.dar
   function drawExt() {
     var s = $("extStatus");
     if (ext) { s.className = "status ok"; s.textContent = "✓ Extension connected (v" + ext.version + "). Starting focus here blocks your sites." }
-    else if (/(^|\.)yathinlooops\.com$/.test(location.hostname)) { s.className = "status no"; s.textContent = "The extension can only connect on the Focus Shield page at yathinlooops.pages.dev. Already installed it? "; var a = document.createElement("a"); a.href = "https://yathinlooops.pages.dev/focusshield/"; a.textContent = "Open that page"; s.appendChild(a); s.appendChild(document.createTextNode(" (the timer still works here, but sites aren't blocked).")) }
+    else if (/(^|\.)yathinlooops\.com$/.test(location.hostname)) { s.className = "status no"; s.textContent = "Not installed. Already installed Focus Shield before? Download the new version below and reinstall it (the timer still works here, but sites aren't blocked until then)." }
     else { s.className = "status no"; s.textContent = "Not installed yet. The timer works, but sites are not blocked." }
     $("extBanner").hidden = !!ext;
     drawWiz(); drawBlockLine();

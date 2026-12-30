@@ -1,7 +1,7 @@
 /* Focus Shield extension (Manifest V3) · Yathin Looops
    While a focus session runs, declarativeNetRequest dynamic rules redirect the chosen sites
    to blocked.html ("Stay focused — X min left"). The Focus Shield web page
-   (https://yathinlooops.pages.dev/focusshield/) talks to this worker through externally_connectable. */
+   (https://yathinlooops.com/focusshield/, and the older yathinlooops.pages.dev page) talks to this worker through externally_connectable. */
 "use strict";
 
 const DEFAULT_SITES = ["youtube.com", "tiktok.com", "roblox.com", "instagram.com", "reddit.com"];
@@ -144,8 +144,8 @@ async function handle(msg, external) {
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => { handle(msg, false).then(reply, e => reply({ ok: false, error: String(e && e.message || e) })); return true; });
 chrome.runtime.onMessageExternal.addListener((msg, sender, reply) => {
-  // externally_connectable already limits this to https://yathinlooops.pages.dev/*; check again
-  if (!sender || !/^https:\/\/yathinlooops\.pages\.dev\//.test(sender.url || "")) { reply({ ok: false, error: "Not allowed." }); return; }
+  // externally_connectable already limits this to yathinlooops.com, www.yathinlooops.com and yathinlooops.pages.dev; check again
+  if (!sender || !/^https:\/\/(yathinlooops\.pages\.dev|yathinlooops\.com|www\.yathinlooops\.com)\//.test(sender.url || "")) { reply({ ok: false, error: "Not allowed." }); return; }
   handle(msg, true).then(reply, e => reply({ ok: false, error: String(e && e.message || e) }));
   return true;
 });
