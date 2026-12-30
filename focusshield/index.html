@@ -78,6 +78,37 @@ body.dark .inp,body.dark .pills button{background:#18181c;color:var(--tx)}body.d
 body.dark .stat{background:#1f1b2b;border-color:#3b2f5c}body.dark .sites span{background:#2a1f14;border-color:#7c2d12}body.dark .note{background:#2a2414;border-color:#92400e}
 body.dark .btn.ghost,body.dark .status,body.dark code{background:#2a2a31;color:var(--tx)}body.dark .status.ok{background:#14532d;color:#bbf7d0}body.dark .status.no{background:#4c0519;color:#fecdd3}
 body.dark main a:not(.btn){color:#c4b5fd}
+.extban{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;background:#fff7ed;border:1px solid #fdba74;color:#9a3412;border-radius:16px;padding:10px 14px;font-size:14px;font-weight:600}
+.extban a{color:#c2410c;font-weight:700}
+.wiz{border:1px solid var(--line);border-radius:22px;padding:22px;margin-top:6px;background:linear-gradient(180deg,#fffaf5,#faf7ff)}
+.wdots{display:flex;gap:8px;justify-content:center;margin-bottom:10px}.wdots i{width:10px;height:10px;border-radius:99px;background:#ddd6fe;transition:all .2s}.wdots i.on{width:28px;background:var(--a3)}.wdots i.past{background:var(--a2)}
+.wnum{font-size:13px;font-weight:700;color:var(--a3);text-transform:uppercase;letter-spacing:.04em;text-align:center}
+.wstep h3,.wdone h3{font-size:26px;margin:4px 0 14px;text-align:center;line-height:1.25}
+.wstep{text-align:center}.wtxt{margin:12px auto 0;max-width:560px}
+.wlist{text-align:left;max-width:520px;margin:8px auto 0;padding-left:22px}.wlist li{margin:4px 0}
+.btn.big{font-size:20px;padding:18px 34px}.btn.green{background:linear-gradient(90deg,#16a34a,#22c55e)}
+.copyrow{display:inline-flex;gap:8px;align-items:center;background:#fff;border:2px dashed #c4b5fd;border-radius:18px;padding:8px 8px 8px 16px}
+.copyrow code{font-size:20px;background:none;font-weight:700}
+.wnav{display:flex;justify-content:space-between;margin-top:20px;gap:8px}
+.mock{max-width:440px;margin:16px auto 0;border-radius:14px;border:1px solid #d4d4d8;background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.08);overflow:hidden;text-align:left;font-size:13px;color:#1d1d1f}
+.mbar{display:flex;align-items:center;gap:6px;padding:8px 10px;background:#f4f4f5;border-bottom:1px solid #e4e4e7}.mbar span{width:9px;height:9px;border-radius:99px;background:#d4d4d8}.mbar em{font-style:normal;font-weight:600;margin-right:auto;margin-left:6px}
+.mhl{background:#fde68a;border:2px solid #f59e0b;border-radius:8px;padding:2px 8px;font-weight:700;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 5px rgba(245,158,11,.25)}}
+.mbody{display:flex;align-items:center;gap:12px;padding:14px;flex-wrap:wrap}.mbody.col{flex-direction:column;align-items:stretch}
+.mfile{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:8px}.mfile.on{background:#ede9fe;outline:2px solid var(--a3);font-weight:700}.mfile.dim{opacity:.5}
+.ico{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:6px;font-size:16px}.ico.zip{background:#e0e7ff;font-size:9px;font-weight:800;color:#3730a3}
+.marrow{color:var(--a3);font-size:18px}
+.maddr{display:flex;gap:8px;align-items:center;margin:10px;padding:8px 12px;border-radius:999px;background:#f1f3f4}.mtyped{font-weight:600}
+.mrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mrow>b{font-size:16px;margin-right:auto}
+.mtog{display:inline-flex;align-items:center;gap:6px;margin-left:auto;background:#fde68a;border-radius:999px;padding:3px 8px}
+.sw{display:inline-block;width:30px;height:16px;border-radius:99px;background:#d4d4d8;position:relative}.sw::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:99px;background:#fff;transition:left .2s}.sw.on{background:#1a73e8}.sw.on::after{left:16px}
+.mbtn{border:1px solid #c7c7cc;border-radius:8px;padding:4px 10px;font-weight:600;color:#1a73e8}
+.mpick{border:1px solid #e4e4e7;border-radius:10px;padding:6px;margin-top:10px;background:#fafafa}
+.wwait{display:flex;align-items:center;justify-content:center;gap:8px;margin:14px 0 0;font-weight:600;color:var(--mut)}
+.spin{width:16px;height:16px;border-radius:99px;border:3px solid #ddd6fe;border-top-color:var(--a3);animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.wdone{text-align:center;padding:10px 0}.wbig{font-size:64px;line-height:1}.wdone h3{color:#15803d;font-size:32px}
+@media(max-width:600px){.wstep h3,.wdone h3{font-size:21px}.btn.big{font-size:17px;padding:15px 22px}.copyrow code{font-size:16px}.wiz{padding:16px}}
+body.dark .wiz{background:#19161f}body.dark .copyrow{background:#18181c}body.dark .extban{background:#2a1a10;border-color:#9a3412;color:#fed7aa}body.dark .extban a{color:#fdba74}
 </style>
 <script src="/looops-feedback.js" async></script>
 </head>
@@ -116,6 +147,7 @@ body.dark main a:not(.btn){color:#c4b5fd}
         <button class="btn ghost" id="chime" type="button" title="Hear the end-of-session chime">🔔 Test chime</button>
       </div>
       <div class="small mut" id="blockline" style="margin-top:12px"></div>
+      <div class="extban" id="extBanner" hidden>⚠️ Extension not installed — sites won't be blocked yet. <a href="#extension" id="extBannerLink">Install it in 3 easy steps →</a></div>
       <div class="err" id="err"></div>
     </div>
   </section>
@@ -152,17 +184,74 @@ body.dark main a:not(.btn){color:#c4b5fd}
   </section>
 
   <section class="card" id="extension">
-    <h2>🧩 Chrome extension</h2>
+    <h2>🧩 Add site blocking to Chrome</h2>
     <p style="margin:0 0 10px"><span class="status no" id="extStatus">Checking for the extension…</span></p>
-    <p class="small" style="margin:0 0 6px">With the extension, starting a focus session here starts blocking. Blocked sites show a friendly <b>"Stay focused — X min left"</b> page until the timer ends. The extension also has its own button to start or stop a session and edit the list.</p>
-    <div class="btns" style="margin-top:12px"><a class="btn" href="FocusShield-extension.zip" download>⬇ Download the extension (zip)</a></div>
-    <ol class="steps">
-      <li>Unzip <b>FocusShield-extension.zip</b>. You get a folder called <b>FocusShield-extension</b>.</li>
-      <li>In Chrome, open <code>chrome://extensions</code> (type it in the address bar).</li>
-      <li>Turn on <b>Developer mode</b> (top right).</li>
-      <li>Click <b>Load unpacked</b> and pick the unzipped <b>FocusShield-extension</b> folder.</li>
-      <li>Come back to this page and reload it. The box above turns green when it's connected.</li>
-    </ol>
+
+    <div class="wiz" id="wiz">
+      <div class="wdots" id="wdots" aria-hidden="true"><i></i><i></i><i></i></div>
+
+      <div class="wstep" data-step="1">
+        <div class="wnum">Step 1 of 3</div>
+        <h3>Download Focus Shield</h3>
+        <a class="btn big" id="wDl" href="FocusShield-extension.zip" download>⬇ Download Focus Shield</a>
+        <p class="wtxt">Then open the download and get the <b>FocusShield</b> folder out:</p>
+        <ul class="wlist">
+          <li><b>Windows:</b> open the zip from your Downloads, click <b>Extract all</b>, then <b>Extract</b>.</li>
+          <li><b>Mac:</b> double-click the zip in Downloads.</li>
+        </ul>
+        <div class="mock" aria-hidden="true">
+          <div class="mbar"><span></span><span></span><span></span><em>Downloads</em><b class="mhl">Extract all</b></div>
+          <div class="mbody">
+            <div class="mfile"><span class="ico zip">ZIP</span>FocusShield-extension.zip</div>
+            <div class="marrow">➜</div>
+            <div class="mfile on"><span class="ico fold">📁</span>FocusShield</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="wstep" data-step="2" hidden>
+        <div class="wnum">Step 2 of 3</div>
+        <h3>Open Chrome's extensions page</h3>
+        <div class="copyrow"><code id="wUrl">chrome://extensions</code><button class="btn" id="wCopy" type="button">📋 Copy</button></div>
+        <p class="wtxt">Paste it in the address bar and press Enter. (Web pages aren't allowed to open it for you.)</p>
+        <p class="wtxt">Then turn on <b>Developer mode</b> (the switch at the top right).</p>
+        <div class="mock" aria-hidden="true">
+          <div class="maddr"><span class="mlock">⌕</span><span class="mtyped">chrome://extensions</span></div>
+          <div class="mbody col">
+            <div class="mrow"><b>Extensions</b><span class="mtog"><small>Developer mode</small><i class="sw on"></i></span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="wstep" data-step="3" hidden>
+        <div class="wnum">Step 3 of 3</div>
+        <h3>Click Load unpacked and pick the FocusShield folder</h3>
+        <p class="wtxt">The <b>Load unpacked</b> button appears at the top left once Developer mode is on. Choose the <b>FocusShield</b> folder (on Windows it's inside the <b>FocusShield-extension</b> folder), then click <b>Select Folder</b>.</p>
+        <div class="mock" aria-hidden="true">
+          <div class="mbody col">
+            <div class="mrow"><span class="mbtn mhl">Load unpacked</span><span class="mbtn">Pack extension</span><span class="mtog"><small>Developer mode</small><i class="sw on"></i></span></div>
+            <div class="mpick"><div class="mfile"><span class="ico fold">📁</span>Downloads</div><div class="mfile on"><span class="ico fold">📁</span>FocusShield</div><div class="mfile dim"><span class="ico zip">ZIP</span>FocusShield-extension.zip</div></div>
+          </div>
+        </div>
+        <p class="wwait"><span class="spin"></span> Waiting for Focus Shield… this page notices by itself once it's added.</p>
+        <p class="small mut" style="margin:6px 0 0">Keep the FocusShield folder: Chrome runs the extension from it.</p>
+      </div>
+
+      <div class="wdone" id="wDone" hidden>
+        <div class="wbig">✅</div>
+        <h3>Focus Shield is on!</h3>
+        <p class="wtxt" style="margin-bottom:16px">Your sites get blocked while a focus session runs.</p>
+        <button class="btn big green" id="wStart" type="button">▶ Start a session</button>
+        <p class="small mut" style="margin:10px 0 0"><a href="#" id="wAgain">See the install steps again</a></p>
+      </div>
+
+      <div class="wnav" id="wnav">
+        <button class="btn ghost" id="wBack" type="button">← Back</button>
+        <button class="btn" id="wNext" type="button">Next →</button>
+      </div>
+    </div>
+
+    <p class="small" style="margin:14px 0 6px">With the extension, starting a focus session here starts blocking. Blocked sites show a friendly <b>"Stay focused — X min left"</b> page until the timer ends. The extension also has its own button to start or stop a session and edit the list.</p>
     <p class="small mut" style="margin:0">It is not in the Chrome Web Store, so Chrome shows a Developer mode reminder. Chrome warns that it can "read and change your data on all websites": that's needed so it can send any site on your list to the Stay focused page. It sends nothing anywhere, has no ads, and only this page (yathinlooops.pages.dev) can talk to it. Works in Chrome and other Chromium browsers that allow unpacked extensions.</p>
   </section>
 
@@ -215,28 +304,81 @@ body.dark main a:not(.btn){color:#c4b5fd}
 
   /* ---------- extension bridge ---------- */
   var ext = null; // {version, session} when connected
-  function extSend(msg) {
+  // Chrome only gives a page chrome.runtime when it loads AFTER the extension is installed.
+  // So when this page has none, ask through a tiny same-site frame that we reload each try.
+  var bridge = null;
+  function pageRuntime(w) { try { return w && w.chrome && w.chrome.runtime && w.chrome.runtime.sendMessage ? w.chrome.runtime : null } catch (e) { return null } }
+  function getRuntime() {
+    var rt = pageRuntime(window); if (rt) return Promise.resolve(rt);
+    if (!/^https?:$/.test(location.protocol)) return Promise.resolve(null);
     return new Promise(function (res) {
-      try {
-        if (!(window.chrome && chrome.runtime && chrome.runtime.sendMessage)) return res(null);
-        chrome.runtime.sendMessage(EXT_ID, msg, function (r) { var e = chrome.runtime.lastError; res(e ? null : r || null) });
-      } catch (e) { res(null) }
+      var done = false, fin = function (v) { if (!done) { done = true; res(v) } };
+      if (!bridge) { bridge = document.createElement("iframe"); bridge.hidden = true; bridge.title = "Focus Shield extension check"; bridge.setAttribute("aria-hidden", "true"); bridge.src = "ping.html"; document.body.appendChild(bridge) }
+      else { try { bridge.contentWindow.location.reload() } catch (e) { bridge.src = "ping.html?" + Date.now() } }
+      bridge.onload = function () { fin(pageRuntime(bridge.contentWindow)) };
+      setTimeout(function () { fin(null) }, 1500);
+    });
+  }
+  function extSend(msg) {
+    return getRuntime().then(function (rt) {
+      return new Promise(function (res) {
+        if (!rt) return res(null);
+        var t = setTimeout(function () { res(null) }, 1500);
+        try { rt.sendMessage(EXT_ID, msg, function (r) { clearTimeout(t); var e = rt.lastError; res(e ? null : r || null) }) } catch (e) { clearTimeout(t); res(null) }
+      });
     });
   }
   function drawExt() {
     var s = $("extStatus");
     if (ext) { s.className = "status ok"; s.textContent = "✓ Extension connected (v" + ext.version + "). Starting focus here blocks your sites." }
-    else { s.className = "status no"; s.textContent = "Extension not found in this browser. The timer works, but sites are not blocked." }
-    drawBlockLine();
+    else { s.className = "status no"; s.textContent = "Not installed yet. The timer works, but sites are not blocked." }
+    $("extBanner").hidden = !!ext;
+    drawWiz(); drawBlockLine();
   }
+  var checking = false;
   function checkExt() {
+    if (checking) return Promise.resolve(ext);
+    checking = true;
     return extSend({ type: "ping" }).then(function (r) {
+      checking = false;
+      var was = !!ext;
       ext = r && r.ok && r.app === "focusshield" ? r : null;
+      if (ext && !was && wizStep) { wizStep = 0 } // just connected while the steps were open: show the green screen
       // a session started from the extension's own button shows here too
       if (ext && ext.session && ext.session.endAt > Date.now() && !(run && run.phase === "focus")) setRun({ phase: "focus", startAt: ext.session.startAt, endAt: ext.session.endAt, focusMin: ext.session.minutes, breakMin: bMin });
       drawExt(); return ext;
     });
   }
+
+  /* ---------- install wizard ---------- */
+  var wizStep = 1; // 1..3 = steps, 0 = done screen (only when connected)
+  function drawWiz() {
+    var showDone = !!ext && wizStep === 0;
+    if (!ext && wizStep === 0) wizStep = 1;
+    Array.prototype.forEach.call(document.querySelectorAll(".wstep"), function (el) { el.hidden = showDone || +el.dataset.step !== wizStep });
+    $("wDone").hidden = !showDone; $("wnav").hidden = showDone; $("wdots").hidden = showDone;
+    Array.prototype.forEach.call($("wdots").children, function (d, i) { d.className = i + 1 === wizStep ? "on" : i + 1 < wizStep ? "past" : "" });
+    $("wBack").style.visibility = wizStep > 1 ? "visible" : "hidden";
+    $("wNext").hidden = wizStep >= 3;
+  }
+  function goStep(n) { wizStep = Math.max(1, Math.min(3, n)); drawWiz() }
+  $("wNext").onclick = function () { goStep(wizStep + 1) };
+  $("wBack").onclick = function () { goStep(wizStep - 1) };
+  $("wAgain").onclick = function (e) { e.preventDefault(); goStep(1) };
+  $("wDl").addEventListener("click", function () { setTimeout(function () { $("wNext").focus() }, 50) });
+  $("wCopy").onclick = function () {
+    var txt = "chrome://extensions", b = this;
+    function ok() { b.textContent = "✓ Copied!"; setTimeout(function () { b.textContent = "📋 Copy" }, 2200) }
+    function old() { var t = document.createElement("textarea"); t.value = txt; t.style.position = "fixed"; t.style.opacity = "0"; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); ok() } catch (e) { b.textContent = "Select it and copy" } t.remove() }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, old); else old();
+  };
+  $("wStart").onclick = function () { $("timer").scrollIntoView({ behavior: "smooth", block: "center" }); if (!run) startFocus() };
+  $("extBannerLink").onclick = function (e) { e.preventDefault(); if (!ext) goStep(1); $("extension").scrollIntoView({ behavior: "smooth", block: "start" }) };
+  // while the steps are on screen and the extension isn't connected, check every 2 seconds
+  var wizSeen = false;
+  if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { wizSeen = es[0].isIntersecting }).observe($("wiz"));
+  else wizSeen = true;
+  setInterval(function () { if (wizSeen && !ext && !document.hidden) checkExt() }, 2000);
 
   /* ---------- sites ---------- */
   var sites = ls("fs_sites"); if (!Array.isArray(sites)) sites = DEF.slice();
@@ -331,8 +473,8 @@ body.dark main a:not(.btn){color:#c4b5fd}
   function mmss(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") }
   function drawBlockLine() {
     var l = $("blockline");
-    if (run && run.phase === "focus") l.textContent = ext ? "🛡️ Blocking " + sites.length + " site" + (sites.length === 1 ? "" : "s") + " until the timer ends." : "Sites are not blocked (the extension isn't connected in this browser).";
-    else l.textContent = ext ? "🛡️ When you start, the extension blocks your " + sites.length + " site" + (sites.length === 1 ? "" : "s") + "." : "Tip: add the Chrome extension so your sites get blocked while you focus.";
+    if (run && run.phase === "focus") l.textContent = ext ? "🛡️ Blocking " + sites.length + " site" + (sites.length === 1 ? "" : "s") + " until the timer ends." : "";
+    else l.textContent = ext ? "🛡️ When you start, the extension blocks your " + sites.length + " site" + (sites.length === 1 ? "" : "s") + "." : "";
   }
   function draw() {
     var now = Date.now(), left, total, label;
@@ -386,8 +528,8 @@ body.dark main a:not(.btn){color:#c4b5fd}
   setInterval(function () { if (run && run.endAt <= Date.now()) finish(false); else if (run) draw() }, 250);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) { checkExt(); drawStats() } });
 
-  drawSites(); drawPin(); drawStats(); draw(); checkExt();
-  window.__fs = { state: function () { return { run: run, sites: sites, ext: ext, hist: hist() } } };
+  drawSites(); drawPin(); drawStats(); draw(); drawWiz(); checkExt();
+  window.__fs = { state: function () { return { run: run, sites: sites, ext: ext, hist: hist(), wizStep: wizStep } } };
 })();
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
