@@ -389,7 +389,7 @@ function ambStart(){if(!AC||ambN)return;try{
   [n,lfo,o,cs].forEach(s=>s.start(t));ambN={m,src:[n,lfo,o,cs]};}catch(e){}}
 function ambStop(){if(!ambN)return;try{const t=AC.currentTime,g=ambN.m.gain;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(0,t+.15);ambN.src.forEach(s=>s.stop(t+.2));}catch(e){}ambN=null;}
 function ambMute(){if(!ambN)return;try{const t=AC.currentTime,g=ambN.m.gain;g.cancelScheduledValues(t);g.setValueAtTime(muted?0:1,t);}catch(e){}}
-muteBtn.addEventListener('click',e=>{e.stopPropagation();try{window.focus();}catch(_){}muted=!muted;muteBtn.textContent=muted?'🔇':'🔊';muteBtn.blur();ambMute();});
+muteBtn.addEventListener('click',e=>{e.stopPropagation();try{window.focus();}catch(_){}muted=!muted;muteBtn.textContent=muted?'🔇':'🔊';muteBtn.setAttribute('aria-label',muted?'Unmute sound':'Mute sound');muteBtn.blur();ambMute();});
 
 /* ---------- state ---------- */
 let inv=0;const hi=[0,0,0];
@@ -461,7 +461,7 @@ function syncUI(){const v=pickable();if(v!==lvUI){lvUI=v;levelsEl.style.visibili
 const LVK={Digit1:0,Digit2:1,Digit3:2,Numpad1:0,Numpad2:1,Numpad3:2};
 const NOJ=['Tab','ShiftLeft','ShiftRight','ControlLeft','ControlRight','AltLeft','AltRight','MetaLeft','MetaRight','CapsLock'];
 document.addEventListener('keydown',e=>{const k=e.code;
-  if(e.target&&e.target.closest&&e.target.closest('#levels')&&(k==='Space'||k==='Enter'||k==='NumpadEnter'))return;
+  if(e.target&&e.target.closest&&e.target.closest('#levels,a,button')&&(k==='Space'||k==='Enter'||k==='NumpadEnter'))return;
   if(k in LVK&&pickable()){e.preventDefault();if(!e.repeat)setLevel(LVK[k]);return;}
   if(lvl===0&&(state==='run'||state==='start')&&!NOJ.includes(k)&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
     if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyS','Enter'].includes(k))e.preventDefault();
