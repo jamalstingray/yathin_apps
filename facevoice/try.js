@@ -269,7 +269,8 @@ async function startInner(root) {
   // 1.2 wired Stop camera only after the camera and the 15 MB model had loaded: pressing it while
   // "Loading…" did nothing and left the camera light on. Now it works from the first moment.
   root.querySelector('[data-a="stop"]').onclick = () => stop();
-  const fail = (msg) => { running = false; release(); status.textContent = msg; return null; };
+  // on a failed start only Stop camera works: turn the other buttons off instead of leaving them dead
+  const fail = (msg) => { running = false; release(); status.textContent = msg; root.querySelectorAll("[data-a]:not([data-a=stop])").forEach((x) => (x.disabled = true)); return null; };
   try {
     stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: "user" }, audio: false });
   } catch (e) {
@@ -313,6 +314,13 @@ async function startInner(root) {
       else if (/\bcalibrate\b/.test(said)) { blink.startCalibration(performance.now() / 1000, 2); did = "calibrate"; }
       else if (/\bstop\b/.test(said)) { stop(); did = "stop"; }
       log(`browser speech heard “${said}” → ${did}`);
+    };
+    // a blocked microphone used to restart recognition over and over with no message
+    rec.onerror = (e) => {
+      if (e && (e.error === "not-allowed" || e.error === "service-not-allowed" || e.error === "audio-capture")) {
+        rec = null; ev.target.textContent = "Voice demo";
+        log(e.error === "audio-capture" ? "No microphone was found for the voice demo." : "The microphone is blocked for this site. Allow it to use the voice demo.");
+      }
     };
     rec.onend = () => { if (rec && running) try { rec.start(); } catch (e) { /* ignore */ } };
     rec.start(); ev.target.textContent = "Stop voice demo";

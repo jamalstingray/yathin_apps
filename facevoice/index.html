@@ -327,7 +327,7 @@
         go.addEventListener("click", async () => {
           go.disabled = true; go.textContent = "Starting…";
           try {
-            const m = await import("./try.js?v=1.2.1");
+            const m = await import("./try.js?v=1.2.2");
             const api = await m.start(root);
             if (!api) { const b = document.createElement("div"); b.className = "x-actions"; b.innerHTML = '<button class="x-btn x-btn--accent" type="button" id="fvt-go">Try again</button>'; root.append(b); wire(); }
           } catch (e) { go.disabled = false; go.textContent = "Start the demo (uses your camera)"; console.error(e); }
