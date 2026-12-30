@@ -6,7 +6,10 @@ name: Lookalike site watch
 
 on:
   schedule:
-    - cron: "0 22 * * 1,5"
+    # Sun, Mon, Tue, Wed at 10:00 AM CST (16:00 UTC)
+    - cron: "0 16 * * 0,1,2,3"
+    # Sun, Mon, Tue, Wed at 6:00 PM CST (00:00 UTC the next day)
+    - cron: "0 0 * * 1,2,3,4"
   workflow_dispatch:
 
 permissions:
