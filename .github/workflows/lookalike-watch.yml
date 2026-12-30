@@ -1,0 +1,48 @@
+name: Lookalike site watch
+
+# Checks https://sakethlooops.pages.dev/ every Monday and Friday at 4:00 PM Central
+# (22:00 UTC). Opens ONE issue only if the page uses Yathin Looops names.
+# Never fails, so it never sends failure emails.
+
+on:
+  schedule:
+    - cron: "0 22 * * 1,5"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - name: Check page
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set +e
+          URL="https://sakethlooops.pages.dev/"
+          PAGE=$(curl -sL --max-time 30 "$URL"; curl -sL --max-time 30 "${URL}sitemap.xml")
+          WORDS='Yathin|Magic Cursor|Yathin OS|Yathin AI|Edizor|Robot Studio|Site from Scratch|Dino Run|Fridge Chef|Plant Doc|ClassView|Cue Prism|FaceVoice|Snap Kit|Brick Builder|Pet Translator|Smart Canvas|Destin Time|yathinlooops'
+          HITS=$(printf '%s' "$PAGE" | grep -oiE "$WORDS" | sort -fu | paste -sd ', ' -)
+          if [ -z "$HITS" ]; then
+            echo "No Yathin Looops names found. All good."
+            exit 0
+          fi
+          echo "Found: $HITS"
+          OPEN=$(curl -s -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/$REPO/issues?state=open&labels=lookalike-watch&per_page=1" | grep -c '"number"')
+          if [ "$OPEN" != "0" ]; then
+            echo "Issue already open. Not opening another."
+            exit 0
+          fi
+          BODY="The site $URL now mentions: $HITS. Check it for copying. It can be reported at https://abuse.cloudflare.com (impersonation or copyright)."
+          python3 - "$BODY" > payload.json <<'PY'
+          import json, sys
+          print(json.dumps({"title": "Lookalike site uses Yathin Looops names", "body": sys.argv[1], "labels": ["lookalike-watch"]}))
+          PY
+          curl -s -X POST -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/$REPO/issues" -d @payload.json > /dev/null
+          exit 0
