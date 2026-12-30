@@ -274,7 +274,7 @@
           <p class="x-get__lead">Start a class session. Pick your period and go.</p>
           <div class="x-ctas">
             <a class="x-cta" href="#dash">Start session</a>
-            <a class="x-cta" href="https://github.com/praveenp-works/yathin_apps" target="_blank" rel="noopener">View on GitHub ↗</a>
+            <a class="x-cta" href="https://github.com/yathinapps/yathin_apps" target="_blank" rel="noopener">View on GitHub ↗</a>
           </div>
           <div>
             <p class="x-get__fine">Demo mode, simulated students.</p>
@@ -495,6 +495,10 @@
         function modal() {
           const s = S[openId], k = status(s), d = $("#dlg"), msg = d.querySelector("#msg");
           if (msg && document.activeElement === msg) { d.querySelector(".x-mock").outerHTML = mock(s, true); return; }
+          // the 4-second refresh redraws this dialog: keep a half-typed message and the keyboard focus
+          const same = d.dataset.sid === String(openId), keep = same && msg ? msg.value : "", fe = document.activeElement;
+          const fkey = same && fe && d.contains(fe) ? (fe.dataset.closetab !== undefined ? `[data-closetab="${fe.dataset.closetab}"]` : fe.dataset.act ? `[data-act="${fe.dataset.act}"]` : fe.closest("#msgf") ? "#msgf button" : null) : null;
+          d.dataset.sid = String(openId);
           d.innerHTML = `<div class="x-row" style="justify-content:space-between;margin:0"><div class="x-who" style="margin:0;font-size:18px"><span class="x-dot ${k}"></span>${esc(s.name)} <span class="x-lab">${STLAB[k]}</span></div>
             <button class="x-btn x-btn--s" data-act="close" aria-label="Close">Close</button></div>
             <div class="x-dlg-g">${mock(s, true)}<div><p class="x-lab" style="margin-bottom:8px">Open tabs (${s.tabs.length})</p><ul class="x-tabs">
@@ -502,6 +506,8 @@
             <div class="x-row" style="margin:0"><button class="x-btn${s.locked ? "" : " x-btn--p"}" data-act="lock">${s.locked ? "Unlock screen" : "Lock screen"}</button>
             <form id="msgf" class="x-row" style="margin:0;flex:1"><input class="x-in" style="font-family:Geist,sans-serif" id="msg" placeholder="Message ${esc(s.name.split(" ")[0])}…" aria-label="Message" /><button class="x-btn x-btn--p">Send message</button></form></div>`;
           $("#modal").hidden = false;
+          if (keep) d.querySelector("#msg").value = keep;
+          if (fkey) { const el = d.querySelector(fkey) || d.querySelector("button"); if (el) el.focus(); }
         }
 
         const dlgHead = (t) => `<div class="x-row" style="justify-content:space-between;margin:0 0 12px"><h2 class="x-h" style="margin:0">${t}</h2><button class="x-btn x-btn--s" data-act="close">Close</button></div>`;
