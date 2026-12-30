@@ -104,7 +104,7 @@ select{padding:10px 12px;border-radius:12px;border:1px solid var(--line);backgro
 <body>
 <script>try{const t=localStorage.getItem("tl-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <nav class="nav">
-  <a class="back" href="https://yathinlooops.pages.dev/" aria-label="Back to Yathin Looops"><span aria-hidden="true">←</span><img src="textlift_icon.png" alt="" /><span>Yathin Looops</span></a>
+  <a class="back" href="/" aria-label="Back to Yathin Looops"><span aria-hidden="true">←</span><img src="textlift_icon.png" alt="" /><span>Yathin Looops</span></a>
   <div class="sp"></div>
   <a class="pill" id="planChip" href="../yathinai/">Free · 6 min</a>
   <button class="pill" id="themeBtn" title="Light or dark" aria-label="Switch light or dark"></button>
@@ -200,7 +200,7 @@ select{padding:10px 12px;border-radius:12px;border:1px solid var(--line);backgro
         <div class="stage" id="stage"><canvas id="out"></canvas></div>
         <div class="ctrl">
           <button class="btn l" id="play" style="padding:8px 16px">Play</button>
-          <input type="range" id="seek" min="0" max="1000" value="0" />
+          <input type="range" id="seek" aria-label="Video position" min="0" max="1000" value="0" />
           <span class="t" id="time">0:00 / 0:00</span>
         </div>
         <div class="row" style="margin-top:10px">
@@ -221,9 +221,9 @@ select{padding:10px 12px;border-radius:12px;border:1px solid var(--line);backgro
           <button data-v="ai">AI cutout · Gemini</button>
         </div>
         <div class="msg" id="mMask"></div>
-        <label class="f">Cleanup strength <span class="note" id="thrV"></span></label>
+        <label class="f" for="thr">Cleanup strength <span class="note" id="thrV"></span></label>
         <input type="range" id="thr" min="20" max="220" value="85" />
-        <label class="f">Edge padding</label>
+        <label class="f" for="pad">Edge padding</label>
         <input type="range" id="pad" min="0" max="40" value="12" />
       </div>
     </div>
@@ -235,28 +235,28 @@ select{padding:10px 12px;border-radius:12px;border:1px solid var(--line);backgro
         <div class="hide"><label class="f">Start <span class="note" id="tsV">0:00</span></label><input type="range" id="ts" min="0" max="1000" value="0" /></div>
         <div class="hide"><label class="f">End <span class="note" id="teV">0:00</span></label><input type="range" id="te" min="0" max="1000" value="1000" /></div>
       </div>
-      <label class="f">Speed <span class="note" id="spV">1×</span></label>
+      <label class="f" for="speed">Speed <span class="note" id="spV">1×</span></label>
       <input type="range" id="speed" min="0.5" max="2" step="0.05" value="1" />
       <p class="note" id="spNote">Free: 0.5× to 2×. Yathin AI+: 0.1× to 7×.</p>
       <label class="f">Text</label>
       <div class="row"><button class="btn l" id="addTxt">+ Add text</button><span class="note">Or tap Edit on any text found to change its words or style.</span></div>
       <div id="editor" class="hide" style="margin-top:12px;padding:14px;border-radius:16px;background:var(--bg)">
         <div class="row" style="justify-content:space-between"><b id="edTitle">Edit text</b><button class="ed" id="edDel" style="color:#dc2626">Delete</button></div>
-        <label class="f">Words</label><input type="text" id="edText" />
+        <label class="f" for="edText">Words</label><input type="text" id="edText" />
         <div id="edLookRow"><label class="f">Look</label><div class="seg" id="edLook"><button data-v="orig" class="on">Original</button><button data-v="new">New style</button></div></div>
         <div id="edStyle">
           <div class="two">
-            <div><label class="f">Font</label><select id="edFont"><option value="Poppins">Bold</option><option value="Anton">Tall</option><option value="Bebas Neue">Bebas</option><option value="Permanent Marker">Marker</option><option value="Pacifico">Script</option><option value="Lobster">Lobster</option><option value="Geist">Clean</option></select></div>
-            <div><label class="f">Size</label><input type="range" id="edSize" min="30" max="250" value="100" /></div>
+            <div><label class="f" for="edFont">Font</label><select id="edFont"><option value="Poppins">Bold</option><option value="Anton">Tall</option><option value="Bebas Neue">Bebas</option><option value="Permanent Marker">Marker</option><option value="Pacifico">Script</option><option value="Lobster">Lobster</option><option value="Geist">Clean</option></select></div>
+            <div><label class="f" for="edSize">Size</label><input type="range" id="edSize" min="30" max="250" value="100" /></div>
           </div>
           <div class="row" style="margin-top:10px"><label class="note">Color <input type="color" id="edColor" value="#ffffff" class="sw" style="vertical-align:middle" /></label><label class="note">Outline <input type="color" id="edStroke" value="#000000" class="sw" style="vertical-align:middle" /></label><label class="note"><input type="checkbox" id="edStrokeOn" checked /> Outline on</label></div>
         </div>
-        <label class="f">Animation</label>
+        <label class="f" for="edAnim">Animation</label>
         <select id="edAnim"><option value="none">None</option><option value="fade">Fade</option><option value="pop">Pop</option><option value="slide">Slide up</option><option value="type">Typewriter · AI+</option><option value="bounce">Bounce · AI+</option><option value="shake">Shake · AI+</option><option value="glow">Glow · AI+</option><option value="zoom">Pulse · AI+</option><option value="spin">Spin in · AI+</option><option value="wave">Wave · AI+</option><option value="rainbow">Rainbow · AI+</option></select>
         <p class="note" id="edMsg"></p>
         <div id="edPos">
-          <div class="two"><div><label class="f">Left / right</label><input type="range" id="edX" min="0" max="1000" value="500" /></div><div><label class="f">Up / down</label><input type="range" id="edY" min="0" max="1000" value="500" /></div></div>
-          <div class="two"><div><label class="f">Shows from <span class="note" id="edSV"></span></label><input type="range" id="edS" min="0" max="1000" value="0" /></div><div><label class="f">Until <span class="note" id="edEV"></span></label><input type="range" id="edE" min="0" max="1000" value="1000" /></div></div>
+          <div class="two"><div><label class="f" for="edX">Left / right</label><input type="range" id="edX" min="0" max="1000" value="500" /></div><div><label class="f" for="edY">Up / down</label><input type="range" id="edY" min="0" max="1000" value="500" /></div></div>
+          <div class="two"><div><label class="f" for="edS">Shows from <span class="note" id="edSV"></span></label><input type="range" id="edS" min="0" max="1000" value="0" /></div><div><label class="f" for="edE">Until <span class="note" id="edEV"></span></label><input type="range" id="edE" min="0" max="1000" value="1000" /></div></div>
         </div>
       </div>
     </div>
@@ -385,15 +385,15 @@ $("lgOutBtn").onclick=()=>{localStorage.removeItem("yai2-sess");localStorage.rem
 /* ---------- 1. import ---------- */
 const drop=$("drop");
 drop.onclick=()=>$("file").click();
-drop.onkeydown=e=>{if(e.key==="Enter"||e.key===" ")$("file").click()};
+drop.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("file").click()}};
 drop.ondragover=e=>{e.preventDefault();drop.classList.add("on")};
 drop.ondragleave=()=>drop.classList.remove("on");
-drop.ondrop=e=>{e.preventDefault();drop.classList.remove("on");const f=[...e.dataTransfer.files].find(f=>f.type.startsWith("video/"));if(f)load(f)};
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove("on");const f=[...e.dataTransfer.files].find(f=>f.type.startsWith("video/")||/\.(mp4|mov|webm|m4v|mkv)$/i.test(f.name));if(f)load(f);else msg("m1","That isn't a video. Drop an MP4, MOV or WebM file.",true)};
 $("file").onchange=e=>{const f=e.target.files[0];if(f)load(f)};
 let fileName="video";
 function load(f){
   fileName=(f.name||"video").replace(/\.[^.]+$/,"");
-  tracks=[];$("sec3").classList.add("hide");
+  tracks=[];maskFrames=[];$("mMask").textContent="";$("sec3").classList.add("hide");
   if(v.src)URL.revokeObjectURL(v.src);
   v.src=URL.createObjectURL(f);msg("m1","Loading…");
   v.onloadedmetadata=()=>checkLen();
@@ -556,7 +556,7 @@ function showList(){
   const L=$("list");L.innerHTML="";
   tracks.forEach(tr=>{const d=document.createElement("label");d.className="it"+(tr===sel?" sel":"");const c=document.createElement("input");c.type="checkbox";c.checked=tr.on;c.onchange=()=>{tr.on=c.checked;draw()};const tx=document.createElement("span");tx.className="tx";tx.textContent=tr.text;const tm=document.createElement("span");tm.className="tm";tm.textContent=fmt(tr.s)+"–"+fmt(tr.e);tm.style.cursor="pointer";tm.onclick=e=>{e.preventDefault();seekTo(tr.s+0.05).then(draw)};const ed=document.createElement("button");ed.className="ed";ed.textContent="Edit";ed.onclick=e=>{e.preventDefault();openEd(tr)};tx.textContent=(tr.kind==="add"?"✚ ":"")+tr.text;d.append(c,tx,tm,ed);L.append(d)});
 }
-$("copyText").onclick=async()=>{const t=tracks.filter(x=>x.on).map(x=>x.text).join("\n");try{await navigator.clipboard.writeText(t);msg("m2","Text copied.")}catch(e){msg("m2","Couldn't copy here.",true)}};
+$("copyText").onclick=async()=>{const t=tracks.filter(x=>x.on).map(x=>x.text).join("\n");try{await navigator.clipboard.writeText(t);msg("mMask","Text copied.")}catch(e){msg("mMask","Couldn't copy here.",true)}};
 
 /* ---------- background removal + compositing ---------- */
 const hex=h=>{h=(h||"").replace("#","");if(h.length===3)h=h.split("").map(c=>c+c).join("");const n=parseInt(h,16);return isNaN(n)||h.length!==6?null:[n>>16&255,n>>8&255,n&255]};
@@ -693,7 +693,7 @@ $("play").onclick=()=>{if(exporting)return;if(v.paused){v.playbackRate=rate;if(v
 v.addEventListener("ended",()=>{$("play").textContent="Play";pauseBgs()});
 $("seek").addEventListener("input",e=>{if(exporting)return;v.pause();$("play").textContent="Play";seekTo(e.target.value/1000*v.duration).then(()=>{syncBg(false);setTimeout(draw,120);draw()})});
 const cmp=$("cmp");const on=()=>{showOrig=true;draw()},off=()=>{showOrig=false;draw()};
-cmp.addEventListener("pointerdown",on);["pointerup","pointerleave","pointercancel"].forEach(e=>cmp.addEventListener(e,off));
+cmp.addEventListener("pointerdown",on);["pointerup","pointerleave","pointercancel","blur"].forEach(e=>cmp.addEventListener(e,off));cmp.addEventListener("keydown",e=>{if((e.key===" "||e.key==="Enter")&&!e.repeat){e.preventDefault();on()}});cmp.addEventListener("keyup",e=>{if(e.key===" "||e.key==="Enter")off()});
 
 /* ---------- backgrounds ---------- */
 function addBg(g){bgs.push(g);renderBgs();draw();msg("m4","")}
@@ -713,7 +713,7 @@ function renderBgs(){
 $("addCol").onclick=()=>addBg({type:"color",color:["#111111","#7c3aed","#00b140","#ffffff","#ec4899"][bgs.length%5],dur:5,name:"Color"});
 $("imgUp").onclick=()=>$("imgFile").click();
 $("imgFile").onchange=e=>{[...e.target.files].forEach(f=>addImg(URL.createObjectURL(f),f.name.replace(/\.[^.]+$/,"").slice(0,30)));e.target.value=""};
-$("imgGo").onclick=()=>{const u=$("imgUrl").value.trim();if(/^https?:\/\//.test(u)){addImg(u,"Image link");$("imgUrl").value=""}else msg("m4","Paste a full link that starts with https://",true)};
+$("imgUrl").addEventListener("keydown",e=>{if(e.key==="Enter")$("imgGo").click()});$("imgGo").onclick=()=>{const u=$("imgUrl").value.trim();if(/^https?:\/\//.test(u)){addImg(u,"Image link");$("imgUrl").value=""}else msg("m4","Paste a full link that starts with https://",true)};
 $("imgPaste").onclick=async()=>{try{const items=await navigator.clipboard.read();for(const it of items){const ty=it.types.find(t=>t.startsWith("image/"));if(ty){addImg(URL.createObjectURL(await it.getType(ty)),"Pasted image");return}}msg("m4","No image on your clipboard. Copy one first.",true)}catch(e){msg("m4","Press Ctrl+V to paste your image.",true)}};
 document.addEventListener("paste",e=>{const t=e.target;if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"))return;const f=[...(e.clipboardData&&e.clipboardData.files||[])].find(f=>f.type.startsWith("image/"));if(f&&!$("sec3").classList.contains("hide")){e.preventDefault();addImg(URL.createObjectURL(f),"Pasted image")}});
 $("vidUp").onclick=()=>$("vidFile").click();
@@ -777,7 +777,7 @@ $("dlVid").onclick=async()=>{
   const mt=types.find(t=>MediaRecorder.isTypeSupported(t))||"";
   const stream=out.captureStream(30);
   if($("snd").checked){try{if(!actx){actx=new AudioContext();const s=actx.createMediaElementSource(v);adest=actx.createMediaStreamDestination();s.connect(adest);s.connect(actx.destination)}await actx.resume();adest.stream.getAudioTracks().forEach(t=>stream.addTrack(t))}catch(e){}}
-  const rec=new MediaRecorder(stream,{mimeType:mt||undefined,videoBitsPerSecond:PLUS?8e6:4e6});const chunks=[];
+  let rec;try{rec=new MediaRecorder(stream,{mimeType:mt||undefined,videoBitsPerSecond:PLUS?8e6:4e6})}catch(err){exporting=false;$("dlVid").disabled=false;msg("m5","This browser can't record the video. Try Chrome or Edge.",true);return}const chunks=[];
   rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
   rec.onstop=()=>{const ty=(mt||"video/webm").split(";")[0];save(new Blob(chunks,{type:ty}),fileName+"-textlift."+(ty.includes("mp4")?"mp4":"webm"));exporting=false;v.onended=null;$("dlVid").disabled=false;$("play").textContent="Play";$("vbar").classList.add("hide");msg("m5",ty.includes("mp4")?"MP4 saved.":"Saved as WebM. This browser can't make MP4, so open TextLift in Chrome or Edge for MP4.");v.playbackRate=rate};
   await seekTo(tS);v.playbackRate=rate;syncBg(true);
@@ -786,7 +786,7 @@ $("dlVid").onclick=async()=>{
   msg("m5","Making your video ("+fmt((tE-tS)/rate)+" long). It plays through once, so keep this tab open.");
   const tick=()=>{if(v.currentTime>=tE){finish();return}draw();setBar("vbar",(v.currentTime-tS)/(tE-tS));syncBg(true);if(!v.ended&&exporting)requestAnimationFrame(tick)};
   v.onended=finish;
-  await v.play();tick();
+  try{await v.play()}catch(err){try{rec.onstop=null;rec.state!=="inactive"&&rec.stop()}catch(_){}exporting=false;$("vbar").classList.add("hide");v.onended=null;$("dlVid").disabled=false;msg("m5","Couldn't play the video to record it. Press Play once, then try again.",true);return}tick();
 };
 })();
 </script>
@@ -844,7 +844,7 @@ async function pickFile(f){if(!f||busy)return;
   info=await quickInfo(f);dur=info.dur||0;
   const big=f.size>500*1048576;$("cvInfo").className="msg"+(big?" err":"");
   $("cvInfo").textContent=f.name+" · "+fmtSize(f.size)+(dur?" · "+fmtT(dur):"")+(big?" · This file is over 500 MB. Converting in the browser may be very slow or run out of memory; a shorter trim helps.":"");
-  $("cvStart").value="0:00";$("cvEnd").value=dur?fmtT(dur):"";
+  $("cvStart").value="0:00";$("cvEnd").value=dur?fmtT(dur):"";$("cvEnd").dataset.auto=$("cvEnd").value;
   if(info.video===false&&fmt==="mp3"){}/* keep chosen format */
   $("cvOpts").classList.remove("hide");sync()}
 $("cvDrop").onclick=()=>$("cvFile").click();$("cvDrop").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("cvFile").click()}};
@@ -867,7 +867,7 @@ function setBusy(b){busy=b;$("cvGo").disabled=b;$("cvStop").classList.toggle("hi
 $("cvStop").onclick=()=>{if(!busy)return;cancelled=true;try{ff&&ff.terminate()}catch(_){}ff=null;setBusy(false);$("cvBar").classList.add("hide");msg("Cancelled.")};
 $("cvGo").onclick=async()=>{if(!file||busy)return;resetOut();cancelled=false;setBusy(true);
   try{
-    let s=parseT($("cvStart").value),e=parseT($("cvEnd").value);if(s===null)s=0;
+    let s=parseT($("cvStart").value),e=$("cvEnd").value.trim()===($("cvEnd").dataset.auto||"\u0000")?null:parseT($("cvEnd").value);if(s===null)s=0;
     if(isNaN(s)||(e!==null&&isNaN(e)))throw new Error("Trim times should look like 1:05 or 65.");
     const f=await getFF();if(cancelled)return;
     msg("Reading your file…");bar(0);
