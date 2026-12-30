@@ -436,7 +436,7 @@ addEventListener('keydown', e => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
   if ((e.code === 'KeyE' || e.code === 'KeyX') && !e.repeat) itemPressed = true;
   if (e.code === 'KeyM' && !e.repeat) { muted = !muted; }
-  if (e.code === 'Enter' && state === 'menu') document.getElementById('startBtn').click();
+  if (e.code === 'Enter' && state === 'menu' && !(e.target.closest && e.target.closest('button,a,.sw'))) document.getElementById('startBtn').click(); // a focused option handles its own Enter
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
@@ -802,8 +802,11 @@ function drawMini() {
 const colorsEl = $('colors');
 COLORS.forEach((c, i) => {
   const b = document.createElement('div'); b.className = 'sw' + (i === opts.color ? ' sel' : ''); b.title = c.name;
+  b.tabIndex = 0; b.setAttribute('role', 'button'); b.setAttribute('aria-label', c.name + ' kart');
+  b.addEventListener('keydown', e => { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); b.click(); } });
   b.style.background = '#' + c.hex.toString(16).padStart(6, '0');
-  b.onclick = () => { opts.color = i; colorsEl.querySelectorAll('.sw').forEach((e, j) => e.classList.toggle('sel', j === i)); };
+  b.setAttribute('aria-pressed', String(i === opts.color));
+  b.onclick = () => { opts.color = i; colorsEl.querySelectorAll('.sw').forEach((e, j) => { e.classList.toggle('sel', j === i); e.setAttribute('aria-pressed', String(j === i)); }); };
   colorsEl.appendChild(b);
 });
 document.querySelectorAll('#diffs .btn').forEach(b => b.onclick = () => { opts.difficulty = b.dataset.d; document.querySelectorAll('#diffs .btn').forEach(e => e.classList.toggle('sel', e === b)); });
