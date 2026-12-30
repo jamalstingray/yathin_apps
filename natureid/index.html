@@ -38,7 +38,9 @@ h2{font-size:clamp(24px,3.4vw,34px);letter-spacing:-.01em;margin:36px 0 6px}.sub
 .chip{all:unset;cursor:pointer;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--fill);font-weight:500;font-size:15px}
 .chip[aria-pressed=true]{background:#1d1d1f;color:#fff;border-color:#1d1d1f}
 @media (prefers-color-scheme:dark){.chip[aria-pressed=true]{background:#f5f5f7;color:#111}}
-.chip:focus-visible,.go:focus-visible,.ghost:focus-visible{outline:2px solid #14b8a6;outline-offset:2px}
+.chip:focus-visible,.go:focus-visible,.ghost:focus-visible,.seg button:focus-visible,.find:focus-visible,.drop:focus-within{outline:2px solid #14b8a6;outline-offset:2px}
+.res,.find,dialog{overflow-wrap:anywhere}
+.noimg{display:grid;place-items:center;font-size:48px}
 .drop{position:relative;display:grid;place-items:center;gap:6px;min-height:200px;padding:20px;border:2px dashed var(--line);border-radius:20px;background:var(--fill);text-align:center;cursor:pointer;overflow:hidden}
 .drop.over{border-color:#14b8a6}.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}.drop strong{font-size:19px}.drop span{color:var(--tx2);font-size:14px}
 .prev{width:100%;height:260px;border-radius:14px;background:center/contain no-repeat}
@@ -258,7 +260,7 @@ If the photo doesn't show anything you can identify, set name to "Not sure", con
   const catName = (c) => (CATS.find((x) => x[0] === c) || CATS[4])[1];
   function card(f, fresh) {
     const s = SAFE[f.safety.level] || SAFE.careful;
-    return `<div class="panel res"><img src="${esc(f.thumb)}" alt="Photo of ${esc(f.name)}">
+    return `<div class="panel res">${f.thumb ? `<img src="${esc(f.thumb)}" alt="Photo of ${esc(f.name)}">` : `<div class="noimg" style="aspect-ratio:1;border-radius:16px;background:var(--fill)" aria-hidden="true">${esc(catName(f.cat).split(" ")[0])}</div>`}
       <div style="display:grid;gap:14px">
         <div><h3>${esc(f.name)}</h3>${f.scientific ? `<p class="sci">${esc(f.scientific)}</p>` : ""}
           <div class="tags">${f.kind ? `<span class="tag">${esc(f.kind)}</span>` : ""}<span class="tag">${esc(catName(f.cat))}</span>${fresh ? "" : `<span class="tag">Found ${esc(fmtDate(f.date))}</span>`}</div></div>
@@ -276,7 +278,7 @@ If the photo doesn't show anything you can identify, set name to "Not sure", con
   const saveFinds = () => store.set(FK, JSON.stringify(finds));
   function drawFinds() {
     $("grid").innerHTML = finds.length
-      ? `<div class="grid">${finds.map((f) => `<button type="button" class="find" data-id="${esc(f.id)}"><img src="${esc(f.thumb)}" alt=""><b>${esc(f.name)}</b><small>${esc(fmtDate(f.date))}</small></button>`).join("")}</div>`
+      ? `<div class="grid">${finds.map((f) => `<button type="button" class="find" data-id="${esc(f.id)}">${f.thumb ? `<img src="${esc(f.thumb)}" alt="">` : `<span class="noimg" style="aspect-ratio:1;border-radius:14px;background:var(--fill)" aria-hidden="true">${esc(catName(f.cat).split(" ")[0])}</span>`}<b>${esc(f.name)}</b><small>${esc(fmtDate(f.date))}</small></button>`).join("")}</div>`
       : `<div class="empty">No finds yet. Snap something cool and tap “Save to My Finds”.</div>`;
   }
   $("result").addEventListener("click", (e) => {
@@ -292,7 +294,7 @@ If the photo doesn't show anything you can identify, set name to "Not sure", con
     state.open = f.id; $("dlgBody").innerHTML = card(f, false); $("dlg").showModal();
   });
   $("dlgClose").onclick = () => $("dlg").close();
-  $("dlg").addEventListener("click", (e) => { if (e.target === $("dlg")) $("dlg").close(); });
+  $("dlg").addEventListener("click", (e) => { if (e.target !== $("dlg")) return; const r = $("dlg").getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) $("dlg").close(); });
   $("del").onclick = () => { if (!confirm("Delete this find?")) return; finds = finds.filter((x) => x.id !== state.open); saveFinds(); drawFinds(); $("dlg").close(); };
   drawFinds();
 })();
