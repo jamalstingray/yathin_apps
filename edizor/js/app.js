@@ -788,6 +788,7 @@ document.addEventListener('keydown', e => {
   if (mod && k === 'y' && !typing) { e.preventDefault(); redo(); return }
   if (typing) return;
   if (tap.on && (k === 't' || k === 'enter')) { e.preventDefault(); tapNow(); return }
+  if ((k === ' ' || e.code === 'Space') && tg.closest && tg.closest('button,a,summary,dialog,input[type=checkbox],input[type=radio]')) return; // Space presses the focused button or box
   if (k === ' ' || e.code === 'Space') { e.preventDefault(); player.toggle(); return }
   if (mod && k === 'd') { e.preventDefault(); $('#dup').click(); return }
   if (mod) return;
@@ -994,7 +995,7 @@ $('#capAuto').onclick = () => aiBusy($('#capAuto'), () => autoCaptions(true, (h,
 
 // ───────── export ─────────
 let exportCtl = null, lastExport = null;
-$('#exportBtn').onclick = () => { const probs = exportCheck(); $('#expDlg').showModal(); $('#expMsg').textContent = probs.join(' '); $('#expDone').hidden = true; $('#expProg').hidden = true; $('#expGo').disabled = false; $('#expSave').hidden = !window.showSaveFilePicker; $('#expLen').textContent = fmt(duration(), true) };
+$('#exportBtn').onclick = () => { if (exportCtl) { if (!$('#expDlg').open) $('#expDlg').showModal(); return } const probs = exportCheck(); $('#expDlg').showModal(); $('#expMsg').textContent = probs.join(' '); $('#expDone').hidden = true; $('#expProg').hidden = true; $('#expGo').disabled = false; $('#expSave').hidden = !window.showSaveFilePicker; $('#expLen').textContent = fmt(duration(), true) };
 $('#expClose').onclick = () => { if (exportCtl) exportCtl.abort(); $('#expDlg').close() };
 $('#expGo').onclick = async () => {
   const probs = exportCheck(); if (probs.length) { $('#expMsg').textContent = probs.join(' '); return }
@@ -1012,6 +1013,8 @@ $('#expGo').onclick = async () => {
   finally { exportCtl = null; $('#expGo').disabled = false; $('#expProg').hidden = true }
 };
 $('#expCancel').onclick = () => exportCtl && exportCtl.abort();
+// Esc closes the dialog: stop the export too (it used to keep running hidden, and a second one could start)
+$('#expDlg').addEventListener('cancel', () => { if (exportCtl) exportCtl.abort() });
 function downloadFile(file, name) { const u = URL.createObjectURL(file); const a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000) }
 $('#expAgain').onclick = () => lastExport && downloadFile(lastExport.file, lastExport.name);
 // YouTube: real upload code, but off until the owner switches the API on for the Looops Google client
