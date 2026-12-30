@@ -125,23 +125,23 @@ function newGame(){
   cards=shuffle(faces.concat(faces)).map((f,i)=>({f,i,done:false}));
   first=second=null;lock=false;moves=0;matched=0;elapsed=0;started=false;clearInterval(timer);
   gridEl.innerHTML="";
-  cards.forEach(c=>{const b=document.createElement("button");b.className="card";b.setAttribute("aria-label","card");b.innerHTML=`<div class="inner"><div class="face back-f"></div><div class="face front">${c.f}</div></div>`;b.onclick=()=>flip(c);c.el=b;gridEl.appendChild(b);});
+  cards.forEach(c=>{const b=document.createElement("button");b.className="card";b.setAttribute("aria-label","card "+(c.i+1)+", face down");b.innerHTML=`<div class="inner"><div class="face back-f"></div><div class="face front">${c.f}</div></div>`;b.onclick=()=>flip(c);c.el=b;gridEl.appendChild(b);});
   fit();hud();$("start").classList.add("hidden");$("end").classList.add("hidden");stopConfetti();
 }
 function hud(){$("moves").textContent=moves;$("time").textContent=fmt(elapsed);$("stars").innerHTML=starStr(starsFor(moves,cards.length/2));$("best").textContent=st.best[st.size]?st.best[st.size].moves+" mv":"–";}
 function flip(c){
   if(lock||c.done||c===first)return;
   if(!started){started=true;t0=performance.now();timer=setInterval(()=>{elapsed=(performance.now()-t0)/1000;$("time").textContent=fmt(elapsed);},250);}
-  c.el.classList.add("up");beep(520,.06,"triangle",.05);
+  c.el.classList.add("up");c.el.setAttribute("aria-label","card "+(c.i+1)+", "+c.f);beep(520,.06,"triangle",.05);
   if(!first){first=c;return;}
   second=c;moves++;hud();const g=gen;
   if(first.f===second.f){
-    const a=first,b=second;first=second=null;
-    setTimeout(()=>{if(g!==gen)return;a.done=b.done=true;a.el.classList.add("done");b.el.classList.add("done");beep(660,.1,"triangle",.07);setTimeout(()=>beep(880,.12,"triangle",.07),90);matched++;if(matched===cards.length/2)win();},300);
+    const a=first,b=second;first=second=null;a.done=b.done=true; // mark now, so a fast re-tap can't match the same pair twice
+    setTimeout(()=>{if(g!==gen)return;a.el.classList.add("done");b.el.classList.add("done");beep(660,.1,"triangle",.07);setTimeout(()=>beep(880,.12,"triangle",.07),90);matched++;if(matched===cards.length/2)win();},300);
   }else{
     lock=true;const a=first,b=second;
     setTimeout(()=>{if(g!==gen)return;a.el.classList.add("bad");b.el.classList.add("bad");beep(200,.12,"sawtooth",.03);},450);
-    setTimeout(()=>{if(g!==gen)return;a.el.classList.remove("up","bad");b.el.classList.remove("up","bad");first=second=null;lock=false;},950);
+    setTimeout(()=>{if(g!==gen)return;a.el.classList.remove("up","bad");b.el.classList.remove("up","bad");a.el.setAttribute("aria-label","card "+(a.i+1)+", face down");b.el.setAttribute("aria-label","card "+(b.i+1)+", face down");first=second=null;lock=false;},950);
   }
 }
 function win(){
@@ -165,7 +165,7 @@ function confetti(){resizeCv();parts=[];const cols=["#ff4f8b","#ffb800","#2ecc71
 function stopConfetti(){cancelAnimationFrame(raf);cx.clearRect(0,0,cv.width,cv.height);}
 $("play").onclick=newGame;$("again").onclick=newGame;$("restart").onclick=newGame;
 $("menu").onclick=$("endMenu").onclick=()=>{syncSizes();$("end").classList.add("hidden");$("start").classList.remove("hidden");};
-document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&(!$("start").classList.contains("hidden")||!$("end").classList.contains("hidden"))){e.preventDefault();newGame();}});
+document.addEventListener("keydown",e=>{if(e.target.closest&&e.target.closest("button,a"))return;if((e.key==="Enter"||e.key===" ")&&(!$("start").classList.contains("hidden")||!$("end").classList.contains("hidden"))){e.preventDefault();newGame();}});
 window.addEventListener("resize",fit);
 syncSizes();
 window.__mem={get cards(){return cards},flip};
