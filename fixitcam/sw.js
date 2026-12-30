@@ -1,4 +1,4 @@
-const C="fixitcam-v2";const F=['./','index.html','hark.js','hark.css','hark-hero.css','fixitcam_icon.png','icon-192.png'];
+const C="fixitcam-v3";const F=['./','index.html','hark.js','hark.css','hark-hero.css','fixitcam_icon.png','icon-192.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(F)).catch(()=>{}));});
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;

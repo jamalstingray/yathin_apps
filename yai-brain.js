@@ -69,13 +69,30 @@
     ".yab .pl{background:#fff8e1;color:#7a5a00;border:1px solid #f5c518;margin-left:2px}.yab .pl:hover{background:#fdeeb0}" +
     "@media (prefers-color-scheme:dark){.yab{background:rgba(24,24,27,.92);color:#eee;border-color:rgba(255,255,255,.15)}.yab b{color:#aaa}.yab .on{background:#eee;color:#111}}" +
     "html.is-app .yab.fl{bottom:calc(12px + env(safe-area-inset-bottom))}" +
-    "@media (max-width:640px){.yab:not(.fl){position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:9990;margin-left:0!important;max-width:calc(100vw - 24px);overflow-x:auto}}";
+    // phones: the switch sits in the page flow in its own row (below the nav, or at the top), so it never covers content or widens a nav
+    ".yab-row{display:flex;justify-content:center;padding:8px 10px 0;box-sizing:border-box;width:100%;max-width:100vw;position:relative;z-index:5}" +
+    ".yab-row .yab{position:static;margin:0!important;flex-wrap:wrap;justify-content:center;max-width:100%;box-sizing:border-box;border-radius:18px;row-gap:2px}" +
+    ".yab-row .yab button{padding:6px 8px}";
   var w;
   function draw() {
     if (!w) return; var e = eng();
     w.querySelector(".g").className = "g" + (e === "gemini" ? " on" : ""); w.querySelector(".y").className = "y ya" + (e === "yathin" ? " on" : "");
     w.querySelector(".pl").textContent = plus() ? "AI+ ✓" : "✨ AI+"; w.querySelector(".pl").style.display = plus() && window.YAAccount ? "none" : "";   // the account control shows AI+ ✓
     w.title = e === "yathin" ? "Using Yathin AI: no API key needed" : "Using your own Gemini API key";
+  }
+  var NARROW = window.matchMedia ? matchMedia("(max-width:640px)") : { matches: false }, row;
+  function place() {   // wide: next to the API key button (or floating bottom-left); narrow: its own row in the page flow
+    var kb = document.getElementById("ya-key-btn");
+    if (NARROW.matches) {
+      if (!row) { row = document.createElement("div"); row.className = "yab-row" }
+      w.className = "yab"; w.style.marginLeft = ""; row.appendChild(w);
+      var bar = kb && kb.closest && kb.closest("nav,header"), top = bar || [].filter.call(document.querySelectorAll("nav,header"), function (e) { return !e.closest("dialog,[role=dialog],#yac") })[0];
+      if (top && getComputedStyle(top).position === "fixed") top = null;
+      if (top && top.parentNode) { if (top.nextSibling !== row) top.parentNode.insertBefore(row, top.nextSibling) } else if (document.body.firstChild !== row) document.body.insertBefore(row, document.body.firstChild);
+    } else {
+      if (kb && kb.parentNode) { w.className = "yab"; w.style.marginLeft = "8px"; kb.parentNode.insertBefore(w, kb.nextSibling) } else { w.className = "yab fl"; document.body.appendChild(w) }
+      if (row && row.parentNode) row.parentNode.removeChild(row);
+    }
   }
   function mount() {
     if (w || !document.body) return; document.head.appendChild(css);
@@ -85,8 +102,7 @@
     w.querySelector(".y").onclick = function () { window.yaiBrain.set("yathin") };
     w.querySelector(".pl").onclick = goPlus;
     var ch = document.createElement("button"); ch.type = "button"; ch.className = "ch"; ch.textContent = "Change"; ch.title = "Pick Yathin AI or Gemini"; ch.onclick = function () { choose(false) }; w.appendChild(ch);
-    var kb = document.getElementById("ya-key-btn");
-    if (kb && kb.parentNode) { w.style.marginLeft = "8px"; kb.parentNode.insertBefore(w, kb.nextSibling) } else { w.className += " fl"; document.body.appendChild(w) }
+    place(); try { NARROW.addEventListener("change", place) } catch (e) { try { NARROW.addListener(place) } catch (e2) { } }
     if (window.YAAccount) { window.YAAccount.mount(w); window.YAAccount.onChange(draw) }   // Sign in with Yathin AI + AI+ status
     draw();
   }
