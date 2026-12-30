@@ -152,7 +152,7 @@
     <div class="page" id="top">
       <nav class="x-pill glass" aria-label="Site">
         <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="6" width="28" height="21" rx="7" fill="#e6e8ec" /><rect x="5" y="9" width="22" height="15" rx="5" fill="rgb(12,16,40)" /><circle cx="11.5" cy="16.5" r="3.6" fill="rgb(60,190,255)" /><circle cx="20.5" cy="16.5" r="3.6" fill="rgb(60,190,255)" /></svg>
-        <a href="https://yathinlooops.pages.dev/" target="_blank" rel="noopener">← Yathin Looops</a>
+        <a href="/">← Yathin Looops</a>
         <a href="#app" data-go="app">Play</a>
         <a href="#chat" data-go="msg">Chat</a>
         <a href="#video">Video</a>
@@ -354,8 +354,10 @@
         blinker();
 
         const keys = {}, map = { ArrowLeft: "l", a: "l", ArrowRight: "r", d: "r", ArrowUp: "u", w: "u", ArrowDown: "d", s: "d" };
-        addEventListener("keydown", (e) => { if (e.target.closest("input")) return; const k = map[e.key.length > 1 ? e.key : e.key.toLowerCase()]; if (k) { keys[k] = 1; e.preventDefault(); } });
+        addEventListener("keydown", (e) => { if (e.target.closest && e.target.closest("input,select,textarea,[contenteditable]")) return; if (e.ctrlKey || e.metaKey || e.altKey) return; const k = map[e.key.length > 1 ? e.key : e.key.toLowerCase()]; if (k) { keys[k] = 1; e.preventDefault(); } });
         addEventListener("keyup", (e) => { const k = map[e.key.length > 1 ? e.key : e.key.toLowerCase()]; if (k) keys[k] = 0; });
+        // a key let go while the window was in the background never sends keyup: stop driving
+        addEventListener("blur", () => { for (const k in keys) keys[k] = 0; $$(".x-key").forEach((b) => b.classList.remove("is-on")); });
         $$(".x-key").forEach((b) => {
           const set = (v) => (e) => { e.preventDefault(); keys[b.dataset.k] = v; b.classList.toggle("is-on", !!v); };
           b.addEventListener("pointerdown", (e) => { b.setPointerCapture(e.pointerId); set(1)(e); });
@@ -588,7 +590,7 @@
                 fx.insertAdjacentHTML("beforeend", `<g id="fridge">${FRIDGE}<g id="shelf">${F.map((f, i) => `<text x="${1145 + (i % 3) * 70}" y="${i < 3 ? 240 : 290}" font-size="44" text-anchor="middle">${f}</text>${LBL[f] ? `<text x="${1145 + (i % 3) * 70}" y="${i < 3 ? 254 : 304}" font-size="13" fill="#3a3a3c" text-anchor="middle">${LBL[f]}</text>` : ""}`).join("")}</g></g>`);
                 later(j, 1900, () => { $("#shelf")?.remove(); carry(F); say("Got the food!", 1500); });
               }],
-              [phDur(3500), null, () => { $("#fridge")?.remove(); openPhone("https://yathinlooops.pages.dev/fridgechef/", "Fridge Chef", 3500, `${DISH} ${rec}`); }],
+              [phDur(3500), null, () => { $("#fridge")?.remove(); openPhone("https://yathinlooops.com/fridgechef/", "Fridge Chef", 3500, `${DISH} ${rec}`); }],
               [3500, "Carrying it to the stove…", () => { banner(`${DISH} Fridge Chef: found ${F.map(nm).join("")} → ${rec}`); say(`Fridge Chef says: ${rec}! ${DISH}`, 2400); goStep(580, 0.12); }],
               [3500, "Chop, chop, chop!", () => {
                 carry();
@@ -626,7 +628,7 @@
             fx.insertAdjacentHTML("beforeend", P.map((p, i) => { const x = 520 + i * 150; return `<g><text x="${x}" y="596" font-size="${Math.round(52 * p.h)}" text-anchor="middle">${p.t}</text><path d="M${x - 34} 600h68l-10 54h-48Z" fill="#c8754a" stroke="#9a5434" stroke-width="3" stroke-linejoin="round" /><rect x="${x - 38}" y="594" width="76" height="12" rx="4" fill="#b2653d" /><text x="${x}" y="682" font-size="20" fill="#3a3a3c" text-anchor="middle">${p.n}</text></g>`; }).join(""));
             const W = P.map((p, i) => [p, i]).filter(([p]) => !thirsty.length || p.s < 60);
             return [
-              [phDur(3500), null, () => openPhone("https://yathinlooops.pages.dev/plantdoc/", "Plant Doc", 3500)],
+              [phDur(3500), null, () => openPhone("https://yathinlooops.com/plantdoc/", "Plant Doc", 3500)],
               ...P.map((p, i) => [3200, `Checking ${p.n}…`, () => {
                 banner(`🌿 Plant Doc: ${p.n} ${p.s} · ${tip(p.s)}`);
                 $("#lens")?.remove();
@@ -878,7 +880,7 @@
           let key = $("#key").value.trim();
           if (!key) try { key = (localStorage.getItem("ya-gemini-key") || "").trim(); } catch (e) {}
           if (key) {
-            say("Thinking… beep boop", 30000);
+            say("Thinking… beep boop", 30000, 0, 1);
             const contents = talk.slice(-8).concat([{ role: "user", parts: [{ text: q }] }]);
             for (const m of MODELS) {
               for (let t = 0; t < 2; t++) {
@@ -917,7 +919,7 @@
           thinking = true;
           let reply, emo;
           try { [reply, emo] = await ask(q); } finally { thinking = false; }
-          setMood(emo); say(reply);
+          setMood(emo); say(reply, 0, 0, 1);
         });
 
         function frame(t) {
