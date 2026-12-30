@@ -254,6 +254,7 @@ cv.addEventListener('pointerup',e=>{
 cv.addEventListener('pointercancel',()=>{clearTimeout(pressT);pressXY=null;});
 addEventListener('keydown',e=>{
   if(e.code==='KeyF'){flagMode=!flagMode;updMode();}
+  if(e.target.closest&&e.target.closest('button,a,select'))return; // a focused control handles its own Enter/Space
   if((e.code==='Enter'||e.code==='Space')&&(state==='menu'||!$('over').classList.contains('hidden'))){e.preventDefault();startGame();}
 });
 
