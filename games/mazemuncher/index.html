@@ -110,10 +110,10 @@ function plDecide(p){
  else if(isWall(p.tx+p.dx,p.ty+p.dy)){p.dx=0;p.dy=0;}
 }
 function plTile(p){
- const v=dots[p.ty][p.tx];
+ const v=dots[p.ty][p.tx];const ate=v===1||v===2;
  if(v===1){dots[p.ty][p.tx]=0;dotCount--;eatenDots++;addScore(10);sDot();}
  else if(v===2){dots[p.ty][p.tx]=0;dotCount--;eatenDots++;addScore(50);sGem();startFright();}
- if(eatenDots===60||eatenDots===140){if(!fruit)fruit={x:10,y:11,t:9,kind:(level-1)%4};}
+ if(ate&&(eatenDots===60||eatenDots===140)){if(!fruit)fruit={x:10,y:11,t:9,kind:(level-1)%4};}
  if(fruit&&p.tx===fruit.x&&p.ty===fruit.y){const pts=[100,300,500,700][fruit.kind]+(level>4?500:0);addScore(pts,fruit.x,fruit.y);burst(fruit.x,fruit.y,'#ff5d8f',14);fruit=null;sFruit();}
  if(dotCount===0){setState('clear',2.0);p._stop=true;}
 }
@@ -290,7 +290,7 @@ function draw(){
  ctx.font=`900 ${T*.6}px system-ui,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
  for(const p of pops){ctx.globalAlpha=Math.min(1,p.t*2);ctx.fillStyle='#7df9ff';ctx.fillText(p.txt,(p.x+.5)*T,(p.y+.5-(1-p.t)*.8)*T);}ctx.globalAlpha=1;
  if(state==='ready'){ctx.font=`900 ${T*.95}px system-ui,sans-serif`;ctx.fillStyle='#ffcf3f';ctx.shadowColor='#ff8a00';ctx.shadowBlur=12;ctx.fillText(level>1&&score>0&&lives>0?'LEVEL '+level:'READY!',10.5*T,11.5*T);ctx.shadowBlur=0;}
- if(paused){ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(0,0,W*T,H*T);ctx.font=`900 ${T*1.2}px system-ui`;ctx.fillStyle='#fff';ctx.fillText('PAUSED',10.5*T,10.5*T);}
+ if(paused){ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(0,0,W*T,H*T);ctx.font=`900 ${T*1.2}px system-ui`;ctx.fillStyle='#fff';ctx.fillText('PAUSED',10.5*T,10.5*T);ctx.font=`700 ${T*.55}px system-ui`;ctx.fillText('Press P or tap to continue',10.5*T,11.8*T);}
 }
 let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;gt+=dt;if(!paused&&state!=='menu'&&state!=='over')update(dt);draw();requestAnimationFrame(loop);}
@@ -299,9 +299,9 @@ function want(dx,dy){if(!pl)return;pl.wx=dx;pl.wy=dy;}
 const KEYS={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0],W:[0,-1],S:[0,1],A:[-1,0],D:[1,0]};
 document.addEventListener('keydown',e=>{const k=KEYS[e.key];if(k){e.preventDefault();want(...k);}
  if(e.key==='p'||e.key==='P'){if(state!=='menu'&&state!=='over')paused=!paused;}
- if((e.key==='Enter'||e.key===' ')){if(!document.getElementById('start').classList.contains('hide')||!document.getElementById('end').classList.contains('hide')){e.preventDefault();startGame();}}});
+ if((e.key==='Enter'||e.key===' ')&&!(e.target.closest&&e.target.closest('a,button'))){if(!document.getElementById('start').classList.contains('hide')||!document.getElementById('end').classList.contains('hide')){e.preventDefault();startGame();}}});
 let ts=null;
-document.addEventListener('touchstart',e=>{const t=e.touches[0];ts={x:t.clientX,y:t.clientY};},{passive:true});
+document.addEventListener('touchstart',e=>{const t=e.touches[0];ts={x:t.clientX,y:t.clientY};if(paused&&state!=='menu'&&state!=='over'&&!(e.target.closest&&e.target.closest('a,button')))paused=false;},{passive:true}); // phones have no P key: a tap resumes
 document.addEventListener('touchmove',e=>{if(!ts)return;const t=e.touches[0],dx=t.clientX-ts.x,dy=t.clientY-ts.y;if(Math.hypot(dx,dy)>18){if(Math.abs(dx)>Math.abs(dy))want(Math.sign(dx),0);else want(0,Math.sign(dy));ts={x:t.clientX,y:t.clientY};}if(e.cancelable)e.preventDefault();},{passive:false});
 document.addEventListener('touchend',()=>{ts=null;});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&(state==='play'||state==='ready'))paused=true;});
