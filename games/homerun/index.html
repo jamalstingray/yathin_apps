@@ -303,7 +303,8 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);dr
 // input
 function press(e){if(state!=="play")return;if(e&&e.target&&e.target.closest&&e.target.closest("a,button"))return;doSwing();}
 cv.addEventListener("pointerdown",e=>{e.preventDefault();press(e);});
-addEventListener("keydown",e=>{if(e.code==="Space"||e.key===" "||e.key==="Enter"){e.preventDefault();if(e.repeat)return;if(state==="play")doSwing();else newGame();}});
+addEventListener("keydown",e=>{if(e.target.closest&&e.target.closest("a,button"))return; // keep Enter on the back link / Play button working
+  if(e.code==="Space"||e.key===" "||e.key==="Enter"){e.preventDefault();if(e.repeat)return;if(state==="play")doSwing();else newGame();}});
 $("play").onclick=newGame;$("again").onclick=newGame;$("bestStart").textContent=st.best?"Best: "+st.best+" runs":"";
 resize();requestAnimationFrame(loop);
 window.__hr={get state(){return state},get phase(){return phase},get strikes(){return strikes},get runs(){return runs},get round(){return round},get hrs(){return hrs},get swung(){return !!swing},
