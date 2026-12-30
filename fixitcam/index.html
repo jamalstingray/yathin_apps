@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+  <head>
+<script>/* Fix-It Cam: Yathin AI (no key) is the default brain when nothing has been picked yet */try{if(!localStorage.getItem("ya-engine"))localStorage.setItem("ya-engine","yathin")}catch(e){}</script>
+<script src="../yai-brain.js?v=13"></script><script src="../ya-safe.js?v=2"></script>
+<script>if(location.hostname==="yathinapps.github.io"){location.replace("https://yathinlooops.pages.dev"+location.pathname.replace(/^\/yathin_apps/,"")+location.search+location.hash)}</script>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fix-It Cam – Free repair help from a photo</title>
+    <meta name="description" content="Fix-It Cam is free: snap a photo of something broken and get what's likely wrong, the tools you need, step-by-step repair help and safety warnings." />
+    <link rel="canonical" href="https://yathinlooops.pages.dev/fixitcam/" />
+    <link rel="icon" href="fixitcam_icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400&display=swap" />
+    <link rel="stylesheet" href="hark.css" />
+    <link rel="stylesheet" href="hark-hero.css" />
+    <meta property="og:title" content="Fix-It Cam – Free repair help from a photo" />
+    <meta property="og:description" content="Snap something broken. Get what's likely wrong, the tools, the steps, and when to call a pro." />
+    <meta property="og:url" content="https://yathinlooops.pages.dev/fixitcam/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Yathin Looops" />
+    <meta property="og:image" content="https://yathinlooops.pages.dev/fixitcam/icon-512.png" />
+    <meta name="twitter:card" content="summary" />
+    <style>
+      :root { --x-grad: linear-gradient(90deg, #f97316, #facc15, #0ea5e9); --x-on-grad: #1d1d1f; --sans: "Geist", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; --mono: "Geist Mono", ui-monospace, monospace; --x-card: light-dark(#fff, #1c1c1e); }
+      .nav.glass { background: rgba(29, 29, 31, 0.9); border-color: rgba(255, 255, 255, 0.08); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14); border-radius: var(--r-pill); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+      .nav .seg { background: transparent; }
+      .nav .seg a { color: #d1d1d6; }
+      .nav .seg a:hover { color: #fff; }
+      .nav .seg a[aria-current="true"] { background-color: #facc15; background-image: var(--x-grad); color: var(--x-on-grad); }
+      .nav .theme-btn { background: rgba(255, 255, 255, 0.12); color: #f5f5f7; }
+      .nav :focus-visible { outline-color: #f5f5f7; }
+      .x-navicon { width: 28px; height: 28px; border-radius: 8px; flex: none; margin-left: 4px; }
+      .hero { border-radius: 36px; background-image: radial-gradient(circle at 80% 20%, #0ea5e9 0%, transparent 45%), linear-gradient(135deg, #7c2d12 0%, #c2410c 40%, #a16207 75%, #0c4a6e 100%) !important; background-size: cover; }
+      .hero::after { background: linear-gradient(to top right, rgb(30 18 8 / 0.7) 0%, rgb(30 18 8 / 0.3) 45%, transparent 75%); }
+      .x-icon { position: absolute; top: clamp(16px, 2.4vw, 24px); left: clamp(16px, 2.4vw, 24px); width: 88px; height: 88px; border-radius: var(--r-l); background: var(--hero-glass); border: 1px solid var(--hero-glass-stroke); display: grid; place-items: center; z-index: 2; }
+      .x-icon img { width: 68px; height: 68px; object-fit: contain; border-radius: 16px; }
+      .hero h1.x-h1 { display: grid; gap: 2px; font-weight: var(--weight-bold); font-size: clamp(44px, 7.5vw, 84px); line-height: 1.02; letter-spacing: -0.02em; }
+      .x-h1__sub { color: #fff; font-size: 0.62em; font-weight: var(--weight-medium); }
+      .x-title { color: #facc15; background: var(--x-grad); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; padding-bottom: 0.06em; }
+      .hero > .callout { background: rgba(255, 255, 255, 0.96); box-shadow: 0 4px 16px #1d1d1f1f; border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 28px; color: #1d1d1f; color-scheme: light; padding: 18px 20px 20px; gap: 12px; }
+      .hero > .callout .callout__head, .hero > .callout .fineprint { color: #636366; }
+      @media (max-width: 760px) { .hero__copy { padding-top: 140px; } }
+      .hero { padding-top: 112px; }
+      html { scroll-behavior: auto; }
+      .callout, .hero__eyebrow, .hero__credit { -webkit-backdrop-filter: none; backdrop-filter: none; }
+      .hero__eyebrow { background: rgb(30 18 8 / 0.62); }
+      .x-go, .x-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--tap); padding: 8px 18px; border-radius: var(--r-pill); font: var(--type-label); font-weight: var(--weight-medium); cursor: pointer; text-decoration: none; border: 1px solid var(--stroke-primary); background: var(--fill-primary-on); color: var(--text-primary); }
+      .x-go { background-color: #facc15; background-image: var(--x-grad); color: var(--x-on-grad); border-color: transparent; }
+      .x-go:hover, .x-ghost:hover { box-shadow: inset 0 0 0 100px var(--hover-wash); }
+      .x-go:disabled { opacity: 0.55; cursor: not-allowed; }
+      .x-panel { display: grid; gap: 20px; padding: clamp(18px, 3vw, 28px); background: var(--x-card); border: 1px solid var(--stroke-secondary); border-radius: 24px; contain: content; }
+      .x-drop { position: relative; display: grid; place-items: center; gap: 8px; min-height: 220px; padding: 24px; border: 2px dashed var(--stroke-primary); border-radius: var(--r-l); background: var(--fill-primary-on); text-align: center; cursor: pointer; overflow: hidden; }
+      .x-drop.is-over { border-color: #f97316; }
+      .x-drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+      .x-drop strong { font: var(--type-heading); }
+      .x-drop span { font-size: var(--size-small); color: var(--text-secondary); }
+      .x-preview { width: 100%; height: 260px; border-radius: var(--r-m); background: center / contain no-repeat; }
+      .x-field { display: grid; gap: 8px; }
+      .x-field > label, .x-label { font: var(--type-label); font-weight: var(--weight-medium); }
+      .x-input { min-height: var(--tap); padding: 8px 14px; border-radius: var(--r-s); border: 1px solid var(--stroke-primary); background: var(--fill-primary-on); color: var(--text-primary); font: var(--type-body); width: 100%; max-width: 420px; }
+      textarea.x-input { max-width: none; min-height: 84px; resize: vertical; }
+      .x-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .x-row .x-input { flex: 1 1 220px; }
+      .x-seg { justify-self: start; display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: var(--r-pill); background: var(--fill-tertiary); }
+      .x-seg button { all: unset; cursor: pointer; padding: 8px 14px; border-radius: var(--r-pill); font: var(--type-label); font-weight: var(--weight-medium); }
+      .x-seg button[aria-pressed="true"] { background-color: #facc15; background-image: var(--x-grad); color: #1d1d1f; }
+      .x-seg button:focus-visible { outline: 2px solid #0ea5e9; }
+      .x-status { display: flex; align-items: center; gap: 12px; font: var(--type-body); }
+      [hidden] { display: none !important; }
+      .x-ring { width: 32px; height: 32px; border-radius: 50%; background: conic-gradient(#f97316, #facc15, #0ea5e9, transparent 80%); -webkit-mask: radial-gradient(circle, transparent 10px, #000 11px); mask: radial-gradient(circle, transparent 10px, #000 11px); animation: x-spin 0.9s linear infinite; flex: none; }
+      @keyframes x-spin { to { transform: rotate(1turn); } }
+      .x-error { padding: 12px 16px; border-radius: var(--r-m); border: 1px solid var(--fill-system-red); color: var(--text-primary); font: var(--type-label); }
+      .x-result { display: grid; gap: 20px; grid-template-columns: minmax(0, 200px) minmax(0, 1fr); align-items: start; }
+      @media (max-width: 680px) { .x-result { grid-template-columns: minmax(0, 1fr); } }
+      .x-result__img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--r-m); background: var(--fill-tertiary); }
+      .x-result h3 { font: var(--type-heading); }
+      .x-result h4 { font: var(--type-label); font-weight: var(--weight-medium); color: var(--text-secondary); margin-bottom: 6px; }
+      .x-body { display: grid; gap: 18px; }
+      .x-diff { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: var(--r-pill); font: var(--type-label); font-weight: var(--weight-bold); color: #1d1d1f; }
+      .x-d-easy { background: #86efac; } .x-d-medium { background: #fde047; } .x-d-hard { background: #fdba74; } .x-d-pro { background: #fca5a5; }
+      .x-pro { padding: 14px 16px; border-radius: var(--r-m); background: light-dark(#fee2e2, #3b1416); border: 1px solid #ef4444; font: var(--type-body); }
+      .x-pro b { display: block; margin-bottom: 4px; }
+      .x-warn { padding: 12px 16px; border-radius: var(--r-m); background: light-dark(#fff7ed, #2a1a0b); border: 1px solid #f97316; }
+      .x-warn ul, .x-list { margin: 0; padding-left: 20px; display: grid; gap: 4px; font: var(--type-small); }
+      .x-steps { margin: 0; padding-left: 22px; display: grid; gap: 8px; font: var(--type-body); }
+      .x-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    </style>
+  <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#f97316"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fix-It Cam">
+<script>/* Gemini thinking-level fallback: if the model rejects a thinking level, retry with low, then with none */(function(){var f=window.fetch;if(!f||f.__ya)return;function nf(u,o){var url=String(u&&u.url||u);if(url.indexOf("generativelanguage.googleapis.com")<0||!o||typeof o.body!=="string"||o.body.indexOf("thinkingConfig")<0)return f.apply(this,arguments);var self=this;return f.call(self,u,o).then(function(r){if(r.status!==400)return r;return r.clone().text().then(function(t){if(!/thinking/i.test(t))return r;var b=JSON.parse(o.body),g=b.generationConfig||{};var lv=g.thinkingConfig&&g.thinkingConfig.thinkingLevel;if(lv&&lv!=="low"){g.thinkingConfig={thinkingLevel:"low"};}else{delete g.thinkingConfig;}var o2=Object.assign({},o,{body:JSON.stringify(b)});return nf.call(self,u,o2);});});}nf.__ya=1;window.fetch=nf;})();</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Fix-It Cam", "description": "Snap a photo of something broken and get what's likely wrong, the tools, step-by-step repair help, safety warnings and a difficulty level. Free web app.", "url": "https://yathinlooops.pages.dev/fixitcam/", "applicationCategory": "LifestyleApplication", "operatingSystem": "Web", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Person", "name": "Yathin Pedamallu"}, "publisher": {"@type": "Organization", "name": "Yathin Looops", "url": "https://yathinlooops.pages.dev/"}}</script>
+<script src="/looops-feedback.js" async></script>
+</head>
+  <body>
+    <div class="page" id="top">
+      <header class="nav glass" data-auto></header>
+      <main class="main">
+        <section class="hero">
+          <div class="x-icon"><img src="fixitcam_icon.png" alt="Fix-It Cam app icon" /></div>
+          <div class="hero__copy">
+            <p class="hero__eyebrow">Free · Yathin AI or Gemini · Created by Yathin Pedamallu</p>
+            <h1 class="x-h1"><span class="x-title">Fix-It Cam</span><span class="x-h1__sub">for broken stuff</span></h1>
+            <p class="hero__sub">Snap it. See what's wrong, and how to fix it safely.</p>
+          </div>
+          <aside class="callout" aria-label="Get started">
+            <p class="callout__head">Get started</p>
+            <p class="callout__lead"><strong>One photo, a repair plan.</strong> A stuck zipper, a dripping faucet, a slipped bike chain, a broken toy.</p>
+            <div class="links"><a class="x-go" href="#fix">Fix something</a></div>
+            <p class="fineprint">Yathin AI needs no key. Or use your own free Gemini key.</p>
+          </aside>
+        </section>
+
+        <section class="section" id="fix" data-nav="Fix">
+          <div class="head">
+            <h2>Show Fix-It Cam what's broken.</h2>
+            <p class="head__sub">Get close, use good light, and show the broken part.</p>
+          </div>
+          <form class="x-panel" id="form">
+            <label class="x-drop" id="drop">
+              <input type="file" id="photo" accept="image/*" capture="environment" />
+              <div class="x-preview" id="preview" role="img" aria-label="Your photo" hidden></div>
+              <strong id="dropTitle">Take or upload a photo</strong>
+              <span id="dropHint">Tap to use your camera, or drop an image here</span>
+            </label>
+            <div class="x-field">
+              <label for="note">What happened? (optional)</label>
+              <textarea class="x-input" id="note" maxlength="500" placeholder="e.g. The zipper came off one side and won't close"></textarea>
+            </div>
+            <div class="x-field">
+              <span class="x-label" id="aiLabel">AI</span>
+              <div class="x-seg" role="group" aria-labelledby="aiLabel">
+                <button type="button" id="useYai" aria-pressed="true">Yathin AI (no key)</button>
+                <button type="button" id="useGem" aria-pressed="false">Gemini (my key)</button>
+              </div>
+              <div class="x-field" id="keyBox" hidden>
+                <label for="key">Gemini API key</label>
+                <div class="x-row">
+                  <input class="x-input" id="key" type="password" autocomplete="off" placeholder="Paste your key" />
+                  <button class="x-ghost" type="button" id="forget">Forget key</button>
+                </div>
+                <p class="fineprint">Get a free key at <a class="link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. It's saved on this device only.</p>
+                <p class="fineprint" id="keyNote" role="status"></p>
+              </div>
+            </div>
+            <div class="x-row"><button class="x-go" type="submit" id="go">Find the fix</button></div>
+            <div class="x-status" id="status" role="status" hidden><span class="x-ring" aria-hidden="true"></span><span>Looking at what's broken…</span></div>
+            <p class="x-error" id="error" role="alert" hidden></p>
+          </form>
+          <div id="result" aria-live="polite" style="margin-top:20px"></div>
+        </section>
+
+        <section class="section" id="how" data-nav="How it works">
+          <div class="head"><h2>From photo to fix in three steps.</h2></div>
+          <div class="steps">
+            <article class="step"><div class="step__intro"><p class="step__num">01</p><p class="step__eyebrow">Snap</p></div><div><h3>Take a photo of the broken thing</h3><p>Add a short note if it helps, like what happened or what sound it makes.</p></div></article>
+            <article class="step"><div class="step__intro"><p class="step__num">02</p><p class="step__eyebrow">AI looks</p></div><div><h3>See what's likely wrong</h3><p>A difficulty level, the tools and parts you need, and safety warnings.</p></div></article>
+            <article class="step"><div class="step__intro"><p class="step__num">03</p><p class="step__eyebrow">Fix or call</p></div><div><h3>Follow the steps, or call a pro</h3><p>For gas, mains electricity and other risky jobs it tells you to stop and get a professional.</p></div></article>
+          </div>
+          <div class="aside">
+            <h3>Safety and privacy</h3>
+            <p class="fineprint">AI can be wrong. Kids, do repairs with a grown-up. Photos go only to the AI you pick (Yathin AI or Google Gemini with your own key) and are not saved by Fix-It Cam.</p>
+          </div>
+        </section>
+      </main>
+      <footer class="foot">
+        <p>Fix-It Cam · Part of <a href="https://yathinlooops.pages.dev/">Yathin Looops</a> · made by Yathin Pedamallu, a 10-year-old developer · <a href="/privacy/">Privacy</a></p>
+        <nav aria-label="Back to sections" data-auto></nav>
+        <a class="badge" href="https://hark.com/" target="_blank" rel="noopener"><span class="hark-mark"></span><span>built by hark</span></a>
+      </footer>
+    </div>
+    <img class="x-navicon" id="navIcon" src="fixitcam_icon.png" alt="Fix-It Cam" hidden />
+
+    <script src="hark.js"></script>
+    <script src="../ya-key.js?v=2"></script>
+    <script>
+      (function () {
+        const $ = (id) => document.getElementById(id);
+        const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+        const PH = "yathin-ai-brain-no-key-needed";
+        const L = { get(k) { try { return localStorage.getItem(k); } catch { return null; } } };
+        const realKey = () => { const k = (window.yaKey && yaKey.get()) || ""; return k === PH ? "" : k; };
+        const engine = () => (window.yaiBrain ? yaiBrain.engine() : L.get("ya-engine") === "gemini" ? "gemini" : "yathin");
+
+        // AI picker: Yathin AI (no key) or Gemini (own key, saved on this device only)
+        function drawAI() {
+          const g = engine() === "gemini";
+          $("useYai").setAttribute("aria-pressed", String(!g)); $("useGem").setAttribute("aria-pressed", String(g));
+          $("keyBox").hidden = !g;
+          if (g && !$("key").value) $("key").value = realKey();
+          $("forget").hidden = !$("key").value.trim();
+        }
+        $("useYai").onclick = () => { window.yaiBrain && yaiBrain.set("yathin", true); drawAI(); };
+        $("useGem").onclick = () => { window.yaiBrain && yaiBrain.set("gemini", true); drawAI(); setTimeout(() => $("key").focus(), 30); };
+        addEventListener("storage", (e) => { if (e.key === "ya-engine") drawAI(); });
+        document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest(".yab, #yac")) setTimeout(drawAI, 50); });
+        $("key").addEventListener("input", () => { $("forget").hidden = !$("key").value.trim(); $("keyNote").textContent = ""; });
+        $("key").addEventListener("change", () => { const k = $("key").value.replace(/\s+/g, ""); if (window.yaKey) yaKey.set(k); });
+        $("forget").onclick = () => { $("key").value = ""; window.yaKey && yaKey.set(""); $("forget").hidden = true; $("keyNote").textContent = "Key removed from this device."; $("key").focus(); };
+        drawAI();
+
+        const state = { image: null, thumb: null };
+        function resize(src, max, q) {
+          return new Promise((res, rej) => {
+            const im = new Image();
+            im.onload = () => { const r = Math.min(1, max / Math.max(im.width, im.height)); const c = document.createElement("canvas"); c.width = Math.round(im.width * r); c.height = Math.round(im.height * r); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL("image/jpeg", q)); };
+            im.onerror = rej; im.src = src;
+          });
+        }
+        async function loadFile(file) {
+          if (!file || !file.type.startsWith("image/")) return;
+          const url = await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(file); });
+          try { state.image = await resize(url, 1024, 0.8); state.thumb = await resize(url, 300, 0.75); } catch { return fail("Couldn't read that image. Try a JPEG or PNG."); }
+          $("preview").style.backgroundImage = `url("${state.image}")`; $("preview").hidden = false;
+          $("dropTitle").textContent = "Photo ready"; $("dropHint").textContent = "Tap to choose a different one"; $("error").hidden = true;
+        }
+        $("photo").addEventListener("change", (e) => loadFile(e.target.files[0]));
+        const drop = $("drop");
+        ["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("is-over"); }));
+        ["dragleave", "drop"].forEach((t) => drop.addEventListener(t, () => drop.classList.remove("is-over")));
+        drop.addEventListener("drop", (e) => { e.preventDefault(); loadFile(e.dataTransfer.files[0]); });
+
+        const PROMPT = `You are a careful, friendly home-repair helper. Families and kids use this. Look at the photo of something broken (and the user's note, if any) and return ONLY JSON with this shape:
+{"item":"what the object is","problem":"what is most likely wrong, one or two sentences","causes":["other possible causes, short"],"difficulty":"one of Easy, Medium, Hard, Call a pro","time":"rough time, e.g. 10 minutes","tools":["tools needed"],"parts":["parts or supplies needed, empty if none"],"steps":["clear step-by-step repair instructions, one action per step"],"safety":["safety warnings for this repair"],"call_pro":true or false,"pro_reason":"why a professional is needed, empty if call_pro is false"}
+Rules: If the repair involves gas (gas lines, gas stoves, furnaces, water heaters, gas smell), mains electricity (outlets, wall switches, wiring, breaker panels, anything plugged into the wall that must be opened), car brakes, steering, airbags or fuel systems, structural parts of a building, roofs or working at height, asbestos, chemicals, lithium or swollen batteries, microwaves, CRT TVs, or anything else that can seriously hurt someone, set difficulty to "Call a pro", call_pro to true, explain in pro_reason, and make steps only safe actions (like unplug it, turn off the water, leave and call the gas company if you smell gas). Never give steps to open or repair those things. Always say to unplug or remove batteries before working on any device. If there is nothing broken or no object in the photo, set item to "Nothing to fix found" and explain in problem with empty steps. Keep language simple.`;
+
+        const arr = (v) => (Array.isArray(v) ? v : typeof v === "string" && v.trim() ? [v] : []).map((x) => (typeof x === "string" ? x : x && typeof x === "object" ? String(x.text || x.step || x.name || "") : String(x ?? ""))).map((s) => s.trim()).filter(Boolean).slice(0, 15);
+        const DIFFS = ["Easy", "Medium", "Hard", "Call a pro"];
+        function normalize(o) {
+          let difficulty = DIFFS.find((d) => d.toLowerCase() === String(o.difficulty || "").trim().toLowerCase()) || "Medium";
+          const call_pro = o.call_pro === true || o.call_pro === "true" || difficulty === "Call a pro";
+          if (call_pro) difficulty = "Call a pro";
+          return { item: String(o.item || "Something broken"), problem: String(o.problem || ""), causes: arr(o.causes), difficulty, time: String(o.time || ""), tools: arr(o.tools), parts: arr(o.parts), steps: arr(o.steps), safety: arr(o.safety), call_pro, pro_reason: String(o.pro_reason || "") };
+        }
+
+        async function fix() {
+          $("error").hidden = true;
+          if (!state.image) return fail("Take or upload a photo of the broken thing first.");
+          const g = engine() === "gemini";
+          let key = g ? $("key").value.replace(/\s+/g, "") || realKey() : (realKey() || PH);
+          if (g && !key) { $("keyBox").hidden = false; $("key").focus(); return fail("Add your Gemini API key first (free at aistudio.google.com/apikey), or switch to Yathin AI."); }
+          if (g && window.yaKey) yaKey.set(key);
+          const note = $("note").value.trim().slice(0, 500);
+          const parts = [{ text: PROMPT + (note ? `\nUser's note: ${note}` : "") }, { inline_data: { mime_type: "image/jpeg", data: state.image.split(",")[1] } }];
+          busy(true);
+          try {
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+              body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: "application/json", thinkingConfig: { thinkingLevel: "minimal" } } }),
+            });
+            const data = await res.json().catch(() => ({}));
+            const who = g ? "Gemini" : "Yathin AI";
+            if (!res.ok) {
+              const msg = (data.error && (data.error.message || data.error)) || "";
+              if (g && ((res.status === 400 && /key/i.test(msg)) || res.status === 401 || res.status === 403)) throw new Error("That API key didn't work. Check it at aistudio.google.com/apikey and try again.");
+              if (res.status === 429) throw new Error(who + " is busy or a limit was reached. Wait a bit and try again.");
+              throw new Error(who + " couldn't check that. " + (typeof msg === "string" && msg ? msg : "Please try again."));
+            }
+            const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "";
+            let out;
+            try { out = JSON.parse(text.replace(/^```(json)?|```$/g, "").trim()); } catch { throw new Error(who + " sent back something unexpected. Try again with a clearer photo."); }
+            if (Array.isArray(out)) out = out.find((o) => o && typeof o === "object") || {};
+            if (!out || typeof out !== "object" || !(out.item || out.problem)) throw new Error(who + " couldn't check this. Try again with a clearer photo.");
+            show(normalize(out), state.thumb);
+          } catch (err) {
+            fail(err instanceof TypeError ? "Couldn't reach the AI. Check your connection and try again." : err.message);
+          } finally { busy(false); }
+        }
+        function busy(on) { $("status").hidden = !on; $("go").disabled = on; }
+        function fail(msg) { $("error").textContent = msg; $("error").hidden = false; }
+        $("form").addEventListener("submit", (e) => { e.preventDefault(); fix(); });
+
+        const list = (a) => `<ul class="x-list">${a.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
+        const diffClass = { Easy: "x-d-easy", Medium: "x-d-medium", Hard: "x-d-hard", "Call a pro": "x-d-pro" };
+        function show(c, thumb) {
+          $("result").innerHTML = `<div class="x-panel"><div class="x-result">
+            ${thumb ? `<img class="x-result__img" src="${esc(thumb)}" alt="Your photo" />` : ""}
+            <div class="x-body">
+              <div><h3 id="rItem">${esc(c.item)}</h3><p class="x-row" style="margin-top:8px"><span class="x-diff ${diffClass[c.difficulty]}" id="rDiff">${esc(c.difficulty)}</span>${c.time ? `<span class="chip">${esc(c.time)}</span>` : ""}</p></div>
+              ${c.call_pro ? `<div class="x-pro" id="rPro"><b>Stop and call a pro</b>${esc(c.pro_reason || "This job can be dangerous. Ask a professional to fix it.")}</div>` : ""}
+              ${c.problem ? `<div><h4>What's likely wrong</h4><p>${esc(c.problem)}</p></div>` : ""}
+              ${c.causes.length ? `<div><h4>Other possible causes</h4>${list(c.causes)}</div>` : ""}
+              ${c.safety.length ? `<div class="x-warn"><h4>Safety first</h4><ul>${c.safety.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+              ${c.tools.length ? `<div><h4>Tools</h4><div class="x-chips">${c.tools.map((x) => `<span class="chip">${esc(x)}</span>`).join("")}</div></div>` : ""}
+              ${c.parts.length ? `<div><h4>Parts and supplies</h4><div class="x-chips">${c.parts.map((x) => `<span class="chip">${esc(x)}</span>`).join("")}</div></div>` : ""}
+              ${c.steps.length ? `<div><h4>${c.call_pro ? "What you can safely do now" : "Step by step"}</h4><ol class="x-steps" id="rSteps">${c.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol></div>` : ""}
+              <p class="fineprint">AI can be wrong. If something feels unsafe, stop. Kids, fix things with a grown-up.</p>
+            </div></div></div>`;
+          $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+          document.querySelector(".nav .seg")?.insertAdjacentHTML("afterbegin", '<a href="https://yathinlooops.pages.dev/">← Yathin Looops</a>');
+          const ic = $("navIcon"); ic.hidden = false; document.querySelector(".nav")?.prepend(ic);
+        });
+      })();
+    </script>
+    <script>(function(){try{var b="https://abacus.jasoncameron.dev/hit/praveenp-fixitcam/";fetch(b+"visits",{mode:"cors"}).catch(function(){});if(!localStorage.getItem("fx_seen")){localStorage.setItem("fx_seen","1");fetch(b+"visitors",{mode:"cors"}).catch(function(){});}}catch(e){}})();</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
+<script src="/click-pop.js" defer></script>
+</body>
+</html>
