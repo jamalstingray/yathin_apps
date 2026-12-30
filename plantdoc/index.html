@@ -80,6 +80,7 @@
       .x-meter i { position: absolute; top: 50%; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 3px solid #1d1d1f; transform: translate(-50%, -50%); box-shadow: 0 1px 4px #0004; }
       .x-scale { display: flex; justify-content: space-between; font: var(--type-caption); color: var(--text-secondary); }
       .x-species { font: var(--type-heading); }
+      .x-species, .x-plant, .x-hist, #result { overflow-wrap: anywhere; min-width: 0; } .x-hist__top > div { min-width: 0; }
       .x-care { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
       .x-care div { padding: 14px 16px; border-radius: var(--r-m); background: var(--fill-tertiary); display: grid; gap: 4px; align-content: start; }
       .x-care h4 { font: var(--type-label); font-weight: var(--weight-medium); color: var(--text-secondary); }
@@ -306,7 +307,7 @@
         const STATUSES = ["Thriving", "Good", "Needs care", "Struggling", "Critical"];
         const hue = (s) => Math.round(Math.max(0, Math.min(100, s)) * 1.2);
         const scoreColor = (s) => `hsl(${hue(s)} 80% 45%)`;
-        const scoreText = (s) => `light-dark(hsl(${hue(s)} 85% 30%), hsl(${hue(s)} 80% 62%))`;
+        const scoreText = (s) => `light-dark(hsl(${hue(s)} 85% 24%), hsl(${hue(s)} 80% 62%))`;
         const fmtDate = (t) => new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 
         // Resize an image (data URL) to a jpeg data URL
@@ -325,7 +326,8 @@
           });
         }
         async function loadFile(file) {
-          if (!file || !file.type.startsWith("image/")) return;
+          if (!file) return;
+          if (!file.type.startsWith("image/")) return fail("That isn't a photo. Pick a picture (JPG or PNG).");
           const url = await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(file); });
           try {
             state.image = await resize(url, 768, 0.8);
