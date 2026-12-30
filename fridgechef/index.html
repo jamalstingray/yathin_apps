@@ -78,6 +78,7 @@
       .x-group h3 { font: var(--type-label); font-weight: var(--weight-medium); color: var(--text-secondary); }
       .x-ing { display: inline-flex; align-items: center; gap: 4px; padding: 4px 4px 4px 12px; border-radius: var(--r-pill); background: var(--fill-primary-on); border: 1px solid var(--stroke-primary); font: var(--type-tag); }
       .x-ing small { color: var(--text-secondary); }
+      .x-ing, .x-note, #askOut, #askErr { max-width: 100%; overflow-wrap: anywhere; } .x-ing button { flex-shrink: 0; } .x-recipe h3 { overflow-wrap: anywhere; }
       .x-ing button { width: 28px; height: 28px; border-radius: 50%; border: 0; background: transparent; color: var(--text-secondary); cursor: pointer; font-size: 16px; }
       .x-ing button:hover { background: var(--hover-wash); color: var(--text-primary); }
       .x-add { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -234,7 +235,7 @@
             <div class="x-field">
               <label for="key">Gemini API key</label>
               <input class="x-input" id="key" type="password" autocomplete="off" placeholder="Paste your key" />
-              <p class="fineprint">Get a free key at <a class="link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. It stays in memory only and is never stored.</p>
+              <p class="fineprint">Get a free key at <a class="link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. It's saved on this device only. Clear the box to stop using it.</p>
             </div>
 
             <div class="x-opts">
@@ -623,7 +624,7 @@
         }
         $("ingWrap").addEventListener("click", (e) => {
           const b = e.target.closest("[data-rm]");
-          if (b) { state.ingredients.splice(+b.dataset.rm, 1); renderIng(); }
+          if (b) { const n = +b.dataset.rm; state.ingredients.splice(n, 1); renderIng(); const bs = $("ingWrap").querySelectorAll("[data-rm]"); (bs[Math.min(n, bs.length - 1)] || $("addName")).focus(); }
         });
         function addIng() {
           const name = $("addName").value.trim().slice(0, 80);
@@ -645,13 +646,13 @@
             <article class="x-recipe">
               <div class="x-emoji" aria-hidden="true">${esc(r.emoji || "🍳")}</div>
               <div><h3>${esc(r.title)}</h3></div>
-              <p><span class="pill">${esc(r.time_minutes)} min</span> <span class="pill">${esc(r.difficulty || "Easy")}</span></p>
+              <p>${+r.time_minutes > 0 ? `<span class="pill">${esc(r.time_minutes)} min</span> ` : ""}<span class="pill">${esc(r.difficulty || "Easy")}</span></p>
               ${r.note ? `<p class="fineprint">${esc(r.note)}</p>` : ""}
               <div><p class="x-label">Uses</p><ul>${list(r.uses).map((u) => `<li>${esc(u)}</li>`).join("") || "<li>—</li>"}</ul></div>
               <div><p class="x-label">Missing</p>${list(r.missing).length ? `<ul class="x-miss">${list(r.missing).map((u) => `<li>${esc(u)}</li>`).join("")}</ul>` : '<p class="fineprint">Nothing, you have it all.</p>'}</div>
               <details><summary>Steps (${list(r.steps).length})</summary><ol>${list(r.steps).map((s) => `<li>${esc(s)}</li>`).join("")}</ol></details>
               <div class="x-row">
-                <button class="x-go" type="button" data-cook="${n}">Cook mode</button>
+                <button class="x-go" type="button" data-cook="${n}" ${list(r.steps).length ? "" : "disabled"}>Cook mode</button>
                 <button class="x-ghost" type="button" data-copy="${n}" ${list(r.missing).length ? "" : "disabled"}>Copy shopping list</button>
               </div>
             </article>`).join("") + "</div>";
@@ -691,6 +692,12 @@
         document.addEventListener("keydown", (e) => {
           if ($("cook").hidden) return;
           if (e.key === "Escape") closeCook();
+          // keep keyboard focus inside the cook-mode dialog (it is aria-modal)
+          if (e.key === "Tab") {
+            const f = [...$("cook").querySelectorAll("button:not([disabled])")];
+            const i = f.indexOf(document.activeElement);
+            if (f.length && (i < 0 || (e.shiftKey ? i === 0 : i === f.length - 1))) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
+          }
           if (e.key === "ArrowRight") $("cookNext").click();
           if (e.key === "ArrowLeft") $("cookBack").click();
         });
@@ -771,7 +778,7 @@
             body: JSON.stringify({ contents: [{ parts: [{ text }] }], generationConfig: { responseMimeType: "application/json", thinkingConfig: { thinkingLevel: "low" } } }),
           });
           const data = await res.json().catch(() => ({}));
-          if (!res.ok) throw new Error(res.status === 429 ? "Gemini is busy or your free quota ran out. Wait a minute and try again." : res.status < 500 ? "That API key didn't work. Check it at aistudio.google.com/apikey." : "Gemini couldn't answer. Please try again.");
+          if (!res.ok) { const msg = (data.error && data.error.message) || ""; throw new Error(res.status === 429 ? "Gemini is busy or your free quota ran out. Wait a minute and try again." : (res.status === 400 && /key/i.test(msg)) || res.status === 401 || res.status === 403 ? "That API key didn't work. Check it at aistudio.google.com/apikey." : res.status < 500 ? "Gemini couldn't answer. " + (msg || "Please try again.") : "Gemini couldn't answer. Please try again."); }
           const raw = data.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "";
           // an empty, blocked or cut-off answer is not a recipe: say so instead of showing an empty "missing" card
           if (!raw.trim()) throw new Error("Gemini couldn't answer that one. Try again, or ask about another dish.");
@@ -783,7 +790,7 @@
         }
         function renderAsk(r) {
           const steps = `<ol>${list(r.steps).map((s) => `<li>${esc(s)}</li>`).join("")}</ol>`;
-          const cookBtn = '<button class="x-go" type="button" data-askcook>Cook mode</button>';
+          const cookBtn = `<button class="x-go" type="button" data-askcook ${list(r.steps).length ? "" : "disabled"}>Cook mode</button>`;
           $("askOut").innerHTML = `<article class="x-recipe${r.can_make ? " x-ok" : ""}">
             <div class="x-emoji" aria-hidden="true">${esc(r.emoji)}</div>
             <div><h3>${r.can_make ? "You can make it!" : "Almost! You're missing:"}</h3><p class="fineprint">${esc(r.title)}</p></div>
@@ -868,6 +875,6 @@
       })();
     </script>
   <script>(function(){try{var b="https://abacus.jasoncameron.dev/hit/praveenp-fridgechef/";fetch(b+"visits",{mode:"cors"}).catch(function(){});if(!localStorage.getItem("fc_seen")){localStorage.setItem("fc_seen","1");fetch(b+"visitors",{mode:"cors"}).catch(function(){});}}catch(e){}})();</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
-<script src="../ya-key.js?v=2"></script><script>(function(){var i=document.getElementById("key");if(i&&!i.value&&window.yaKey)i.value=yaKey.get();if(i)i.addEventListener("change",function(){var k=i.value.trim();if(k&&window.yaKey)yaKey.set(k);});})();</script><script>/* Ctrl+Shift+F: open the Gemini API key box */document.addEventListener("keydown",function(e){if(!(e.ctrlKey||e.metaKey)||!e.shiftKey||(e.key||"").toLowerCase()!=="f")return;e.preventDefault();var i=document.getElementById("key");if(i&&i.offsetParent){i.scrollIntoView({behavior:"smooth",block:"center"});i.focus();i.select();return;}var k=prompt("Paste your Gemini API key (free at aistudio.google.com/apikey):",i?i.value:"");if(k===null)return;k=k.trim();if(i){i.value=k;i.dispatchEvent(new Event("input"));i.dispatchEvent(new Event("change"));}try{["ya-gemini-key","plantdoc-key"].forEach(function(n){k?localStorage.setItem(n,k):localStorage.removeItem(n);});}catch(_){}});</script><script src="/click-pop.js" defer></script>
+<script src="../ya-key.js?v=2"></script><script>(function(){var i=document.getElementById("key");if(i&&!i.value&&window.yaKey)i.value=yaKey.get();if(i)i.addEventListener("change",function(){var k=i.value.trim();if(window.yaKey)yaKey.set(k);});})();</script><script>/* Ctrl+Shift+F: open the Gemini API key box */document.addEventListener("keydown",function(e){if(!(e.ctrlKey||e.metaKey)||!e.shiftKey||(e.key||"").toLowerCase()!=="f")return;e.preventDefault();var i=document.getElementById("key");if(i&&i.offsetParent){i.scrollIntoView({behavior:"smooth",block:"center"});i.focus();i.select();return;}var k=prompt("Paste your Gemini API key (free at aistudio.google.com/apikey):",i?i.value:"");if(k===null)return;k=k.trim();if(i){i.value=k;i.dispatchEvent(new Event("input"));i.dispatchEvent(new Event("change"));}try{["ya-gemini-key","plantdoc-key"].forEach(function(n){k?localStorage.setItem(n,k):localStorage.removeItem(n);});}catch(_){}});</script><script src="/click-pop.js" defer></script>
 </body>
 </html>
