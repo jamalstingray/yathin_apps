@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
-  <url><loc>https://yathinlooops.pages.dev/</loc><lastmod>2026-12-28</lastmod>
+  <url><loc>https://yathinlooops.pages.dev/</loc><lastmod>2026-12-30</lastmod>
     <image:image><image:loc>https://yathinlooops.pages.dev/promo/yathin-looops-free-app.jpg</image:loc></image:image>
     <image:image><image:loc>https://yathinlooops.pages.dev/promo/yathin-looops-free-apps-2.jpg</image:loc></image:image>
     <image:image><image:loc>https://yathinlooops.pages.dev/promo/yathin-looops-free-apps-3.jpg</image:loc></image:image>
@@ -185,7 +185,7 @@
     <image:image><image:loc>https://yathinlooops.pages.dev/promo/yathin-ai-free-app.jpg</image:loc></image:image>
   </url>
   <url><loc>https://yathinlooops.pages.dev/privacy/</loc><lastmod>2026-12-28</lastmod></url>
-  <url><loc>https://yathinlooops.pages.dev/changelog/</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://yathinlooops.pages.dev/changelog/</loc><lastmod>2026-12-30</lastmod></url>
   <url><loc>https://yathinlooops.pages.dev/faq/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://yathinlooops.pages.dev/edizor/</loc><lastmod>2026-12-25</lastmod></url>
   <url><loc>https://yathinlooops.pages.dev/smartcanvas/</loc><lastmod>2026-12-23</lastmod>
@@ -196,5 +196,14 @@
   </url>
   <url><loc>https://yathinlooops.pages.dev/sitefromscratch/</loc><lastmod>2026-12-28</lastmod>
     <image:image><image:loc>https://yathinlooops.pages.dev/hub-img/sitefromscratch.webp</image:loc></image:image>
+  </url>
+  <url><loc>https://yathinlooops.pages.dev/natureid/</loc><lastmod>2026-12-30</lastmod>
+    <image:image><image:loc>https://yathinlooops.pages.dev/hub-img/natureid.webp</image:loc></image:image>
+  </url>
+  <url><loc>https://yathinlooops.pages.dev/fixitcam/</loc><lastmod>2026-12-30</lastmod>
+    <image:image><image:loc>https://yathinlooops.pages.dev/hub-img/fixitcam.webp</image:loc></image:image>
+  </url>
+  <url><loc>https://yathinlooops.pages.dev/focusshield/</loc><lastmod>2026-12-30</lastmod>
+    <image:image><image:loc>https://yathinlooops.pages.dev/hub-img/focusshield.webp</image:loc></image:image>
   </url>
 </urlset>
