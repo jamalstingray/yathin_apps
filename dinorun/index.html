@@ -394,6 +394,9 @@ muteBtn.addEventListener('click',e=>{e.stopPropagation();try{window.focus();}cat
 
 /* ---------- state ---------- */
 let inv=0;const hi=[0,0,0];
+/* high scores per level survive reloads; storage may be blocked, so never let it throw */
+try{const v=JSON.parse(localStorage.getItem('dinorun-hi')||'null');if(Array.isArray(v))v.forEach((n,i)=>{if(i<3&&isFinite(n)&&n>0)hi[i]=Math.floor(n)});}catch(e){}
+function saveHi(){try{localStorage.setItem('dinorun-hi',JSON.stringify(hi))}catch(e){}}
 /* EASY lives, drawn as pixel hearts in the HUD */
 const LIVES=10;let lives=LIVES;
 const HEART_ROWS=[".kk.kk.","kwrkrrk","krrrrrk",".krrrk.","..krk..","...k..."];
@@ -423,7 +426,7 @@ function resetRun(){score=0;playTime=0;cycleT=0;tier=0;speed=LV[lvl].s0;eff=spee
 function startRun(){resetRun();state='run';wipe=0;}
 function restart(){resetRun();state='run';}
 function doJump(){if(d.air)return;d.air=true;d.vy=LV[lvl].jv;d.released=false;jumpHeld=true;d.sq=1;sfx.jump();}
-function crash(){state='over';overAt=performance.now();hi[lvl]=Math.max(hi[lvl],score);sfx.crash();shake=.4;}
+function crash(){state='over';overAt=performance.now();hi[lvl]=Math.max(hi[lvl],score);saveHi();sfx.crash();shake=.4;}
 /* EASY: a hit costs a life; the cactus pops away in teal pixels, the dino blinks and the run goes on. The last life ends the run */
 function popCactus(o){
   lives=Math.max(0,lives-1);
@@ -432,8 +435,8 @@ function popCactus(o){
     for(let i=0;i<28;i++)parts.push({x:x+rnd(0,w),y:y+rnd(0,h),vx:rnd(-1,2.6),vy:rnd(-3.6,-1),l:0,m:rnd(.5,1),s:pick([2,2,3]),c:pick(['#0f9d8a','#6ff0d6','#0a6b5e','#1fb5a8']),g:.15});}
   obstacles=obstacles.filter(q=>q!==o);inv=1;sfx.boing();
 }
-function startCutscene(){state='cutscene';ct=0;csFired={};obstacles.forEach(o=>{for(let i=0;i<8;i++)puff(o.x+o.w/2+rnd(-10,10),GY-10-rnd(0,20),'#d9b98c');});obstacles=[];inv=0;hi[lvl]=Math.max(hi[lvl],score);}
-function toWin(){state='win';winAt=performance.now();d.gone=true;meteors=[];stopRumble();score=Math.floor(WIN_T*300);hi[lvl]=Math.max(hi[lvl],score);nightForce=1;againBtn.style.display='block';sfx.win();doomBegin();}
+function startCutscene(){state='cutscene';ct=0;csFired={};obstacles.forEach(o=>{for(let i=0;i<8;i++)puff(o.x+o.w/2+rnd(-10,10),GY-10-rnd(0,20),'#d9b98c');});obstacles=[];inv=0;hi[lvl]=Math.max(hi[lvl],score);saveHi();}
+function toWin(){state='win';winAt=performance.now();d.gone=true;meteors=[];stopRumble();score=Math.floor(WIN_T*300);hi[lvl]=Math.max(hi[lvl],score);saveHi();nightForce=1;againBtn.style.display='block';sfx.win();doomBegin();}
 
 function puff(x,y,c,vx,vy,life,sz){parts.push({x,y,vx:vx!==undefined?vx:rnd(-.6,.6),vy:vy!==undefined?vy:rnd(-.8,-.2),l:0,m:life||rnd(.3,.6),s:sz||rnd(2,4),c,g:0});}
 
