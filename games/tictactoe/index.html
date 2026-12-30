@@ -183,7 +183,7 @@ function startGame(){
   gid++;
   $("start").classList.add("hidden");$("end").classList.add("hidden");
   b=Array(9).fill(null);over=false;busy=false;
-  cells.forEach(c=>{c.innerHTML="";c.classList.remove("filled","win");});wl.innerHTML="";
+  cells.forEach((c,i)=>{c.innerHTML="";c.classList.remove("filled","win");c.setAttribute("aria-label","cell "+(i+1)+", empty");});wl.innerHTML="";
   if(S.mode==="ai"){human=S.side;ai=human==="X"?"O":"X";turn=S.first==="me"?human:ai;}
   else{human=null;ai=null;turn=starter;starter=starter==="X"?"O":"X";}
   renderScore();updateStatus();
@@ -198,10 +198,11 @@ function markSVG(p){
   if(p==="X")return `<svg viewBox="0 0 100 100"><path class="stroke draw" style="--len:80;stroke:#ff4f6d" d="M24 24 L76 76"/><path class="stroke draw d2" style="--len:80;stroke:#ff4f6d" d="M76 24 L24 76"/></svg>`;
   return `<svg viewBox="0 0 100 100"><path class="stroke draw" style="--len:180;stroke:#1fa6ff" d="M50 21 A29 29 0 1 1 49.9 21"/></svg>`;
 }
-function place(i,p){b[i]=p;cells[i].innerHTML=markSVG(p);cells[i].classList.add("filled");(p==="X"?sfx.x:sfx.o)();
+function place(i,p){b[i]=p;cells[i].innerHTML=markSVG(p);cells[i].setAttribute("aria-label","cell "+(i+1)+", "+p);cells[i].classList.add("filled");(p==="X"?sfx.x:sfx.o)();
   const w=winner(b);if(w){finish(w);return true;}turn=p==="X"?"O":"X";updateStatus();return false;}
 function humanClick(i){
-  if(over||busy||b[i])return;
+  if(!b||over||busy||b[i])return; // no game yet (number key before Play)
+  if(!$("start").classList.contains("hidden"))return; // settings open: don't play behind it
   if(S.mode==="ai"&&turn!==human)return;
   if(!place(i,turn)&&S.mode==="ai")aiTurn();
 }
@@ -231,6 +232,7 @@ $("endMenu").onclick=$("menuBtn").onclick;
 $("resetBtn").onclick=()=>{store.scores[scoreKey()]={a:0,b:0,t:0,streak:0,bestStreak:0};save();renderScore();syncSeg();};
 document.addEventListener("keydown",e=>{
   if(e.key>="1"&&e.key<="9"){const map=[6,7,8,3,4,5,0,1,2];humanClick(map[+e.key-1]);}
+  if(e.target.closest&&e.target.closest("button,a"))return; // a focused button handles its own Enter/Space
   if((e.key==="Enter"||e.key===" ")&&(!$("start").classList.contains("hidden")||!$("end").classList.contains("hidden"))){e.preventDefault();startGame();}
 });
 syncSeg();
