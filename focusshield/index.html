@@ -72,6 +72,7 @@ code{background:#f4f4f5;border-radius:6px;padding:1px 6px;font-size:14px}
 .modal.on{display:flex}.modal .box{background:var(--card);border-radius:24px;padding:24px;max-width:380px;width:100%}
 .modal h3{margin:0 0 6px}
 footer{text-align:center;color:var(--mut);font-size:13px;margin-top:28px}
+@media(max-width:440px){.nav{gap:2px}.nav a,.nav button{padding:8px 7px;font-size:13px}}
 @media(max-width:780px){.timer{grid-template-columns:1fr}.hero h1{font-size:42px}.hero p{font-size:17px}.ringwrap{width:260px;height:260px}.rtime{font-size:54px}.stats{grid-template-columns:repeat(3,1fr)}.stat b{font-size:26px}}
 body.dark{--bg:#111114;--card:#1c1c21;--tx:#f4f4f5;--mut:#a1a1aa;--line:#2e2e35;--ring:#2a2633}
 body.dark .inp,body.dark .pills button{background:#18181c;color:var(--tx)}body.dark .pills button.on{background:#2e1f4d;color:#ddd6fe}
@@ -331,6 +332,7 @@ body.dark .wiz{background:#19161f}body.dark .copyrow{background:#18181c}body.dar
   function drawExt() {
     var s = $("extStatus");
     if (ext) { s.className = "status ok"; s.textContent = "✓ Extension connected (v" + ext.version + "). Starting focus here blocks your sites." }
+    else if (/(^|\.)yathinlooops\.com$/.test(location.hostname)) { s.className = "status no"; s.textContent = "The extension can only connect on the Focus Shield page at yathinlooops.pages.dev. Already installed it? "; var a = document.createElement("a"); a.href = "https://yathinlooops.pages.dev/focusshield/"; a.textContent = "Open that page"; s.appendChild(a); s.appendChild(document.createTextNode(" (the timer still works here, but sites aren't blocked).")) }
     else { s.className = "status no"; s.textContent = "Not installed yet. The timer works, but sites are not blocked." }
     $("extBanner").hidden = !!ext;
     drawWiz(); drawBlockLine();
@@ -427,7 +429,8 @@ body.dark .wiz{background:#19161f}body.dark .copyrow{background:#18181c}body.dar
   }
   function closePin(v) { $("pinModal").classList.remove("on"); var r = pinResolve; pinResolve = null; if (r) r(v) }
   $("pmNo").onclick = function () { closePin(false) };
-  $("pmPin").onkeydown = function (e) { if (e.key === "Enter") $("pmOk").click(); if (e.key === "Escape") closePin(false) };
+  $("pmPin").onkeydown = function (e) { if (e.key === "Enter") $("pmOk").click() };
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && $("pinModal").classList.contains("on")) closePin(false) });
   $("pmOk").onclick = function () {
     var p = pinData(), v = $("pmPin").value;
     hashPin(p.salt, v).then(function (h) { if (h === p.hash) { lastPin = v; closePin(true) } else { $("pmErr").textContent = "That PIN isn't right." } });
@@ -462,13 +465,16 @@ body.dark .wiz{background:#19161f}body.dark .copyrow{background:#18181c}body.dar
   }
 
   /* ---------- timer ---------- */
-  var fMin = ls("fs_fmin") || 25, bMin = ls("fs_bmin"); if (bMin === null) bMin = 5;
-  var run = ls("fs_run"); // {phase, startAt, endAt, focusMin, breakMin}
+  var fMin = Math.round(+ls("fs_fmin")); if (!(fMin >= 1 && fMin <= 240)) fMin = 25;
+  var bMin = Math.round(+ls("fs_bmin")); if (ls("fs_bmin") === null || !(bMin >= 0 && bMin <= 60)) bMin = 5;
+  var run = ls("fs_run");
+  // a damaged saved timer (old version, edits) would show NaN forever and hide Start: drop it
+  if (run && !(typeof run === "object" && (run.phase === "focus" || run.phase === "break") && isFinite(run.startAt) && isFinite(run.endAt) && run.endAt > run.startAt)) { run = null; ls("fs_run", null) } // {phase, startAt, endAt, focusMin, breakMin}
   var C = 2 * Math.PI * 88; $("rfg").style.strokeDasharray = C;
   function pickPills(box, val) { Array.prototype.forEach.call($(box).querySelectorAll("button"), function (b) { b.classList.toggle("on", +b.dataset.m === val) }) }
   pickPills("fpre", fMin); pickPills("bpre", bMin); if ([15, 25, 45].indexOf(fMin) < 0) $("fcustom").value = fMin;
   $("fpre").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; fMin = +b.dataset.m; $("fcustom").value = ""; ls("fs_fmin", fMin); pickPills("fpre", fMin); draw() };
-  $("fcustom").oninput = function () { var v = Math.round(+this.value); if (v >= 1 && v <= 240) { fMin = v; ls("fs_fmin", v); pickPills("fpre", v); draw() } };
+  $("fcustom").oninput = function () { var v = Math.round(+this.value); $("err").textContent = ""; if (v >= 1 && v <= 240) { fMin = v; ls("fs_fmin", v); pickPills("fpre", v); draw() } else if (this.value !== "") $("err").textContent = "Custom focus time can be 1 to 240 minutes." };
   $("bpre").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; bMin = +b.dataset.m; ls("fs_bmin", bMin); pickPills("bpre", bMin) };
   function mmss(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") }
   function drawBlockLine() {

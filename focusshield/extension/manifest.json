@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Focus Shield",
   "short_name": "Focus Shield",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Blocks the sites you pick while a focus session runs, and shows a friendly 'Stay focused' page instead. By Yathin Looops.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAt28nUA2DBXLgjmGqstlf4d0HJSNkh0ZOA0V8RA67sMWI+xz+Nxb2gv93IDxmapBZhO77sNIyYd6vBrzHcMXY50iJQ0UW25xTUSUi6b/ZP4lXpAiUrmh+5WfX2Lgd8tjafsrBmOc4NW0Fb5Q4CSkLfGGouErcXplbDC1FE3XFo0bntgZpRhjeXfJhDA1/dx/KqJc99qMxoTSyRVFq+X+g4geM3h6jgqT41vq6y+dt+a6CqGXxydfEzE4lNw1L9HfUKren/0nO8hZHLFaWIMchY+o3q6mFiS30+Xx73y276+xuX5R88v52Kh6rkS7LfrE0788k6MrUu8VnW78as+b0sQIDAQAB",
   "action": {
