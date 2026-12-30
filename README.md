@@ -50,6 +50,10 @@ Free apps, games, Chrome extensions and a free operating system, made by **Yathi
 
 Made by **Yathin Pedamallu**, a 10-year-old developer. These are independent projects and are not made by Google or Microsoft.
 
+## Help build it
+
+Yathin Looops is open source and new helpers are welcome, from first-timers to pros. Read [CONTRIBUTING.md](CONTRIBUTING.md) to run the site locally and send your first pull request, pick a [good first issue](https://github.com/yathinapps/yathin_apps/labels/good%20first%20issue), and please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+
 ## License, privacy and changes
 
 - **License:** [MIT](LICENSE), Copyright (c) 2026 Yathin Pedamallu. Third-party libraries in this repo (for example Blockly and the files listed in `edizor/lib/LICENSES.txt`) keep their own licenses.
