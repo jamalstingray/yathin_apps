@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /yathinai/friend/
 
-Sitemap: https://yathinlooops.pages.dev/sitemap.xml
+Sitemap: https://yathinlooops.com/sitemap.xml

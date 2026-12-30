@@ -232,17 +232,17 @@
     </style>
   <script>/* Gemini thinking-level fallback: if the model rejects a thinking level, retry with low, then with none */(function(){var f=window.fetch;if(!f||f.__ya)return;function nf(u,o){var url=String(u&&u.url||u);if(url.indexOf("generativelanguage.googleapis.com")<0||!o||typeof o.body!=="string"||o.body.indexOf("thinkingConfig")<0)return f.apply(this,arguments);var self=this;return f.call(self,u,o).then(function(r){if(r.status!==400)return r;return r.clone().text().then(function(t){if(!/thinking/i.test(t))return r;var b=JSON.parse(o.body),g=b.generationConfig||{};var lv=g.thinkingConfig&&g.thinkingConfig.thinkingLevel;if(lv&&lv!=="low"){g.thinkingConfig={thinkingLevel:"low"};}else{delete g.thinkingConfig;}var o2=Object.assign({},o,{body:JSON.stringify(b)});return nf.call(self,u,o2);});});}nf.__ya=1;window.fetch=nf;})();</script><meta property="og:title" content="Screen Read – Free text grabber for any screenshot" />
 <meta property="og:description" content="Screen Read is free: grab the text from any screenshot, right in your browser." />
-<meta property="og:image" content="https://yathinlooops.pages.dev/promo/screen-read-free-app.jpg" />
+<meta property="og:image" content="https://yathinlooops.com/promo/screen-read-free-app.jpg" />
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Screen Read: Grab text from any screenshot. Free web app.">
-<meta property="og:url" content="https://yathinlooops.pages.dev/screenread/" />
+<meta property="og:url" content="https://yathinlooops.com/screenread/" />
 <meta property="og:type" content="website" />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:image" content="https://yathinlooops.pages.dev/promo/screen-read-free-app.jpg" />
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Screen Read", "description": "Grab text from any screenshot. Free web app.", "url": "https://yathinlooops.pages.dev/screenread/", "image": "https://yathinlooops.pages.dev/promo/screen-read-free-app.jpg", "screenshot": "https://yathinlooops.pages.dev/promo/screen-read-free-app.jpg", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Web", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Person", "name": "Yathin Pedamallu"}, "publisher": {"@type": "Organization", "name": "Yathin Looops", "url": "https://yathinlooops.pages.dev/"}}</script>
+<meta name="twitter:image" content="https://yathinlooops.com/promo/screen-read-free-app.jpg" />
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Screen Read", "description": "Grab text from any screenshot. Free web app.", "url": "https://yathinlooops.com/screenread/", "image": "https://yathinlooops.com/promo/screen-read-free-app.jpg", "screenshot": "https://yathinlooops.com/promo/screen-read-free-app.jpg", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Web", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Person", "name": "Yathin Pedamallu"}, "publisher": {"@type": "Organization", "name": "Yathin Looops", "url": "https://yathinlooops.com/"}}</script>
 <meta name="description" content="Screen Read is free: grab the text from any screenshot, right in your browser." />
-<link rel="canonical" href="https://yathinlooops.pages.dev/screenread/" />
+<link rel="canonical" href="https://yathinlooops.com/screenread/" />
 <meta property="og:site_name" content="Yathin Looops" />
 <meta name="twitter:title" content="Screen Read – Free text grabber for any screenshot" />
 <meta name="twitter:description" content="Screen Read is free: grab the text from any screenshot, right in your browser." />
