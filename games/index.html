@@ -66,10 +66,11 @@ var G=[
  ["memory","Memory Match","Puzzle","🃏","#b8c0ff,#ffd6ff"]
 ];
 var cats=["All"].concat(G.map(function(g){return g[2]}).filter(function(c,i,a){return a.indexOf(c)===i})),cur="All";
-function draw(){document.getElementById("chips").innerHTML=cats.map(function(c){return '<button class="'+(c===cur?"on":"")+'" data-c="'+c+'">'+c+'</button>'}).join("");
+function draw(refocus){document.getElementById("chips").innerHTML=cats.map(function(c){return '<button type="button" class="'+(c===cur?"on":"")+'" data-c="'+c+'" aria-pressed="'+(c===cur)+'">'+c+'</button>'}).join("");
  document.getElementById("grid").innerHTML=G.filter(function(g){return cur==="All"||g[2]===cur}).map(function(g){var img=g[5]?g[0]+"/"+g[5]:g[0]+"/thumb.jpg";
-  return '<a class="g" href="'+g[0]+'/"><div class="t" style="background:linear-gradient(135deg,'+g[4]+')"><span class="em">'+g[3]+'</span><img src="'+img+'" alt="'+g[1]+'" loading="lazy" onerror="this.remove()"></div><h3>'+g[1]+'</h3><small>'+g[2]+'</small></a>'}).join("");
- document.querySelectorAll("[data-c]").forEach(function(b){b.onclick=function(){cur=b.dataset.c;draw()}})}
+  return '<a class="g" href="'+g[0]+'/"><div class="t" style="background:linear-gradient(135deg,'+g[4]+')"><span class="em">'+g[3]+'</span><img src="'+img+'" alt="" loading="lazy" onerror="this.remove()"></div><h3>'+g[1]+'</h3><small>'+g[2]+'</small></a>'}).join("");
+ document.querySelectorAll("[data-c]").forEach(function(b){b.onclick=function(){cur=b.dataset.c;draw(true)}});
+ if(refocus){var f=document.querySelector('[data-c="'+cur+'"]');if(f)f.focus()}}
 draw();
 </script>
 <script>try{fetch("https://abacus.jasoncameron.dev/hit/praveenp-gamecenter/visits",{mode:"cors"}).catch(function(){})}catch(e){}</script>
